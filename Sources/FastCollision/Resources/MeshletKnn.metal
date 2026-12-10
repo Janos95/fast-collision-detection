@@ -17,6 +17,10 @@ constant float MS_EE_REVGATE_SCALE_SQ = 0.58f * 0.58f;     // reverse-scatter AA
 #ifndef MS_HAS_VIRTUAL
 #define MS_HAS_VIRTUAL 1
 #endif
+constant float MS_FLT_MAX             = 3.402823466e+38f;
+constant float MS_HALF_MAX            = 65504.0f;          // largest finite half
+constant half  MS_HALF_MAX_H          = 65504.0h;
+constant float MS_FRAME_SWITCH_SQ     = 128.0f * 128.0f;   // box frame leaves world space once |anchor| >= 128r (in r^2)
 #ifndef MS_HIGH_RECALL
 #define MS_HIGH_RECALL 0
 #endif
@@ -51,6 +55,7 @@ struct MeshletParams {
     uint vtTg;
     uint eeTg;
     uint preserveCounters;
+    uint anchorRv;           // vertex whose current position anchors the FP16 box frame (#79)
 };
 
 struct MeshletTriBox4 {
@@ -318,9 +323,27 @@ inline half4 msShuffle4(half v, ushort base) {
     return half4(v, simd_shuffle(v, base + 1), simd_shuffle(v, base + 2), simd_shuffle(v, base + 3));
 }
 
-inline void msStoreBox32(device MeshletBox32* boxes, uint idx, float3 lo, float3 hi) {
+// Lower / upper offset from the box frame (xyz = origin, w = margin), saturated to the finite FP16 range
+// (saturation never lengthens a distance). Away from the world origin the FP32 subtraction can round the
+// wrong way by half an ulp (Metal has no directed rounding), so the offset is pushed outward by w = 2^-22 of
+// its size (2 to 4 ulps) before msRoundDown/UpHalf3. At the world origin w = 0, p - 0 is exact and the boxes
+// are bit-identical to before.
+inline float3 msToFrameLo(float3 p, float4 frame) {
+    float3 d = p - frame.xyz;
+    return clamp(fma(-abs(d), float3(frame.w), d), float3(-MS_HALF_MAX), float3(MS_HALF_MAX));
+}
+
+inline float3 msToFrameHi(float3 p, float4 frame) {
+    float3 d = p - frame.xyz;
+    return clamp(fma(abs(d), float3(frame.w), d), float3(-MS_HALF_MAX), float3(MS_HALF_MAX));
+}
+
+// Empty boxes (no finite vertex) are inverted at the FP16 limits, so every gap to them overflows.
+inline void msStoreBox32(device MeshletBox32* boxes, uint idx, float3 lo, float3 hi, float4 frame) {
     uint blk = idx >> 5u, sl = idx & 31u;
-    half3 loH = msRoundDownHalf3(lo), hiH = msRoundUpHalf3(hi);
+    bool empty = any(lo > hi);
+    half3 loH = empty ? half3(MS_HALF_MAX_H) : msRoundDownHalf3(msToFrameLo(lo, frame));
+    half3 hiH = empty ? half3(-MS_HALF_MAX_H) : msRoundUpHalf3(msToFrameHi(hi, frame));
     boxes[blk].minX[sl] = loH.x; boxes[blk].minY[sl] = loH.y; boxes[blk].minZ[sl] = loH.z;
     boxes[blk].maxX[sl] = hiH.x; boxes[blk].maxY[sl] = hiH.y; boxes[blk].maxZ[sl] = hiH.z;
 }
@@ -347,6 +370,19 @@ inline bool msIsLocalFace(
 // True if any component is NaN or Inf. Apply it to loaded values: fast math may assume
 // that computed values are finite.
 inline bool msNonFinite3(float3 a) { return any((as_type<uint3>(a) & 0x7f800000u) == 0x7f800000u); }
+
+// FP32 frame of this step's FP16 boxes (#79): xyz = origin, w = margin for msToFrameLo/Hi. Far from
+// the world origin, world-space FP16 spacing outgrows the query radius (62.5 mm at 64 m) and overflows
+// past 65,504 m, so boxes and queries are stored relative to the current position of a central vertex
+// once it lies 128r or more from the world origin (where world-space FP16 spacing reaches r/16 to r/8).
+// Closer in, the frame stays at the world origin with no margin, exactly as before. ms_build_boxes and
+// ms_query_vt read the same pos4 entry of the same step, so the boxes and the queries always share the
+// frame, and steps that skip the rebuild read no boxes.
+inline float4 msFrame(constant MeshletParams& u, device const float4* pos4) {
+    float3 a = pos4[min(u.anchorRv, max(u.vertexCount, 1u) - 1u)].xyz;
+    bool far = !msNonFinite3(a) && any(a * a >= MS_FRAME_SWITCH_SQ * u.queryRadiusSq);
+    return far ? float4(a, 0x1p-22f) : float4(0.0f);
+}
 
 inline float3 msGatherQueryPos(
     uint rv, uint vertexCount, device const float* pos,
@@ -466,7 +502,9 @@ kernel void ms_build_boxes(
 
     threadgroup float sVx[8][32], sVy[8][32], sVz[8][32];
     threadgroup packed_float3 sLo[8], sHi[8];
-    float3 sgLo(10000.0f), sgHi(-10000.0f);
+    float4 frame = msFrame(u, pos4);
+    // Simdgroups without a live meshlet (partial last block) keep an empty box and drop out of the reduction.
+    float3 sgLo(MS_FLT_MAX), sgHi(-MS_FLT_MAX);
 
     for (uint it = 0u; it < 4u; it++) {
         uint m = (blk << 5u) + it * 8u + sgId;
@@ -476,12 +514,12 @@ kernel void ms_build_boxes(
             sVx[sgId][lane] = p.x; sVy[sgId][lane] = p.y; sVz[sgId][lane] = p.z;
             bool pFinite = (rv < u.vertexCount) && !msNonFinite3(p);
             bool anyFinite = simd_any(pFinite);
-            float3 lo = simd_min(pFinite ? p : float3(3.402823466e+38f));
-            float3 hi = simd_max(pFinite ? p : float3(-3.402823466e+38f));
+            float3 lo = simd_min(pFinite ? p : float3(MS_FLT_MAX));
+            float3 hi = simd_max(pFinite ? p : float3(-MS_FLT_MAX));
             simdgroup_barrier(mem_flags::mem_threadgroup);
 
             uint fCnt = meshletFaceCount[m];
-            half3 tLo = half3(10000.0h), tHi = half3(-10000.0h);
+            half3 tLo = half3(MS_HALF_MAX_H), tHi = half3(-MS_HALF_MAX_H);  // empty lane: never passes
             if (lane < fCnt) {
                 uint fp = meshletFacesLocal[m * 32u + lane];
                 uint ia = fp & 31u, ib = (fp >> 8u) & 31u, ic = (fp >> 16u) & 31u;
@@ -489,8 +527,8 @@ kernel void ms_build_boxes(
                 float3 b = float3(sVx[sgId][ib], sVy[sgId][ib], sVz[sgId][ib]);
                 float3 c = float3(sVx[sgId][ic], sVy[sgId][ic], sVz[sgId][ic]);
                 if (!msNonFinite3(a) && !msNonFinite3(b) && !msNonFinite3(c)) {
-                    tLo = msRoundDownHalf3(min(a, min(b, c)));
-                    tHi = msRoundUpHalf3(max(a, max(b, c)));
+                    tLo = msRoundDownHalf3(msToFrameLo(min(a, min(b, c)), frame));
+                    tHi = msRoundUpHalf3(msToFrameHi(max(a, max(b, c)), frame));
                 }
             }
             ushort baseL = ushort(lane & ~3u);
@@ -500,12 +538,11 @@ kernel void ms_build_boxes(
             };
             if ((lane & 3u) == 0u) triBoxesOut[m * 8u + (lane >> 2u)] = tb;
             if (lane == 0u) {
+                // lo > hi when no vertex is finite: an empty box that stays out of the reduction.
+                msStoreBox32(meshletBoxes32, m, lo, hi, frame);
                 if (anyFinite) {
-                    msStoreBox32(meshletBoxes32, m, lo, hi);
                     sgLo = min(sgLo, lo);
                     sgHi = max(sgHi, hi);
-                } else {
-                    msStoreBox32(meshletBoxes32, m, float3(10000.0f), float3(-10000.0f));
                 }
             }
         }
@@ -519,7 +556,7 @@ kernel void ms_build_boxes(
             outLo = min(outLo, float3(sLo[i]));
             outHi = max(outHi, float3(sHi[i]));
         }
-        msStoreBox32(superBoxes, blk, outLo, outHi);
+        msStoreBox32(superBoxes, blk, outLo, outHi, frame);
     }
 }
 
@@ -1023,11 +1060,14 @@ kernel void ms_query_vt(
         return;
     }
 
-    float3 safeP = active ? myP : float3(0.0f);
-    half3 myLoH = msRoundDownHalf3(safeP), myHiH = msRoundUpHalf3(safeP);
+    // FP16 query bounds in the frame ms_build_boxes used for this step's boxes.
+    float4 frame = msFrame(u, pos4);
+    float3 safeP = active ? myP : frame.xyz;
+    half3 myLoH = msRoundDownHalf3(msToFrameLo(safeP, frame));
+    half3 myHiH = msRoundUpHalf3(msToFrameHi(safeP, frame));
     MeshletVertLocalMask myLoc = vertLocalMask[myRv];
-    half3 qLoH = msRoundDownHalf3(simd_min(active ? myP : float3(3.402823466e+38f)));
-    half3 qHiH = msRoundUpHalf3(simd_max(active ? myP : float3(-3.402823466e+38f)));
+    half3 qLoH = msRoundDownHalf3(msToFrameLo(simd_min(active ? myP : float3(MS_FLT_MAX)), frame));
+    half3 qHiH = msRoundUpHalf3(msToFrameHi(simd_max(active ? myP : float3(-MS_FLT_MAX)), frame));
 
     float r2 = u.queryRadiusSq;
     uint maxSlot = u.meshletCount * 32u;
