@@ -91,7 +91,9 @@ final class MeshletFarFromOriginTests: XCTestCase {
             let label = String(format: "+%.0f m: %.3f ms (%.2fx), VT Top-4 %.2f%%, VT crit %.2f%%, EE crit %.2f%%",
                                c.offset, ms, ms / base, recalls[k].vtTop4, recalls[k].vtCrit, recalls[k].eeCrit)
             print(label)
-            XCTAssertLessThanOrEqual(ms, 1.5 * base, label)
+            // Loose enough for CI's virtualised GPUs; without the fix it is 14x or more past +64 m.
+            // scripts/test_meshlet_far_origin.cpp holds 1.5x on the full-size case.
+            XCTAssertLessThanOrEqual(ms, 4 * base, label)
             XCTAssertGreaterThanOrEqual(recalls[k].vtTop4, recalls[0].vtTop4 - 0.01, label)
             XCTAssertGreaterThanOrEqual(recalls[k].vtCrit, recalls[0].vtCrit - 0.01, label)
             // EE is held with a margin only while FP32 still separates the layers (at 70 km its 7.8 mm grid
