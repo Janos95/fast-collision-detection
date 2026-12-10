@@ -16,6 +16,7 @@
 #include "fast_collision.h"
 #include "../cuda/bench/oracle.hpp"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -81,23 +82,33 @@ std::vector<float> translated(const std::vector<float>& p, double offset) {
     return out;
 }
 
-// Runs `steps` frames on the same positions from a reset detector and appends their pairs to `out`, as
-// fcd-bench grades a 3-step window. `ms` is the first (discovery) step.
-bool detect(FcdDetector* det, const std::vector<float>& pos, int steps, Pairs& out, double& ms) {
-    uint32_t maxVt = 0, maxEe = 0;
-    fcd_get_pair_capacity(det, &maxVt, &maxEe);
-    std::vector<uint32_t> vtV(maxVt), vtF(maxVt), ee0(maxEe), ee1(maxEe);
+// Output buffers at the detector's pair capacity, allocated once per detector so that timed calls follow
+// each other without host-side allocation in between.
+struct Buffers {
+    std::vector<uint32_t> vtV, vtF, ee0, ee1;
+    explicit Buffers(FcdDetector* det) {
+        uint32_t maxVt = 0, maxEe = 0;
+        fcd_get_pair_capacity(det, &maxVt, &maxEe);
+        vtV.resize(maxVt); vtF.resize(maxVt); ee0.resize(maxEe); ee1.resize(maxEe);
+    }
+};
+
+// Runs `steps` frames on the same positions from a reset detector and, if `out` is given, appends their
+// pairs to it, as fcd-bench grades a 3-step window. `ms` is the first (discovery) step.
+bool detect(FcdDetector* det, Buffers& buf, const std::vector<float>& pos, int steps, Pairs* out, double& ms) {
     fcd_reset(det);
     for (int s = 0; s < steps; ++s) {
         FcdDetectStats stats{};
-        if (fcd_detect(det, pos.data(), kRadius, vtV.data(), vtF.data(), ee0.data(), ee1.data(), &stats) != 0) {
+        if (fcd_detect(det, pos.data(), kRadius, buf.vtV.data(), buf.vtF.data(), buf.ee0.data(), buf.ee1.data(),
+                       &stats) != 0) {
             return false;
         }
         if (s == 0) ms = stats.gpu_ms;
-        out.vtV.insert(out.vtV.end(), vtV.begin(), vtV.begin() + stats.vt_count);
-        out.vtF.insert(out.vtF.end(), vtF.begin(), vtF.begin() + stats.vt_count);
-        out.ee0.insert(out.ee0.end(), ee0.begin(), ee0.begin() + stats.ee_count);
-        out.ee1.insert(out.ee1.end(), ee1.begin(), ee1.begin() + stats.ee_count);
+        if (!out) continue;
+        out->vtV.insert(out->vtV.end(), buf.vtV.begin(), buf.vtV.begin() + stats.vt_count);
+        out->vtF.insert(out->vtF.end(), buf.vtF.begin(), buf.vtF.begin() + stats.vt_count);
+        out->ee0.insert(out->ee0.end(), buf.ee0.begin(), buf.ee0.begin() + stats.ee_count);
+        out->ee1.insert(out->ee1.end(), buf.ee1.begin(), buf.ee1.begin() + stats.ee_count);
     }
     return true;
 }
@@ -183,27 +194,47 @@ int main(int argc, char** argv) {
         std::vector<Detector> dets;
         std::vector<Grade> grades;
         std::vector<std::vector<double>> times(kCount);
+        std::vector<Buffers> bufs;
         for (size_t i = 0; i < kCount; ++i) {
             FcdConfig config;
             fcd_default_config(FCD_BACKEND_MESHLET_KNN, kRadius, &config);
             config.meshlet_high_recall = high;
             dets.emplace_back(fcd_create(rests[i].data(), vCount, faces.data(), fCount, &config), fcd_destroy);
             if (!dets.back()) return 2;
+            bufs.emplace_back(dets.back().get());
         }
-        // Round 0 is graded over a 3-step window. Rounds 1-3 warm the GPU clocks up, which a few short
-        // dispatches leave low, and the rest time the discovery step alone. Offsets are interleaved so
-        // background GPU load hits them alike, and the fastest round counts.
+        // Round 0 is graded over a 3-step window. Rounds 1-3 warm the GPU clocks up, and the rest time the
+        // discovery step alone, in bursts of kBurst back-to-back calls per offset: a GPU that idles between
+        // short dispatches lowers its clock (a T4 drops to a third), which would bill a fast offset for the
+        // idle time before it. Offsets are interleaved so background GPU load hits them alike, and the
+        // fastest call counts.
+        constexpr int kBurst = 4;
+        {   // Steady work first: an idle T4 sits at 300-375 MHz and needs about 1.2 s of load to reach 1,590 MHz.
+            const auto t0 = std::chrono::steady_clock::now();
+            double ms = 0;
+            while (std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(2000)) {
+                for (size_t i = 0; i < kCount; ++i) {
+                    if (!detect(dets[i].get(), bufs[i], frames[i], 1, nullptr, ms)) return 2;
+                }
+            }
+        }
         for (int r = 0; r < 4 + rounds; ++r) {
             for (size_t i = 0; i < kCount; ++i) {
                 Pairs pairs;
                 double ms = 0;
-                if (!detect(dets[i].get(), frames[i], r == 0 ? 3 : 1, pairs, ms)) return 2;
-                if (r == 0) grades.push_back(grade(meshes[i], refs[i], pairs));
-                else if (r >= 4) times[i].push_back(ms);
+                if (r == 0) {
+                    if (!detect(dets[i].get(), bufs[i], frames[i], 3, &pairs, ms)) return 2;
+                    grades.push_back(grade(meshes[i], refs[i], pairs));
+                    continue;
+                }
+                for (int b = 0; b < (r >= 4 ? kBurst : 1); ++b) {
+                    if (!detect(dets[i].get(), bufs[i], frames[i], 1, nullptr, ms)) return 2;
+                    if (r >= 4) times[i].push_back(ms);
+                }
             }
         }
         std::printf("meshlet-knn (%s), %dx%d folded cloth, r = %.1f mm, discovery step best of %d\n",
-                    high ? "high" : "fast", n, n, 1000.0 * kRadius, rounds);
+                    high ? "high" : "fast", n, n, 1000.0 * kRadius, rounds * kBurst);
         std::printf("| offset | disc. ms | vs +0 | VT Top-4 | EE Top-4 | VT crit | EE crit | VT miss/extra | EE miss/extra | invalid |\n");
         std::printf("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n");
         double base = 0;
