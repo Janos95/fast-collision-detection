@@ -1177,6 +1177,9 @@ __device__ __forceinline__ bool evalEdgeCand(
     uint32_t oe, const StEdgeGeo* __restrict__ edgeGeo,
     StEeTop& top
 ) {
+#ifdef FCD_EE_OBSERVE
+    FCD_EE_OBSERVE(e, oe);
+#endif
     if (top.worstDist() == 0.0f || oe == INVALID_ID || oe == e || (!EE_BOTH_SIDES && oe < e) || top.contains(oe)) return false;
     const float4 g0 = __ldg(&edgeGeo[oe].p0);
     const float4 g1 = __ldg(&edgeGeo[oe].p1);

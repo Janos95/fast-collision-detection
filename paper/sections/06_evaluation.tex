@@ -43,6 +43,30 @@ We also benchmark stock Newton/Warp (Section~\ref{sec:newton}) and GIPC LBVH on 
   \label{fig:pareto}
 \end{figure}
 
+\paragraph{Which neighbors fill the list?}
+On \emph{12K Irregular Sleeve}, two nearby edges often belong to the same patch of cloth.
+We call a pair \emph{structural} if some endpoints are within four mesh hops and its rest distance is below $r$.
+This geometric proxy does not identify forces or physical contact.
+Across the four evaluation steps, 518,268 of 543,216 EE Top-4 slots are structural.
+Only 24,905 belong to exclusively nonstructural tie groups. We keep the other 43 mixed slots separate.
+Pooling slots over these steps gives \STNCHash{} at stride two 97.9\% recall overall and 77.6\% on that subset (Figure~\ref{fig:contact-audit}).
+
+The slot limit and the search account for different losses.
+Ranking only eligible nonstructural pairs would fill 460,890 slots.
+Including structural pairs leaves 24,923--24,939 of those slots in an exact Top-4, depending on ties.
+In a separate CUDA trace of the stride-two kernel, 5,525 of the 24,905 unmixed slots go unfilled on the current step.
+For all 5,525 the candidate evaluator received too few distinct members of the reference tie group.
+Thus improving discovery alone could close the latter gap while leaving the ranking constraint intact.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/contact_audit.pdf}
+  \caption{\textbf{Aggregate recall can hide missed neighbors.}
+  Circles include all EE Top-4 slots. Diamonds restrict the same three-step score to nonstructural groups on the sleeve. Each row uses four slots on RTX PRO 6000 Blackwell (\code{bench/contact\_audit}, revision \code{85b612a}).}
+  \Description{Exact BVH8 covers both sets. The stride-two hash finds 97.9 percent overall and 77.6 percent on the subset. Fast hash and meshlets find 64.8 and 57.2 percent of the subset.}
+  \label{fig:contact-audit}
+\end{figure}
+
 \subsection{Newton/Warp on Suite~v3 (NVIDIA~A100)}
 \label{sec:newton}
 
