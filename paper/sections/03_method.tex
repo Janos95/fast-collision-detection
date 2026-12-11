@@ -7,7 +7,7 @@ We exclude incident pairs and apply the local crease and EE ownership rules befo
 At each substep $t$, every query forms a bounded candidate pool $P_t(q)$ and updates its cache in parallel (Figure~\ref{fig:teaser}):
 \begin{align}
   P_t(q) &= C_{t-1}(q) \cup R_{t-1}(q) \cup \!\bigcup_{n \in N_Q(q)}\! C_{t-1}^{(m)}(n) \nonumber \\
-         &\quad \cup S_t(q) \cup N_T\!\big(\tilde{C}_t(q)\big), \label{eq:pool} \\
+         &\quad \cup \Omega_t(q) \cup N_T\!\big(\tilde{C}_t(q)\big), \label{eq:pool} \\
   C_t(q) &= \operatorname{TopK}_{p \in P_t(q)}\!\big(d_t(q, p)\big), \label{eq:topk} \\
   A_t(q) &= \big\{(q, p) : p \in C_t(q),\; d_t(q, p) < r\big\}. \label{eq:active}
 \end{align}
@@ -15,10 +15,10 @@ At each substep $t$, every query forms a bounded candidate pool $P_t(q)$ and upd
 The five operators play complementary roles:
 \begin{enumerate}[leftmargin=*,nosep]
   \item \textbf{Temporal reuse} $C_{t-1}(q)$ re-evaluates persistent hits at $O(1)$ cost with zero discovery overhead.
-  \item \textbf{Reverse feedback} $R_{t-1}(q)$ symmetrizes proximity across substeps so one-sided discoveries propagate to canonical owners.
+  \item \textbf{Reverse feedback} $R_{t-1}(q)$ symmetrizes proximity across substeps so one-sided discoveries propagate to canonical owners (for EE, query $q$ owns its pair with $p$ only if $p>q$).
   \item \textbf{Query-mesh propagation} $N_Q(q)$ floods discoveries across adjacent queries (Graph-JFA) using $m$ sampled entries of each selected neighbor, denoted by $C^{(m)}$.
-  \item \textbf{Amortized spatial discovery} $S_t(q)$ seeds newly arriving sheets on scheduled substeps (stride $s$) or immediately on GPU CFL triggers.
+  \item \textbf{Amortized spatial discovery} $\Omega_t(q)$ seeds newly arriving sheets on scheduled substeps (stride $s$) or immediately on GPU CFL triggers.
   \item \textbf{Target-mesh refinement} $N_T$ expands local neighbors of cached hits best-first to track sliding contacts, where $\tilde{C}_t(q)$ is the Top-$K$ of the first four sources.
 \end{enumerate}
 
-By adjusting the sampling budget (stride $s$, probe count, and frontier depth), the same formulation spans three recall-target Pareto tiers: \textbf{Tier~1 Exact} ($100.0\%$), \textbf{Tier~2 High-Recall} ($\ge 99.5\%$ VT \& EE crit), and \textbf{Tier~3 Fast} ($\ge 95.0\%$ VT \& EE crit).
+By adjusting the sampling budget (stride $s$, probe count, and frontier depth), the same formulation spans three recall-target Pareto tiers: \textbf{Tier~1 Exact} ($100.0\%$), \textbf{Tier~2 High-Recall} ($\ge 99.5\%$ VT \& EE crit), and \textbf{Tier~3 Fast} ($\ge 95.0\%$ VT \& EE crit). In the configuration rows of Tables~\ref{tab:pareto} and~\ref{tab:newton}, the tier label and the PASS label name the tier a configuration is entered for; a configuration may also exceed a higher tier's thresholds, as the meshlet \code{s=6} rows do at the reported precision.

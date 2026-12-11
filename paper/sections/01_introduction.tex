@@ -1,12 +1,12 @@
 \section{Introduction}
 \label{sec:intro}
 
-Interactive simulation of deformable meshes, cloth, and particle systems spends a large fraction of its GPU budget on broad-phase proximity and self-collision detection.
-Conventional pipelines rebuild or refit a global spatial index---such as a bounding volume hierarchy (BVH)~\cite{ylitie2017cwbvh,huang2024gipc} or uniform spatial hash---and re-traverse it from scratch on every substep.
+Interactive simulation of deformable meshes and cloth spends a large fraction of its GPU budget on broad-phase proximity and self-collision detection.
+Conventional pipelines rebuild or refit a global spatial index---such as a bounding volume hierarchy (BVH)~\cite{ylitie2017cwbvh,huang2024gipc} or uniform spatial hash---and traverse it on every substep; front-tracking methods carry the traversal front across steps~\cite{tang2016cama,tang2018icloth} but still maintain and refit a global hierarchy.
 At high substep rates ($\Delta t \le 1/300\,\text{s}$), however, primitive motion per substep is small and the active contact set changes slowly.
 
-Inspired by fixed-budget Top-$K$ proximity formulations~\cite{iinbor2025sad} and GPU graph-based approximate nearest-neighbor search~\cite{dong2011nndescent,ootomo2024cagra}, we introduce \emph{Spatio-Temporal Neighbor Caching} (\STNC{}).
-Each query carries a bounded set of targets across substeps. We combine temporal reuse with reverse-neighbor feedback, query-mesh propagation (Graph-JFA), CFL-gated spatial discovery and best-first target-mesh refinement.
+Inspired by the fixed-budget per-pixel Top-$K$ site lists of a differentiable image representation, refreshed by jump flooding and temporal reuse~\cite{iinbor2025sad}, and GPU graph-based approximate nearest-neighbor search~\cite{dong2011nndescent,ootomo2024cagra}, we introduce \emph{Spatio-Temporal Neighbor Caching} (\STNC{}).
+Each query carries a bounded set of targets across substeps. We combine temporal reuse with reverse-neighbor feedback, query-mesh propagation by graph jump flooding (Graph-JFA), CFL-gated spatial discovery and best-first target-mesh refinement.
 
 \paragraph{Contributions.}
 \begin{itemize}[leftmargin=*,nosep]

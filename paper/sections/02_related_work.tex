@@ -7,6 +7,12 @@ Connectivity-based culling~\cite{tang2009iccd} and representative triangles~\cit
 For narrow-phase vertex--triangle (VT) and edge--edge (EE) distances we use Voronoi regions and clamped segments~\cite{ericson2004rtcd,lumelsky1985segments}.
 \STNC{} caches up to $K$ targets per primitive and amortizes spatial discovery over substeps.
 
+\paragraph{Temporally Coherent Proximity Tracking.}
+Stochastic collision detection keeps a set of active primitive pairs across time steps, moves each pair toward a local distance minimum through mesh neighbors, and adds random pairs to discover new contacts~\cite{raghupathi2004intestinal,kimmerle2004stochastic}.
+\STNC{} shares this reuse of earlier proximity information, and replaces the global, unranked pair set on the CPU with a per-primitive cache of the $K$ nearest admissible targets ranked by exact distance on the GPU, adds reverse hints and query-mesh propagation, and bounds when local expansion recovers that ranked list (Corollary~\ref{cor:frontier}).
+Walking a pair to a closer feature through adjacency finds one local minimum; Lemma~\ref{lem:wing} instead shows that on a convex planar sheet all edges within a distance threshold are connected through shared triangles, so $K-1$ best-first expansions from a nearest edge recover a Top-$K$, with any choice among ties (Corollary~\ref{cor:frontier}).
+Molecular dynamics likewise reuses Verlet neighbor lists, built with a margin beyond the interaction cutoff, for many steps before rebuilding them~\cite{verlet1967computer}; \STNC{} uses a similar displacement test (its CFL gate) to trigger spatial discovery early.
+
 \paragraph{Meshlet \& Cluster-Based GPU Hierarchies.}
 Compact GPU triangle clusters and two-level cluster bounding hierarchies have proven highly effective for real-time ray tracing and geometry culling~\cite{benthin2023micropoly,barczak2024dgf}.
 Our \STNCMeshlet{} instantiation adapts this two-level FP16 cluster layout (\code{SuperBox32}/\code{MeshletBox32}) as an amortized discovery structure for dynamic proximity caches.
