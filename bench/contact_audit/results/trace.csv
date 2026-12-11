@@ -1,0 +1,2353 @@
+scene,step,mode,metric,class,slots,current,window,additional_next,offered
+8K Two-Layer Shear,15,bvh8,vt_top4,structural,0,0,0,0,
+8K Two-Layer Shear,15,bvh8,vt_top4,nonstructural,24598,24598,24598,0,
+8K Two-Layer Shear,15,bvh8,vt_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,15,bvh8,vt_crit,structural,0,0,0,0,
+8K Two-Layer Shear,15,bvh8,vt_crit,nonstructural,7320,7320,7320,0,
+8K Two-Layer Shear,15,bvh8,vt_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,15,bvh8,ee_top4,structural,0,0,0,0,
+8K Two-Layer Shear,15,bvh8,ee_top4,nonstructural,38370,38369,38369,0,
+8K Two-Layer Shear,15,bvh8,ee_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,15,bvh8,ee_crit,structural,0,0,0,0,
+8K Two-Layer Shear,15,bvh8,ee_crit,nonstructural,15541,15541,15541,0,
+8K Two-Layer Shear,15,bvh8,ee_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,15,hash,vt_top4,structural,0,0,0,0,
+8K Two-Layer Shear,15,hash,vt_top4,nonstructural,24598,24598,24598,0,
+8K Two-Layer Shear,15,hash,vt_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,15,hash,vt_crit,structural,0,0,0,0,
+8K Two-Layer Shear,15,hash,vt_crit,nonstructural,7320,7320,7320,0,
+8K Two-Layer Shear,15,hash,vt_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,15,hash,ee_top4,structural,0,0,0,0,0
+8K Two-Layer Shear,15,hash,ee_top4,nonstructural,38370,38370,38370,0,38370
+8K Two-Layer Shear,15,hash,ee_top4,mixed,0,0,0,0,0
+8K Two-Layer Shear,15,hash,ee_crit,structural,0,0,0,0,0
+8K Two-Layer Shear,15,hash,ee_crit,nonstructural,15541,15541,15541,0,15541
+8K Two-Layer Shear,15,hash,ee_crit,mixed,0,0,0,0,0
+8K Two-Layer Shear,15,fast,vt_top4,structural,0,0,0,0,
+8K Two-Layer Shear,15,fast,vt_top4,nonstructural,24598,24597,24597,0,
+8K Two-Layer Shear,15,fast,vt_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,15,fast,vt_crit,structural,0,0,0,0,
+8K Two-Layer Shear,15,fast,vt_crit,nonstructural,7320,7320,7320,0,
+8K Two-Layer Shear,15,fast,vt_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,15,fast,ee_top4,structural,0,0,0,0,0
+8K Two-Layer Shear,15,fast,ee_top4,nonstructural,38370,38367,38367,1,38367
+8K Two-Layer Shear,15,fast,ee_top4,mixed,0,0,0,0,0
+8K Two-Layer Shear,15,fast,ee_crit,structural,0,0,0,0,0
+8K Two-Layer Shear,15,fast,ee_crit,nonstructural,15541,15541,15541,0,15541
+8K Two-Layer Shear,15,fast,ee_crit,mixed,0,0,0,0,0
+8K Two-Layer Shear,15,meshlet,vt_top4,structural,0,0,0,0,
+8K Two-Layer Shear,15,meshlet,vt_top4,nonstructural,24598,24598,24598,0,
+8K Two-Layer Shear,15,meshlet,vt_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,15,meshlet,vt_crit,structural,0,0,0,0,
+8K Two-Layer Shear,15,meshlet,vt_crit,nonstructural,7320,7320,7320,0,
+8K Two-Layer Shear,15,meshlet,vt_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,15,meshlet,ee_top4,structural,0,0,0,0,
+8K Two-Layer Shear,15,meshlet,ee_top4,nonstructural,38370,38370,38370,0,
+8K Two-Layer Shear,15,meshlet,ee_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,15,meshlet,ee_crit,structural,0,0,0,0,
+8K Two-Layer Shear,15,meshlet,ee_crit,nonstructural,15541,15541,15541,0,
+8K Two-Layer Shear,15,meshlet,ee_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,20,bvh8,vt_top4,structural,0,0,0,0,
+8K Two-Layer Shear,20,bvh8,vt_top4,nonstructural,22670,22670,22670,0,
+8K Two-Layer Shear,20,bvh8,vt_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,20,bvh8,vt_crit,structural,0,0,0,0,
+8K Two-Layer Shear,20,bvh8,vt_crit,nonstructural,7314,7314,7314,0,
+8K Two-Layer Shear,20,bvh8,vt_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,20,bvh8,ee_top4,structural,0,0,0,0,
+8K Two-Layer Shear,20,bvh8,ee_top4,nonstructural,35639,35637,35638,1,
+8K Two-Layer Shear,20,bvh8,ee_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,20,bvh8,ee_crit,structural,0,0,0,0,
+8K Two-Layer Shear,20,bvh8,ee_crit,nonstructural,15662,15662,15662,0,
+8K Two-Layer Shear,20,bvh8,ee_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,20,hash,vt_top4,structural,0,0,0,0,
+8K Two-Layer Shear,20,hash,vt_top4,nonstructural,22670,22670,22670,0,
+8K Two-Layer Shear,20,hash,vt_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,20,hash,vt_crit,structural,0,0,0,0,
+8K Two-Layer Shear,20,hash,vt_crit,nonstructural,7314,7314,7314,0,
+8K Two-Layer Shear,20,hash,vt_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,20,hash,ee_top4,structural,0,0,0,0,0
+8K Two-Layer Shear,20,hash,ee_top4,nonstructural,35639,35639,35639,0,35639
+8K Two-Layer Shear,20,hash,ee_top4,mixed,0,0,0,0,0
+8K Two-Layer Shear,20,hash,ee_crit,structural,0,0,0,0,0
+8K Two-Layer Shear,20,hash,ee_crit,nonstructural,15662,15662,15662,0,15662
+8K Two-Layer Shear,20,hash,ee_crit,mixed,0,0,0,0,0
+8K Two-Layer Shear,20,fast,vt_top4,structural,0,0,0,0,
+8K Two-Layer Shear,20,fast,vt_top4,nonstructural,22670,22662,22662,8,
+8K Two-Layer Shear,20,fast,vt_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,20,fast,vt_crit,structural,0,0,0,0,
+8K Two-Layer Shear,20,fast,vt_crit,nonstructural,7314,7314,7314,0,
+8K Two-Layer Shear,20,fast,vt_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,20,fast,ee_top4,structural,0,0,0,0,0
+8K Two-Layer Shear,20,fast,ee_top4,nonstructural,35639,35635,35635,4,35635
+8K Two-Layer Shear,20,fast,ee_top4,mixed,0,0,0,0,0
+8K Two-Layer Shear,20,fast,ee_crit,structural,0,0,0,0,0
+8K Two-Layer Shear,20,fast,ee_crit,nonstructural,15662,15662,15662,0,15662
+8K Two-Layer Shear,20,fast,ee_crit,mixed,0,0,0,0,0
+8K Two-Layer Shear,20,meshlet,vt_top4,structural,0,0,0,0,
+8K Two-Layer Shear,20,meshlet,vt_top4,nonstructural,22670,22667,22667,1,
+8K Two-Layer Shear,20,meshlet,vt_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,20,meshlet,vt_crit,structural,0,0,0,0,
+8K Two-Layer Shear,20,meshlet,vt_crit,nonstructural,7314,7314,7314,0,
+8K Two-Layer Shear,20,meshlet,vt_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,20,meshlet,ee_top4,structural,0,0,0,0,
+8K Two-Layer Shear,20,meshlet,ee_top4,nonstructural,35639,35617,35617,16,
+8K Two-Layer Shear,20,meshlet,ee_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,20,meshlet,ee_crit,structural,0,0,0,0,
+8K Two-Layer Shear,20,meshlet,ee_crit,nonstructural,15662,15662,15662,0,
+8K Two-Layer Shear,20,meshlet,ee_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,25,bvh8,vt_top4,structural,0,0,0,0,
+8K Two-Layer Shear,25,bvh8,vt_top4,nonstructural,21942,21942,21942,0,
+8K Two-Layer Shear,25,bvh8,vt_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,25,bvh8,vt_crit,structural,0,0,0,0,
+8K Two-Layer Shear,25,bvh8,vt_crit,nonstructural,7880,7880,7880,0,
+8K Two-Layer Shear,25,bvh8,vt_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,25,bvh8,ee_top4,structural,0,0,0,0,
+8K Two-Layer Shear,25,bvh8,ee_top4,nonstructural,33979,33978,33979,0,
+8K Two-Layer Shear,25,bvh8,ee_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,25,bvh8,ee_crit,structural,0,0,0,0,
+8K Two-Layer Shear,25,bvh8,ee_crit,nonstructural,14842,14842,14842,0,
+8K Two-Layer Shear,25,bvh8,ee_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,25,hash,vt_top4,structural,0,0,0,0,
+8K Two-Layer Shear,25,hash,vt_top4,nonstructural,21942,21930,21930,1,
+8K Two-Layer Shear,25,hash,vt_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,25,hash,vt_crit,structural,0,0,0,0,
+8K Two-Layer Shear,25,hash,vt_crit,nonstructural,7880,7880,7880,0,
+8K Two-Layer Shear,25,hash,vt_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,25,hash,ee_top4,structural,0,0,0,0,0
+8K Two-Layer Shear,25,hash,ee_top4,nonstructural,33979,33978,33978,1,33978
+8K Two-Layer Shear,25,hash,ee_top4,mixed,0,0,0,0,0
+8K Two-Layer Shear,25,hash,ee_crit,structural,0,0,0,0,0
+8K Two-Layer Shear,25,hash,ee_crit,nonstructural,14842,14842,14842,0,14842
+8K Two-Layer Shear,25,hash,ee_crit,mixed,0,0,0,0,0
+8K Two-Layer Shear,25,fast,vt_top4,structural,0,0,0,0,
+8K Two-Layer Shear,25,fast,vt_top4,nonstructural,21942,21883,21883,27,
+8K Two-Layer Shear,25,fast,vt_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,25,fast,vt_crit,structural,0,0,0,0,
+8K Two-Layer Shear,25,fast,vt_crit,nonstructural,7880,7880,7880,0,
+8K Two-Layer Shear,25,fast,vt_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,25,fast,ee_top4,structural,0,0,0,0,0
+8K Two-Layer Shear,25,fast,ee_top4,nonstructural,33979,33948,33948,16,33948
+8K Two-Layer Shear,25,fast,ee_top4,mixed,0,0,0,0,0
+8K Two-Layer Shear,25,fast,ee_crit,structural,0,0,0,0,0
+8K Two-Layer Shear,25,fast,ee_crit,nonstructural,14842,14842,14842,0,14842
+8K Two-Layer Shear,25,fast,ee_crit,mixed,0,0,0,0,0
+8K Two-Layer Shear,25,meshlet,vt_top4,structural,0,0,0,0,
+8K Two-Layer Shear,25,meshlet,vt_top4,nonstructural,21942,21914,21914,0,
+8K Two-Layer Shear,25,meshlet,vt_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,25,meshlet,vt_crit,structural,0,0,0,0,
+8K Two-Layer Shear,25,meshlet,vt_crit,nonstructural,7880,7880,7880,0,
+8K Two-Layer Shear,25,meshlet,vt_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,25,meshlet,ee_top4,structural,0,0,0,0,
+8K Two-Layer Shear,25,meshlet,ee_top4,nonstructural,33979,33935,33935,14,
+8K Two-Layer Shear,25,meshlet,ee_top4,mixed,0,0,0,0,
+8K Two-Layer Shear,25,meshlet,ee_crit,structural,0,0,0,0,
+8K Two-Layer Shear,25,meshlet,ee_crit,nonstructural,14842,14842,14842,0,
+8K Two-Layer Shear,25,meshlet,ee_crit,mixed,0,0,0,0,
+8K Two-Layer Shear,29,bvh8,vt_top4,structural,0,0,0,,
+8K Two-Layer Shear,29,bvh8,vt_top4,nonstructural,21804,21804,21804,,
+8K Two-Layer Shear,29,bvh8,vt_top4,mixed,0,0,0,,
+8K Two-Layer Shear,29,bvh8,vt_crit,structural,0,0,0,,
+8K Two-Layer Shear,29,bvh8,vt_crit,nonstructural,8980,8980,8980,,
+8K Two-Layer Shear,29,bvh8,vt_crit,mixed,0,0,0,,
+8K Two-Layer Shear,29,bvh8,ee_top4,structural,0,0,0,,
+8K Two-Layer Shear,29,bvh8,ee_top4,nonstructural,33445,33434,33434,,
+8K Two-Layer Shear,29,bvh8,ee_top4,mixed,0,0,0,,
+8K Two-Layer Shear,29,bvh8,ee_crit,structural,0,0,0,,
+8K Two-Layer Shear,29,bvh8,ee_crit,nonstructural,14548,14542,14542,,
+8K Two-Layer Shear,29,bvh8,ee_crit,mixed,0,0,0,,
+8K Two-Layer Shear,29,hash,vt_top4,structural,0,0,0,,
+8K Two-Layer Shear,29,hash,vt_top4,nonstructural,21804,21751,21751,,
+8K Two-Layer Shear,29,hash,vt_top4,mixed,0,0,0,,
+8K Two-Layer Shear,29,hash,vt_crit,structural,0,0,0,,
+8K Two-Layer Shear,29,hash,vt_crit,nonstructural,8980,8980,8980,,
+8K Two-Layer Shear,29,hash,vt_crit,mixed,0,0,0,,
+8K Two-Layer Shear,29,hash,ee_top4,structural,0,0,0,,0
+8K Two-Layer Shear,29,hash,ee_top4,nonstructural,33445,33410,33410,,33410
+8K Two-Layer Shear,29,hash,ee_top4,mixed,0,0,0,,0
+8K Two-Layer Shear,29,hash,ee_crit,structural,0,0,0,,0
+8K Two-Layer Shear,29,hash,ee_crit,nonstructural,14548,14548,14548,,14548
+8K Two-Layer Shear,29,hash,ee_crit,mixed,0,0,0,,0
+8K Two-Layer Shear,29,fast,vt_top4,structural,0,0,0,,
+8K Two-Layer Shear,29,fast,vt_top4,nonstructural,21804,21719,21719,,
+8K Two-Layer Shear,29,fast,vt_top4,mixed,0,0,0,,
+8K Two-Layer Shear,29,fast,vt_crit,structural,0,0,0,,
+8K Two-Layer Shear,29,fast,vt_crit,nonstructural,8980,8980,8980,,
+8K Two-Layer Shear,29,fast,vt_crit,mixed,0,0,0,,
+8K Two-Layer Shear,29,fast,ee_top4,structural,0,0,0,,0
+8K Two-Layer Shear,29,fast,ee_top4,nonstructural,33445,33352,33352,,33352
+8K Two-Layer Shear,29,fast,ee_top4,mixed,0,0,0,,0
+8K Two-Layer Shear,29,fast,ee_crit,structural,0,0,0,,0
+8K Two-Layer Shear,29,fast,ee_crit,nonstructural,14548,14548,14548,,14548
+8K Two-Layer Shear,29,fast,ee_crit,mixed,0,0,0,,0
+8K Two-Layer Shear,29,meshlet,vt_top4,structural,0,0,0,,
+8K Two-Layer Shear,29,meshlet,vt_top4,nonstructural,21804,21687,21687,,
+8K Two-Layer Shear,29,meshlet,vt_top4,mixed,0,0,0,,
+8K Two-Layer Shear,29,meshlet,vt_crit,structural,0,0,0,,
+8K Two-Layer Shear,29,meshlet,vt_crit,nonstructural,8980,8980,8980,,
+8K Two-Layer Shear,29,meshlet,vt_crit,mixed,0,0,0,,
+8K Two-Layer Shear,29,meshlet,ee_top4,structural,0,0,0,,
+8K Two-Layer Shear,29,meshlet,ee_top4,nonstructural,33445,33315,33315,,
+8K Two-Layer Shear,29,meshlet,ee_top4,mixed,0,0,0,,
+8K Two-Layer Shear,29,meshlet,ee_crit,structural,0,0,0,,
+8K Two-Layer Shear,29,meshlet,ee_crit,nonstructural,14548,14548,14548,,
+8K Two-Layer Shear,29,meshlet,ee_crit,mixed,0,0,0,,
+8K Folding Impact,18,bvh8,vt_top4,structural,0,0,0,0,
+8K Folding Impact,18,bvh8,vt_top4,nonstructural,32341,32341,32341,0,
+8K Folding Impact,18,bvh8,vt_top4,mixed,0,0,0,0,
+8K Folding Impact,18,bvh8,vt_crit,structural,0,0,0,0,
+8K Folding Impact,18,bvh8,vt_crit,nonstructural,8993,8993,8993,0,
+8K Folding Impact,18,bvh8,vt_crit,mixed,0,0,0,0,
+8K Folding Impact,18,bvh8,ee_top4,structural,0,0,0,0,
+8K Folding Impact,18,bvh8,ee_top4,nonstructural,48132,48132,48132,0,
+8K Folding Impact,18,bvh8,ee_top4,mixed,0,0,0,0,
+8K Folding Impact,18,bvh8,ee_crit,structural,0,0,0,0,
+8K Folding Impact,18,bvh8,ee_crit,nonstructural,14258,14258,14258,0,
+8K Folding Impact,18,bvh8,ee_crit,mixed,0,0,0,0,
+8K Folding Impact,18,hash,vt_top4,structural,0,0,0,0,
+8K Folding Impact,18,hash,vt_top4,nonstructural,32341,32341,32341,0,
+8K Folding Impact,18,hash,vt_top4,mixed,0,0,0,0,
+8K Folding Impact,18,hash,vt_crit,structural,0,0,0,0,
+8K Folding Impact,18,hash,vt_crit,nonstructural,8993,8993,8993,0,
+8K Folding Impact,18,hash,vt_crit,mixed,0,0,0,0,
+8K Folding Impact,18,hash,ee_top4,structural,0,0,0,0,0
+8K Folding Impact,18,hash,ee_top4,nonstructural,48132,48132,48132,0,48132
+8K Folding Impact,18,hash,ee_top4,mixed,0,0,0,0,0
+8K Folding Impact,18,hash,ee_crit,structural,0,0,0,0,0
+8K Folding Impact,18,hash,ee_crit,nonstructural,14258,14258,14258,0,14258
+8K Folding Impact,18,hash,ee_crit,mixed,0,0,0,0,0
+8K Folding Impact,18,fast,vt_top4,structural,0,0,0,0,
+8K Folding Impact,18,fast,vt_top4,nonstructural,32341,32341,32341,0,
+8K Folding Impact,18,fast,vt_top4,mixed,0,0,0,0,
+8K Folding Impact,18,fast,vt_crit,structural,0,0,0,0,
+8K Folding Impact,18,fast,vt_crit,nonstructural,8993,8993,8993,0,
+8K Folding Impact,18,fast,vt_crit,mixed,0,0,0,0,
+8K Folding Impact,18,fast,ee_top4,structural,0,0,0,0,0
+8K Folding Impact,18,fast,ee_top4,nonstructural,48132,48132,48132,0,48132
+8K Folding Impact,18,fast,ee_top4,mixed,0,0,0,0,0
+8K Folding Impact,18,fast,ee_crit,structural,0,0,0,0,0
+8K Folding Impact,18,fast,ee_crit,nonstructural,14258,14258,14258,0,14258
+8K Folding Impact,18,fast,ee_crit,mixed,0,0,0,0,0
+8K Folding Impact,18,meshlet,vt_top4,structural,0,0,0,0,
+8K Folding Impact,18,meshlet,vt_top4,nonstructural,32341,32341,32341,0,
+8K Folding Impact,18,meshlet,vt_top4,mixed,0,0,0,0,
+8K Folding Impact,18,meshlet,vt_crit,structural,0,0,0,0,
+8K Folding Impact,18,meshlet,vt_crit,nonstructural,8993,8993,8993,0,
+8K Folding Impact,18,meshlet,vt_crit,mixed,0,0,0,0,
+8K Folding Impact,18,meshlet,ee_top4,structural,0,0,0,0,
+8K Folding Impact,18,meshlet,ee_top4,nonstructural,48132,48132,48132,0,
+8K Folding Impact,18,meshlet,ee_top4,mixed,0,0,0,0,
+8K Folding Impact,18,meshlet,ee_crit,structural,0,0,0,0,
+8K Folding Impact,18,meshlet,ee_crit,nonstructural,14258,14258,14258,0,
+8K Folding Impact,18,meshlet,ee_crit,mixed,0,0,0,0,
+8K Folding Impact,22,bvh8,vt_top4,structural,0,0,0,0,
+8K Folding Impact,22,bvh8,vt_top4,nonstructural,32319,32319,32319,0,
+8K Folding Impact,22,bvh8,vt_top4,mixed,0,0,0,0,
+8K Folding Impact,22,bvh8,vt_crit,structural,0,0,0,0,
+8K Folding Impact,22,bvh8,vt_crit,nonstructural,9204,9204,9204,0,
+8K Folding Impact,22,bvh8,vt_crit,mixed,0,0,0,0,
+8K Folding Impact,22,bvh8,ee_top4,structural,0,0,0,0,
+8K Folding Impact,22,bvh8,ee_top4,nonstructural,48132,48132,48132,0,
+8K Folding Impact,22,bvh8,ee_top4,mixed,0,0,0,0,
+8K Folding Impact,22,bvh8,ee_crit,structural,0,0,0,0,
+8K Folding Impact,22,bvh8,ee_crit,nonstructural,14516,14516,14516,0,
+8K Folding Impact,22,bvh8,ee_crit,mixed,0,0,0,0,
+8K Folding Impact,22,hash,vt_top4,structural,0,0,0,0,
+8K Folding Impact,22,hash,vt_top4,nonstructural,32319,32319,32319,0,
+8K Folding Impact,22,hash,vt_top4,mixed,0,0,0,0,
+8K Folding Impact,22,hash,vt_crit,structural,0,0,0,0,
+8K Folding Impact,22,hash,vt_crit,nonstructural,9204,9204,9204,0,
+8K Folding Impact,22,hash,vt_crit,mixed,0,0,0,0,
+8K Folding Impact,22,hash,ee_top4,structural,0,0,0,0,0
+8K Folding Impact,22,hash,ee_top4,nonstructural,48132,48132,48132,0,48132
+8K Folding Impact,22,hash,ee_top4,mixed,0,0,0,0,0
+8K Folding Impact,22,hash,ee_crit,structural,0,0,0,0,0
+8K Folding Impact,22,hash,ee_crit,nonstructural,14516,14516,14516,0,14516
+8K Folding Impact,22,hash,ee_crit,mixed,0,0,0,0,0
+8K Folding Impact,22,fast,vt_top4,structural,0,0,0,0,
+8K Folding Impact,22,fast,vt_top4,nonstructural,32319,32319,32319,0,
+8K Folding Impact,22,fast,vt_top4,mixed,0,0,0,0,
+8K Folding Impact,22,fast,vt_crit,structural,0,0,0,0,
+8K Folding Impact,22,fast,vt_crit,nonstructural,9204,9204,9204,0,
+8K Folding Impact,22,fast,vt_crit,mixed,0,0,0,0,
+8K Folding Impact,22,fast,ee_top4,structural,0,0,0,0,0
+8K Folding Impact,22,fast,ee_top4,nonstructural,48132,48132,48132,0,48132
+8K Folding Impact,22,fast,ee_top4,mixed,0,0,0,0,0
+8K Folding Impact,22,fast,ee_crit,structural,0,0,0,0,0
+8K Folding Impact,22,fast,ee_crit,nonstructural,14516,14516,14516,0,14516
+8K Folding Impact,22,fast,ee_crit,mixed,0,0,0,0,0
+8K Folding Impact,22,meshlet,vt_top4,structural,0,0,0,0,
+8K Folding Impact,22,meshlet,vt_top4,nonstructural,32319,32319,32319,0,
+8K Folding Impact,22,meshlet,vt_top4,mixed,0,0,0,0,
+8K Folding Impact,22,meshlet,vt_crit,structural,0,0,0,0,
+8K Folding Impact,22,meshlet,vt_crit,nonstructural,9204,9204,9204,0,
+8K Folding Impact,22,meshlet,vt_crit,mixed,0,0,0,0,
+8K Folding Impact,22,meshlet,ee_top4,structural,0,0,0,0,
+8K Folding Impact,22,meshlet,ee_top4,nonstructural,48132,48132,48132,0,
+8K Folding Impact,22,meshlet,ee_top4,mixed,0,0,0,0,
+8K Folding Impact,22,meshlet,ee_crit,structural,0,0,0,0,
+8K Folding Impact,22,meshlet,ee_crit,nonstructural,14516,14516,14516,0,
+8K Folding Impact,22,meshlet,ee_crit,mixed,0,0,0,0,
+8K Folding Impact,26,bvh8,vt_top4,structural,0,0,0,0,
+8K Folding Impact,26,bvh8,vt_top4,nonstructural,32343,32343,32343,0,
+8K Folding Impact,26,bvh8,vt_top4,mixed,0,0,0,0,
+8K Folding Impact,26,bvh8,vt_crit,structural,0,0,0,0,
+8K Folding Impact,26,bvh8,vt_crit,nonstructural,8877,8877,8877,0,
+8K Folding Impact,26,bvh8,vt_crit,mixed,0,0,0,0,
+8K Folding Impact,26,bvh8,ee_top4,structural,0,0,0,0,
+8K Folding Impact,26,bvh8,ee_top4,nonstructural,48132,48129,48130,0,
+8K Folding Impact,26,bvh8,ee_top4,mixed,0,0,0,0,
+8K Folding Impact,26,bvh8,ee_crit,structural,0,0,0,0,
+8K Folding Impact,26,bvh8,ee_crit,nonstructural,14076,14076,14076,0,
+8K Folding Impact,26,bvh8,ee_crit,mixed,0,0,0,0,
+8K Folding Impact,26,hash,vt_top4,structural,0,0,0,0,
+8K Folding Impact,26,hash,vt_top4,nonstructural,32343,32343,32343,0,
+8K Folding Impact,26,hash,vt_top4,mixed,0,0,0,0,
+8K Folding Impact,26,hash,vt_crit,structural,0,0,0,0,
+8K Folding Impact,26,hash,vt_crit,nonstructural,8877,8877,8877,0,
+8K Folding Impact,26,hash,vt_crit,mixed,0,0,0,0,
+8K Folding Impact,26,hash,ee_top4,structural,0,0,0,0,0
+8K Folding Impact,26,hash,ee_top4,nonstructural,48132,48132,48132,0,48132
+8K Folding Impact,26,hash,ee_top4,mixed,0,0,0,0,0
+8K Folding Impact,26,hash,ee_crit,structural,0,0,0,0,0
+8K Folding Impact,26,hash,ee_crit,nonstructural,14076,14076,14076,0,14076
+8K Folding Impact,26,hash,ee_crit,mixed,0,0,0,0,0
+8K Folding Impact,26,fast,vt_top4,structural,0,0,0,0,
+8K Folding Impact,26,fast,vt_top4,nonstructural,32343,32343,32343,0,
+8K Folding Impact,26,fast,vt_top4,mixed,0,0,0,0,
+8K Folding Impact,26,fast,vt_crit,structural,0,0,0,0,
+8K Folding Impact,26,fast,vt_crit,nonstructural,8877,8877,8877,0,
+8K Folding Impact,26,fast,vt_crit,mixed,0,0,0,0,
+8K Folding Impact,26,fast,ee_top4,structural,0,0,0,0,0
+8K Folding Impact,26,fast,ee_top4,nonstructural,48132,48132,48132,0,48132
+8K Folding Impact,26,fast,ee_top4,mixed,0,0,0,0,0
+8K Folding Impact,26,fast,ee_crit,structural,0,0,0,0,0
+8K Folding Impact,26,fast,ee_crit,nonstructural,14076,14076,14076,0,14076
+8K Folding Impact,26,fast,ee_crit,mixed,0,0,0,0,0
+8K Folding Impact,26,meshlet,vt_top4,structural,0,0,0,0,
+8K Folding Impact,26,meshlet,vt_top4,nonstructural,32343,32343,32343,0,
+8K Folding Impact,26,meshlet,vt_top4,mixed,0,0,0,0,
+8K Folding Impact,26,meshlet,vt_crit,structural,0,0,0,0,
+8K Folding Impact,26,meshlet,vt_crit,nonstructural,8877,8877,8877,0,
+8K Folding Impact,26,meshlet,vt_crit,mixed,0,0,0,0,
+8K Folding Impact,26,meshlet,ee_top4,structural,0,0,0,0,
+8K Folding Impact,26,meshlet,ee_top4,nonstructural,48132,48132,48132,0,
+8K Folding Impact,26,meshlet,ee_top4,mixed,0,0,0,0,
+8K Folding Impact,26,meshlet,ee_crit,structural,0,0,0,0,
+8K Folding Impact,26,meshlet,ee_crit,nonstructural,14076,14076,14076,0,
+8K Folding Impact,26,meshlet,ee_crit,mixed,0,0,0,0,
+8K Folding Impact,29,bvh8,vt_top4,structural,0,0,0,,
+8K Folding Impact,29,bvh8,vt_top4,nonstructural,32349,32349,32349,,
+8K Folding Impact,29,bvh8,vt_top4,mixed,0,0,0,,
+8K Folding Impact,29,bvh8,vt_crit,structural,0,0,0,,
+8K Folding Impact,29,bvh8,vt_crit,nonstructural,8584,8584,8584,,
+8K Folding Impact,29,bvh8,vt_crit,mixed,0,0,0,,
+8K Folding Impact,29,bvh8,ee_top4,structural,0,0,0,,
+8K Folding Impact,29,bvh8,ee_top4,nonstructural,48132,48129,48130,,
+8K Folding Impact,29,bvh8,ee_top4,mixed,0,0,0,,
+8K Folding Impact,29,bvh8,ee_crit,structural,0,0,0,,
+8K Folding Impact,29,bvh8,ee_crit,nonstructural,13620,13620,13620,,
+8K Folding Impact,29,bvh8,ee_crit,mixed,0,0,0,,
+8K Folding Impact,29,hash,vt_top4,structural,0,0,0,,
+8K Folding Impact,29,hash,vt_top4,nonstructural,32349,32349,32349,,
+8K Folding Impact,29,hash,vt_top4,mixed,0,0,0,,
+8K Folding Impact,29,hash,vt_crit,structural,0,0,0,,
+8K Folding Impact,29,hash,vt_crit,nonstructural,8584,8584,8584,,
+8K Folding Impact,29,hash,vt_crit,mixed,0,0,0,,
+8K Folding Impact,29,hash,ee_top4,structural,0,0,0,,0
+8K Folding Impact,29,hash,ee_top4,nonstructural,48132,48132,48132,,48132
+8K Folding Impact,29,hash,ee_top4,mixed,0,0,0,,0
+8K Folding Impact,29,hash,ee_crit,structural,0,0,0,,0
+8K Folding Impact,29,hash,ee_crit,nonstructural,13620,13620,13620,,13620
+8K Folding Impact,29,hash,ee_crit,mixed,0,0,0,,0
+8K Folding Impact,29,fast,vt_top4,structural,0,0,0,,
+8K Folding Impact,29,fast,vt_top4,nonstructural,32349,32349,32349,,
+8K Folding Impact,29,fast,vt_top4,mixed,0,0,0,,
+8K Folding Impact,29,fast,vt_crit,structural,0,0,0,,
+8K Folding Impact,29,fast,vt_crit,nonstructural,8584,8584,8584,,
+8K Folding Impact,29,fast,vt_crit,mixed,0,0,0,,
+8K Folding Impact,29,fast,ee_top4,structural,0,0,0,,0
+8K Folding Impact,29,fast,ee_top4,nonstructural,48132,48132,48132,,48132
+8K Folding Impact,29,fast,ee_top4,mixed,0,0,0,,0
+8K Folding Impact,29,fast,ee_crit,structural,0,0,0,,0
+8K Folding Impact,29,fast,ee_crit,nonstructural,13620,13620,13620,,13620
+8K Folding Impact,29,fast,ee_crit,mixed,0,0,0,,0
+8K Folding Impact,29,meshlet,vt_top4,structural,0,0,0,,
+8K Folding Impact,29,meshlet,vt_top4,nonstructural,32349,32349,32349,,
+8K Folding Impact,29,meshlet,vt_top4,mixed,0,0,0,,
+8K Folding Impact,29,meshlet,vt_crit,structural,0,0,0,,
+8K Folding Impact,29,meshlet,vt_crit,nonstructural,8584,8584,8584,,
+8K Folding Impact,29,meshlet,vt_crit,mixed,0,0,0,,
+8K Folding Impact,29,meshlet,ee_top4,structural,0,0,0,,
+8K Folding Impact,29,meshlet,ee_top4,nonstructural,48132,48132,48132,,
+8K Folding Impact,29,meshlet,ee_top4,mixed,0,0,0,,
+8K Folding Impact,29,meshlet,ee_crit,structural,0,0,0,,
+8K Folding Impact,29,meshlet,ee_crit,nonstructural,13620,13620,13620,,
+8K Folding Impact,29,meshlet,ee_crit,mixed,0,0,0,,
+8K Single-Layer Fold,15,bvh8,vt_top4,structural,267,267,267,0,
+8K Single-Layer Fold,15,bvh8,vt_top4,nonstructural,30267,30267,30267,0,
+8K Single-Layer Fold,15,bvh8,vt_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,15,bvh8,vt_crit,structural,267,267,267,0,
+8K Single-Layer Fold,15,bvh8,vt_crit,nonstructural,6805,6805,6805,0,
+8K Single-Layer Fold,15,bvh8,vt_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,15,bvh8,ee_top4,structural,889,889,889,0,
+8K Single-Layer Fold,15,bvh8,ee_top4,nonstructural,88333,88331,88331,0,
+8K Single-Layer Fold,15,bvh8,ee_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,15,bvh8,ee_crit,structural,889,889,889,0,
+8K Single-Layer Fold,15,bvh8,ee_crit,nonstructural,17558,17558,17558,0,
+8K Single-Layer Fold,15,bvh8,ee_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,15,hash,vt_top4,structural,267,267,267,0,
+8K Single-Layer Fold,15,hash,vt_top4,nonstructural,30267,30267,30267,0,
+8K Single-Layer Fold,15,hash,vt_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,15,hash,vt_crit,structural,267,267,267,0,
+8K Single-Layer Fold,15,hash,vt_crit,nonstructural,6805,6805,6805,0,
+8K Single-Layer Fold,15,hash,vt_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,15,hash,ee_top4,structural,889,889,889,0,889
+8K Single-Layer Fold,15,hash,ee_top4,nonstructural,88333,88333,88333,0,88333
+8K Single-Layer Fold,15,hash,ee_top4,mixed,0,0,0,0,0
+8K Single-Layer Fold,15,hash,ee_crit,structural,889,889,889,0,889
+8K Single-Layer Fold,15,hash,ee_crit,nonstructural,17558,17558,17558,0,17558
+8K Single-Layer Fold,15,hash,ee_crit,mixed,0,0,0,0,0
+8K Single-Layer Fold,15,fast,vt_top4,structural,267,267,267,0,
+8K Single-Layer Fold,15,fast,vt_top4,nonstructural,30267,30267,30267,0,
+8K Single-Layer Fold,15,fast,vt_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,15,fast,vt_crit,structural,267,267,267,0,
+8K Single-Layer Fold,15,fast,vt_crit,nonstructural,6805,6805,6805,0,
+8K Single-Layer Fold,15,fast,vt_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,15,fast,ee_top4,structural,889,889,889,0,889
+8K Single-Layer Fold,15,fast,ee_top4,nonstructural,88333,85565,85565,2768,85565
+8K Single-Layer Fold,15,fast,ee_top4,mixed,0,0,0,0,0
+8K Single-Layer Fold,15,fast,ee_crit,structural,889,889,889,0,889
+8K Single-Layer Fold,15,fast,ee_crit,nonstructural,17558,17558,17558,0,17558
+8K Single-Layer Fold,15,fast,ee_crit,mixed,0,0,0,0,0
+8K Single-Layer Fold,15,meshlet,vt_top4,structural,267,267,267,0,
+8K Single-Layer Fold,15,meshlet,vt_top4,nonstructural,30267,30267,30267,0,
+8K Single-Layer Fold,15,meshlet,vt_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,15,meshlet,vt_crit,structural,267,267,267,0,
+8K Single-Layer Fold,15,meshlet,vt_crit,nonstructural,6805,6805,6805,0,
+8K Single-Layer Fold,15,meshlet,vt_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,15,meshlet,ee_top4,structural,889,889,889,0,
+8K Single-Layer Fold,15,meshlet,ee_top4,nonstructural,88333,85463,85463,2,
+8K Single-Layer Fold,15,meshlet,ee_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,15,meshlet,ee_crit,structural,889,889,889,0,
+8K Single-Layer Fold,15,meshlet,ee_crit,nonstructural,17558,17558,17558,0,
+8K Single-Layer Fold,15,meshlet,ee_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,20,bvh8,vt_top4,structural,267,267,267,0,
+8K Single-Layer Fold,20,bvh8,vt_top4,nonstructural,29870,29870,29870,0,
+8K Single-Layer Fold,20,bvh8,vt_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,20,bvh8,vt_crit,structural,267,267,267,0,
+8K Single-Layer Fold,20,bvh8,vt_crit,nonstructural,5196,5196,5196,0,
+8K Single-Layer Fold,20,bvh8,vt_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,20,bvh8,ee_top4,structural,889,889,889,0,
+8K Single-Layer Fold,20,bvh8,ee_top4,nonstructural,87804,87804,87804,0,
+8K Single-Layer Fold,20,bvh8,ee_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,20,bvh8,ee_crit,structural,889,889,889,0,
+8K Single-Layer Fold,20,bvh8,ee_crit,nonstructural,14207,14207,14207,0,
+8K Single-Layer Fold,20,bvh8,ee_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,20,hash,vt_top4,structural,267,267,267,0,
+8K Single-Layer Fold,20,hash,vt_top4,nonstructural,29870,29870,29870,0,
+8K Single-Layer Fold,20,hash,vt_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,20,hash,vt_crit,structural,267,267,267,0,
+8K Single-Layer Fold,20,hash,vt_crit,nonstructural,5196,5196,5196,0,
+8K Single-Layer Fold,20,hash,vt_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,20,hash,ee_top4,structural,889,889,889,0,889
+8K Single-Layer Fold,20,hash,ee_top4,nonstructural,87804,87804,87804,0,87804
+8K Single-Layer Fold,20,hash,ee_top4,mixed,0,0,0,0,0
+8K Single-Layer Fold,20,hash,ee_crit,structural,889,889,889,0,889
+8K Single-Layer Fold,20,hash,ee_crit,nonstructural,14207,14207,14207,0,14207
+8K Single-Layer Fold,20,hash,ee_crit,mixed,0,0,0,0,0
+8K Single-Layer Fold,20,fast,vt_top4,structural,267,267,267,0,
+8K Single-Layer Fold,20,fast,vt_top4,nonstructural,29870,29870,29870,0,
+8K Single-Layer Fold,20,fast,vt_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,20,fast,vt_crit,structural,267,267,267,0,
+8K Single-Layer Fold,20,fast,vt_crit,nonstructural,5196,5196,5196,0,
+8K Single-Layer Fold,20,fast,vt_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,20,fast,ee_top4,structural,889,889,889,0,889
+8K Single-Layer Fold,20,fast,ee_top4,nonstructural,87804,87804,87804,0,87804
+8K Single-Layer Fold,20,fast,ee_top4,mixed,0,0,0,0,0
+8K Single-Layer Fold,20,fast,ee_crit,structural,889,889,889,0,889
+8K Single-Layer Fold,20,fast,ee_crit,nonstructural,14207,14207,14207,0,14207
+8K Single-Layer Fold,20,fast,ee_crit,mixed,0,0,0,0,0
+8K Single-Layer Fold,20,meshlet,vt_top4,structural,267,267,267,0,
+8K Single-Layer Fold,20,meshlet,vt_top4,nonstructural,29870,29870,29870,0,
+8K Single-Layer Fold,20,meshlet,vt_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,20,meshlet,vt_crit,structural,267,267,267,0,
+8K Single-Layer Fold,20,meshlet,vt_crit,nonstructural,5196,5196,5196,0,
+8K Single-Layer Fold,20,meshlet,vt_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,20,meshlet,ee_top4,structural,889,889,889,0,
+8K Single-Layer Fold,20,meshlet,ee_top4,nonstructural,87804,87515,87515,285,
+8K Single-Layer Fold,20,meshlet,ee_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,20,meshlet,ee_crit,structural,889,889,889,0,
+8K Single-Layer Fold,20,meshlet,ee_crit,nonstructural,14207,14207,14207,0,
+8K Single-Layer Fold,20,meshlet,ee_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,25,bvh8,vt_top4,structural,267,267,267,0,
+8K Single-Layer Fold,25,bvh8,vt_top4,nonstructural,29508,29508,29508,0,
+8K Single-Layer Fold,25,bvh8,vt_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,25,bvh8,vt_crit,structural,267,267,267,0,
+8K Single-Layer Fold,25,bvh8,vt_crit,nonstructural,5352,5352,5352,0,
+8K Single-Layer Fold,25,bvh8,vt_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,25,bvh8,ee_top4,structural,889,889,889,0,
+8K Single-Layer Fold,25,bvh8,ee_top4,nonstructural,86645,86645,86645,0,
+8K Single-Layer Fold,25,bvh8,ee_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,25,bvh8,ee_crit,structural,889,889,889,0,
+8K Single-Layer Fold,25,bvh8,ee_crit,nonstructural,14077,14077,14077,0,
+8K Single-Layer Fold,25,bvh8,ee_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,25,hash,vt_top4,structural,267,267,267,0,
+8K Single-Layer Fold,25,hash,vt_top4,nonstructural,29508,29508,29508,0,
+8K Single-Layer Fold,25,hash,vt_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,25,hash,vt_crit,structural,267,267,267,0,
+8K Single-Layer Fold,25,hash,vt_crit,nonstructural,5352,5352,5352,0,
+8K Single-Layer Fold,25,hash,vt_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,25,hash,ee_top4,structural,889,889,889,0,889
+8K Single-Layer Fold,25,hash,ee_top4,nonstructural,86645,86645,86645,0,86645
+8K Single-Layer Fold,25,hash,ee_top4,mixed,0,0,0,0,0
+8K Single-Layer Fold,25,hash,ee_crit,structural,889,889,889,0,889
+8K Single-Layer Fold,25,hash,ee_crit,nonstructural,14077,14077,14077,0,14077
+8K Single-Layer Fold,25,hash,ee_crit,mixed,0,0,0,0,0
+8K Single-Layer Fold,25,fast,vt_top4,structural,267,267,267,0,
+8K Single-Layer Fold,25,fast,vt_top4,nonstructural,29508,29508,29508,0,
+8K Single-Layer Fold,25,fast,vt_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,25,fast,vt_crit,structural,267,267,267,0,
+8K Single-Layer Fold,25,fast,vt_crit,nonstructural,5352,5352,5352,0,
+8K Single-Layer Fold,25,fast,vt_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,25,fast,ee_top4,structural,889,889,889,0,889
+8K Single-Layer Fold,25,fast,ee_top4,nonstructural,86645,84830,84830,1809,84830
+8K Single-Layer Fold,25,fast,ee_top4,mixed,0,0,0,0,0
+8K Single-Layer Fold,25,fast,ee_crit,structural,889,889,889,0,889
+8K Single-Layer Fold,25,fast,ee_crit,nonstructural,14077,14077,14077,0,14077
+8K Single-Layer Fold,25,fast,ee_crit,mixed,0,0,0,0,0
+8K Single-Layer Fold,25,meshlet,vt_top4,structural,267,267,267,0,
+8K Single-Layer Fold,25,meshlet,vt_top4,nonstructural,29508,29508,29508,0,
+8K Single-Layer Fold,25,meshlet,vt_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,25,meshlet,vt_crit,structural,267,267,267,0,
+8K Single-Layer Fold,25,meshlet,vt_crit,nonstructural,5352,5352,5352,0,
+8K Single-Layer Fold,25,meshlet,vt_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,25,meshlet,ee_top4,structural,889,889,889,0,
+8K Single-Layer Fold,25,meshlet,ee_top4,nonstructural,86645,86615,86615,25,
+8K Single-Layer Fold,25,meshlet,ee_top4,mixed,0,0,0,0,
+8K Single-Layer Fold,25,meshlet,ee_crit,structural,889,889,889,0,
+8K Single-Layer Fold,25,meshlet,ee_crit,nonstructural,14077,14077,14077,0,
+8K Single-Layer Fold,25,meshlet,ee_crit,mixed,0,0,0,0,
+8K Single-Layer Fold,29,bvh8,vt_top4,structural,267,267,267,,
+8K Single-Layer Fold,29,bvh8,vt_top4,nonstructural,29169,29169,29169,,
+8K Single-Layer Fold,29,bvh8,vt_top4,mixed,0,0,0,,
+8K Single-Layer Fold,29,bvh8,vt_crit,structural,267,267,267,,
+8K Single-Layer Fold,29,bvh8,vt_crit,nonstructural,6450,6450,6450,,
+8K Single-Layer Fold,29,bvh8,vt_crit,mixed,0,0,0,,
+8K Single-Layer Fold,29,bvh8,ee_top4,structural,889,889,889,,
+8K Single-Layer Fold,29,bvh8,ee_top4,nonstructural,85370,85370,85370,,
+8K Single-Layer Fold,29,bvh8,ee_top4,mixed,0,0,0,,
+8K Single-Layer Fold,29,bvh8,ee_crit,structural,889,889,889,,
+8K Single-Layer Fold,29,bvh8,ee_crit,nonstructural,17005,17005,17005,,
+8K Single-Layer Fold,29,bvh8,ee_crit,mixed,0,0,0,,
+8K Single-Layer Fold,29,hash,vt_top4,structural,267,267,267,,
+8K Single-Layer Fold,29,hash,vt_top4,nonstructural,29169,29169,29169,,
+8K Single-Layer Fold,29,hash,vt_top4,mixed,0,0,0,,
+8K Single-Layer Fold,29,hash,vt_crit,structural,267,267,267,,
+8K Single-Layer Fold,29,hash,vt_crit,nonstructural,6450,6450,6450,,
+8K Single-Layer Fold,29,hash,vt_crit,mixed,0,0,0,,
+8K Single-Layer Fold,29,hash,ee_top4,structural,889,889,889,,889
+8K Single-Layer Fold,29,hash,ee_top4,nonstructural,85370,85370,85370,,85370
+8K Single-Layer Fold,29,hash,ee_top4,mixed,0,0,0,,0
+8K Single-Layer Fold,29,hash,ee_crit,structural,889,889,889,,889
+8K Single-Layer Fold,29,hash,ee_crit,nonstructural,17005,17005,17005,,17005
+8K Single-Layer Fold,29,hash,ee_crit,mixed,0,0,0,,0
+8K Single-Layer Fold,29,fast,vt_top4,structural,267,267,267,,
+8K Single-Layer Fold,29,fast,vt_top4,nonstructural,29169,29169,29169,,
+8K Single-Layer Fold,29,fast,vt_top4,mixed,0,0,0,,
+8K Single-Layer Fold,29,fast,vt_crit,structural,267,267,267,,
+8K Single-Layer Fold,29,fast,vt_crit,nonstructural,6450,6450,6450,,
+8K Single-Layer Fold,29,fast,vt_crit,mixed,0,0,0,,
+8K Single-Layer Fold,29,fast,ee_top4,structural,889,889,889,,889
+8K Single-Layer Fold,29,fast,ee_top4,nonstructural,85370,82342,82342,,82342
+8K Single-Layer Fold,29,fast,ee_top4,mixed,0,0,0,,0
+8K Single-Layer Fold,29,fast,ee_crit,structural,889,889,889,,889
+8K Single-Layer Fold,29,fast,ee_crit,nonstructural,17005,17005,17005,,17005
+8K Single-Layer Fold,29,fast,ee_crit,mixed,0,0,0,,0
+8K Single-Layer Fold,29,meshlet,vt_top4,structural,267,267,267,,
+8K Single-Layer Fold,29,meshlet,vt_top4,nonstructural,29169,29169,29169,,
+8K Single-Layer Fold,29,meshlet,vt_top4,mixed,0,0,0,,
+8K Single-Layer Fold,29,meshlet,vt_crit,structural,267,267,267,,
+8K Single-Layer Fold,29,meshlet,vt_crit,nonstructural,6450,6450,6450,,
+8K Single-Layer Fold,29,meshlet,vt_crit,mixed,0,0,0,,
+8K Single-Layer Fold,29,meshlet,ee_top4,structural,889,889,889,,
+8K Single-Layer Fold,29,meshlet,ee_top4,nonstructural,85370,84113,84113,,
+8K Single-Layer Fold,29,meshlet,ee_top4,mixed,0,0,0,,
+8K Single-Layer Fold,29,meshlet,ee_crit,structural,889,889,889,,
+8K Single-Layer Fold,29,meshlet,ee_crit,nonstructural,17005,17005,17005,,
+8K Single-Layer Fold,29,meshlet,ee_crit,mixed,0,0,0,,
+8K Rotated Crossing,15,bvh8,vt_top4,structural,0,0,0,0,
+8K Rotated Crossing,15,bvh8,vt_top4,nonstructural,21978,21978,21978,0,
+8K Rotated Crossing,15,bvh8,vt_top4,mixed,0,0,0,0,
+8K Rotated Crossing,15,bvh8,vt_crit,structural,0,0,0,0,
+8K Rotated Crossing,15,bvh8,vt_crit,nonstructural,4858,4858,4858,0,
+8K Rotated Crossing,15,bvh8,vt_crit,mixed,0,0,0,0,
+8K Rotated Crossing,15,bvh8,ee_top4,structural,0,0,0,0,
+8K Rotated Crossing,15,bvh8,ee_top4,nonstructural,34721,34716,34718,2,
+8K Rotated Crossing,15,bvh8,ee_top4,mixed,0,0,0,0,
+8K Rotated Crossing,15,bvh8,ee_crit,structural,0,0,0,0,
+8K Rotated Crossing,15,bvh8,ee_crit,nonstructural,12290,12289,12290,0,
+8K Rotated Crossing,15,bvh8,ee_crit,mixed,0,0,0,0,
+8K Rotated Crossing,15,hash,vt_top4,structural,0,0,0,0,
+8K Rotated Crossing,15,hash,vt_top4,nonstructural,21978,21978,21978,0,
+8K Rotated Crossing,15,hash,vt_top4,mixed,0,0,0,0,
+8K Rotated Crossing,15,hash,vt_crit,structural,0,0,0,0,
+8K Rotated Crossing,15,hash,vt_crit,nonstructural,4858,4858,4858,0,
+8K Rotated Crossing,15,hash,vt_crit,mixed,0,0,0,0,
+8K Rotated Crossing,15,hash,ee_top4,structural,0,0,0,0,0
+8K Rotated Crossing,15,hash,ee_top4,nonstructural,34721,34721,34721,0,34721
+8K Rotated Crossing,15,hash,ee_top4,mixed,0,0,0,0,0
+8K Rotated Crossing,15,hash,ee_crit,structural,0,0,0,0,0
+8K Rotated Crossing,15,hash,ee_crit,nonstructural,12290,12290,12290,0,12290
+8K Rotated Crossing,15,hash,ee_crit,mixed,0,0,0,0,0
+8K Rotated Crossing,15,fast,vt_top4,structural,0,0,0,0,
+8K Rotated Crossing,15,fast,vt_top4,nonstructural,21978,21978,21978,0,
+8K Rotated Crossing,15,fast,vt_top4,mixed,0,0,0,0,
+8K Rotated Crossing,15,fast,vt_crit,structural,0,0,0,0,
+8K Rotated Crossing,15,fast,vt_crit,nonstructural,4858,4858,4858,0,
+8K Rotated Crossing,15,fast,vt_crit,mixed,0,0,0,0,
+8K Rotated Crossing,15,fast,ee_top4,structural,0,0,0,0,0
+8K Rotated Crossing,15,fast,ee_top4,nonstructural,34721,34721,34721,0,34721
+8K Rotated Crossing,15,fast,ee_top4,mixed,0,0,0,0,0
+8K Rotated Crossing,15,fast,ee_crit,structural,0,0,0,0,0
+8K Rotated Crossing,15,fast,ee_crit,nonstructural,12290,12290,12290,0,12290
+8K Rotated Crossing,15,fast,ee_crit,mixed,0,0,0,0,0
+8K Rotated Crossing,15,meshlet,vt_top4,structural,0,0,0,0,
+8K Rotated Crossing,15,meshlet,vt_top4,nonstructural,21978,21978,21978,0,
+8K Rotated Crossing,15,meshlet,vt_top4,mixed,0,0,0,0,
+8K Rotated Crossing,15,meshlet,vt_crit,structural,0,0,0,0,
+8K Rotated Crossing,15,meshlet,vt_crit,nonstructural,4858,4858,4858,0,
+8K Rotated Crossing,15,meshlet,vt_crit,mixed,0,0,0,0,
+8K Rotated Crossing,15,meshlet,ee_top4,structural,0,0,0,0,
+8K Rotated Crossing,15,meshlet,ee_top4,nonstructural,34721,34721,34721,0,
+8K Rotated Crossing,15,meshlet,ee_top4,mixed,0,0,0,0,
+8K Rotated Crossing,15,meshlet,ee_crit,structural,0,0,0,0,
+8K Rotated Crossing,15,meshlet,ee_crit,nonstructural,12290,12290,12290,0,
+8K Rotated Crossing,15,meshlet,ee_crit,mixed,0,0,0,0,
+8K Rotated Crossing,20,bvh8,vt_top4,structural,0,0,0,0,
+8K Rotated Crossing,20,bvh8,vt_top4,nonstructural,21488,21488,21488,0,
+8K Rotated Crossing,20,bvh8,vt_top4,mixed,0,0,0,0,
+8K Rotated Crossing,20,bvh8,vt_crit,structural,0,0,0,0,
+8K Rotated Crossing,20,bvh8,vt_crit,nonstructural,8586,8586,8586,0,
+8K Rotated Crossing,20,bvh8,vt_crit,mixed,0,0,0,0,
+8K Rotated Crossing,20,bvh8,ee_top4,structural,0,0,0,0,
+8K Rotated Crossing,20,bvh8,ee_top4,nonstructural,33077,33073,33073,0,
+8K Rotated Crossing,20,bvh8,ee_top4,mixed,0,0,0,0,
+8K Rotated Crossing,20,bvh8,ee_crit,structural,0,0,0,0,
+8K Rotated Crossing,20,bvh8,ee_crit,nonstructural,14423,14422,14422,0,
+8K Rotated Crossing,20,bvh8,ee_crit,mixed,0,0,0,0,
+8K Rotated Crossing,20,hash,vt_top4,structural,0,0,0,0,
+8K Rotated Crossing,20,hash,vt_top4,nonstructural,21488,21488,21488,0,
+8K Rotated Crossing,20,hash,vt_top4,mixed,0,0,0,0,
+8K Rotated Crossing,20,hash,vt_crit,structural,0,0,0,0,
+8K Rotated Crossing,20,hash,vt_crit,nonstructural,8586,8586,8586,0,
+8K Rotated Crossing,20,hash,vt_crit,mixed,0,0,0,0,
+8K Rotated Crossing,20,hash,ee_top4,structural,0,0,0,0,0
+8K Rotated Crossing,20,hash,ee_top4,nonstructural,33077,33077,33077,0,33077
+8K Rotated Crossing,20,hash,ee_top4,mixed,0,0,0,0,0
+8K Rotated Crossing,20,hash,ee_crit,structural,0,0,0,0,0
+8K Rotated Crossing,20,hash,ee_crit,nonstructural,14423,14423,14423,0,14423
+8K Rotated Crossing,20,hash,ee_crit,mixed,0,0,0,0,0
+8K Rotated Crossing,20,fast,vt_top4,structural,0,0,0,0,
+8K Rotated Crossing,20,fast,vt_top4,nonstructural,21488,21484,21484,4,
+8K Rotated Crossing,20,fast,vt_top4,mixed,0,0,0,0,
+8K Rotated Crossing,20,fast,vt_crit,structural,0,0,0,0,
+8K Rotated Crossing,20,fast,vt_crit,nonstructural,8586,8586,8586,0,
+8K Rotated Crossing,20,fast,vt_crit,mixed,0,0,0,0,
+8K Rotated Crossing,20,fast,ee_top4,structural,0,0,0,0,0
+8K Rotated Crossing,20,fast,ee_top4,nonstructural,33077,33076,33076,0,33076
+8K Rotated Crossing,20,fast,ee_top4,mixed,0,0,0,0,0
+8K Rotated Crossing,20,fast,ee_crit,structural,0,0,0,0,0
+8K Rotated Crossing,20,fast,ee_crit,nonstructural,14423,14423,14423,0,14423
+8K Rotated Crossing,20,fast,ee_crit,mixed,0,0,0,0,0
+8K Rotated Crossing,20,meshlet,vt_top4,structural,0,0,0,0,
+8K Rotated Crossing,20,meshlet,vt_top4,nonstructural,21488,21476,21476,12,
+8K Rotated Crossing,20,meshlet,vt_top4,mixed,0,0,0,0,
+8K Rotated Crossing,20,meshlet,vt_crit,structural,0,0,0,0,
+8K Rotated Crossing,20,meshlet,vt_crit,nonstructural,8586,8586,8586,0,
+8K Rotated Crossing,20,meshlet,vt_crit,mixed,0,0,0,0,
+8K Rotated Crossing,20,meshlet,ee_top4,structural,0,0,0,0,
+8K Rotated Crossing,20,meshlet,ee_top4,nonstructural,33077,33067,33067,2,
+8K Rotated Crossing,20,meshlet,ee_top4,mixed,0,0,0,0,
+8K Rotated Crossing,20,meshlet,ee_crit,structural,0,0,0,0,
+8K Rotated Crossing,20,meshlet,ee_crit,nonstructural,14423,14423,14423,0,
+8K Rotated Crossing,20,meshlet,ee_crit,mixed,0,0,0,0,
+8K Rotated Crossing,25,bvh8,vt_top4,structural,0,0,0,0,
+8K Rotated Crossing,25,bvh8,vt_top4,nonstructural,21690,21687,21689,1,
+8K Rotated Crossing,25,bvh8,vt_top4,mixed,0,0,0,0,
+8K Rotated Crossing,25,bvh8,vt_crit,structural,0,0,0,0,
+8K Rotated Crossing,25,bvh8,vt_crit,nonstructural,9642,9639,9641,1,
+8K Rotated Crossing,25,bvh8,vt_crit,mixed,0,0,0,0,
+8K Rotated Crossing,25,bvh8,ee_top4,structural,0,0,0,0,
+8K Rotated Crossing,25,bvh8,ee_top4,nonstructural,33221,33218,33218,1,
+8K Rotated Crossing,25,bvh8,ee_top4,mixed,0,0,0,0,
+8K Rotated Crossing,25,bvh8,ee_crit,structural,0,0,0,0,
+8K Rotated Crossing,25,bvh8,ee_crit,nonstructural,15389,15386,15386,1,
+8K Rotated Crossing,25,bvh8,ee_crit,mixed,0,0,0,0,
+8K Rotated Crossing,25,hash,vt_top4,structural,0,0,0,0,
+8K Rotated Crossing,25,hash,vt_top4,nonstructural,21690,21676,21678,1,
+8K Rotated Crossing,25,hash,vt_top4,mixed,0,0,0,0,
+8K Rotated Crossing,25,hash,vt_crit,structural,0,0,0,0,
+8K Rotated Crossing,25,hash,vt_crit,nonstructural,9642,9639,9641,1,
+8K Rotated Crossing,25,hash,vt_crit,mixed,0,0,0,0,
+8K Rotated Crossing,25,hash,ee_top4,structural,0,0,0,0,0
+8K Rotated Crossing,25,hash,ee_top4,nonstructural,33221,33211,33212,4,33216
+8K Rotated Crossing,25,hash,ee_top4,mixed,0,0,0,0,0
+8K Rotated Crossing,25,hash,ee_crit,structural,0,0,0,0,0
+8K Rotated Crossing,25,hash,ee_crit,nonstructural,15389,15384,15385,2,15389
+8K Rotated Crossing,25,hash,ee_crit,mixed,0,0,0,0,0
+8K Rotated Crossing,25,fast,vt_top4,structural,0,0,0,0,
+8K Rotated Crossing,25,fast,vt_top4,nonstructural,21690,21666,21668,5,
+8K Rotated Crossing,25,fast,vt_top4,mixed,0,0,0,0,
+8K Rotated Crossing,25,fast,vt_crit,structural,0,0,0,0,
+8K Rotated Crossing,25,fast,vt_crit,nonstructural,9642,9639,9641,1,
+8K Rotated Crossing,25,fast,vt_crit,mixed,0,0,0,0,
+8K Rotated Crossing,25,fast,ee_top4,structural,0,0,0,0,0
+8K Rotated Crossing,25,fast,ee_top4,nonstructural,33221,33207,33208,4,33212
+8K Rotated Crossing,25,fast,ee_top4,mixed,0,0,0,0,0
+8K Rotated Crossing,25,fast,ee_crit,structural,0,0,0,0,0
+8K Rotated Crossing,25,fast,ee_crit,nonstructural,15389,15384,15385,2,15389
+8K Rotated Crossing,25,fast,ee_crit,mixed,0,0,0,0,0
+8K Rotated Crossing,25,meshlet,vt_top4,structural,0,0,0,0,
+8K Rotated Crossing,25,meshlet,vt_top4,nonstructural,21690,21675,21677,1,
+8K Rotated Crossing,25,meshlet,vt_top4,mixed,0,0,0,0,
+8K Rotated Crossing,25,meshlet,vt_crit,structural,0,0,0,0,
+8K Rotated Crossing,25,meshlet,vt_crit,nonstructural,9642,9639,9641,1,
+8K Rotated Crossing,25,meshlet,vt_crit,mixed,0,0,0,0,
+8K Rotated Crossing,25,meshlet,ee_top4,structural,0,0,0,0,
+8K Rotated Crossing,25,meshlet,ee_top4,nonstructural,33221,33207,33208,2,
+8K Rotated Crossing,25,meshlet,ee_top4,mixed,0,0,0,0,
+8K Rotated Crossing,25,meshlet,ee_crit,structural,0,0,0,0,
+8K Rotated Crossing,25,meshlet,ee_crit,nonstructural,15389,15384,15385,2,
+8K Rotated Crossing,25,meshlet,ee_crit,mixed,0,0,0,0,
+8K Rotated Crossing,29,bvh8,vt_top4,structural,0,0,0,,
+8K Rotated Crossing,29,bvh8,vt_top4,nonstructural,21138,21138,21138,,
+8K Rotated Crossing,29,bvh8,vt_top4,mixed,0,0,0,,
+8K Rotated Crossing,29,bvh8,vt_crit,structural,0,0,0,,
+8K Rotated Crossing,29,bvh8,vt_crit,nonstructural,6892,6892,6892,,
+8K Rotated Crossing,29,bvh8,vt_crit,mixed,0,0,0,,
+8K Rotated Crossing,29,bvh8,ee_top4,structural,0,0,0,,
+8K Rotated Crossing,29,bvh8,ee_top4,nonstructural,32907,32905,32906,,
+8K Rotated Crossing,29,bvh8,ee_top4,mixed,0,0,0,,
+8K Rotated Crossing,29,bvh8,ee_crit,structural,0,0,0,,
+8K Rotated Crossing,29,bvh8,ee_crit,nonstructural,13294,13292,13293,,
+8K Rotated Crossing,29,bvh8,ee_crit,mixed,0,0,0,,
+8K Rotated Crossing,29,hash,vt_top4,structural,0,0,0,,
+8K Rotated Crossing,29,hash,vt_top4,nonstructural,21138,21125,21125,,
+8K Rotated Crossing,29,hash,vt_top4,mixed,0,0,0,,
+8K Rotated Crossing,29,hash,vt_crit,structural,0,0,0,,
+8K Rotated Crossing,29,hash,vt_crit,nonstructural,6892,6892,6892,,
+8K Rotated Crossing,29,hash,vt_crit,mixed,0,0,0,,
+8K Rotated Crossing,29,hash,ee_top4,structural,0,0,0,,0
+8K Rotated Crossing,29,hash,ee_top4,nonstructural,32907,32901,32901,,32901
+8K Rotated Crossing,29,hash,ee_top4,mixed,0,0,0,,0
+8K Rotated Crossing,29,hash,ee_crit,structural,0,0,0,,0
+8K Rotated Crossing,29,hash,ee_crit,nonstructural,13294,13294,13294,,13294
+8K Rotated Crossing,29,hash,ee_crit,mixed,0,0,0,,0
+8K Rotated Crossing,29,fast,vt_top4,structural,0,0,0,,
+8K Rotated Crossing,29,fast,vt_top4,nonstructural,21138,21033,21033,,
+8K Rotated Crossing,29,fast,vt_top4,mixed,0,0,0,,
+8K Rotated Crossing,29,fast,vt_crit,structural,0,0,0,,
+8K Rotated Crossing,29,fast,vt_crit,nonstructural,6892,6892,6892,,
+8K Rotated Crossing,29,fast,vt_crit,mixed,0,0,0,,
+8K Rotated Crossing,29,fast,ee_top4,structural,0,0,0,,0
+8K Rotated Crossing,29,fast,ee_top4,nonstructural,32907,32802,32802,,32802
+8K Rotated Crossing,29,fast,ee_top4,mixed,0,0,0,,0
+8K Rotated Crossing,29,fast,ee_crit,structural,0,0,0,,0
+8K Rotated Crossing,29,fast,ee_crit,nonstructural,13294,13294,13294,,13294
+8K Rotated Crossing,29,fast,ee_crit,mixed,0,0,0,,0
+8K Rotated Crossing,29,meshlet,vt_top4,structural,0,0,0,,
+8K Rotated Crossing,29,meshlet,vt_top4,nonstructural,21138,20922,20922,,
+8K Rotated Crossing,29,meshlet,vt_top4,mixed,0,0,0,,
+8K Rotated Crossing,29,meshlet,vt_crit,structural,0,0,0,,
+8K Rotated Crossing,29,meshlet,vt_crit,nonstructural,6892,6892,6892,,
+8K Rotated Crossing,29,meshlet,vt_crit,mixed,0,0,0,,
+8K Rotated Crossing,29,meshlet,ee_top4,structural,0,0,0,,
+8K Rotated Crossing,29,meshlet,ee_top4,nonstructural,32907,32656,32656,,
+8K Rotated Crossing,29,meshlet,ee_top4,mixed,0,0,0,,
+8K Rotated Crossing,29,meshlet,ee_crit,structural,0,0,0,,
+8K Rotated Crossing,29,meshlet,ee_crit,nonstructural,13294,13294,13294,,
+8K Rotated Crossing,29,meshlet,ee_crit,mixed,0,0,0,,
+32K Two-Layer Shear,15,bvh8,vt_top4,structural,36018,36018,36018,0,
+32K Two-Layer Shear,15,bvh8,vt_top4,nonstructural,94366,94366,94366,0,
+32K Two-Layer Shear,15,bvh8,vt_top4,mixed,0,0,0,0,
+32K Two-Layer Shear,15,bvh8,vt_crit,structural,0,0,0,0,
+32K Two-Layer Shear,15,bvh8,vt_crit,nonstructural,45252,45252,45252,0,
+32K Two-Layer Shear,15,bvh8,vt_crit,mixed,0,0,0,0,
+32K Two-Layer Shear,15,bvh8,ee_top4,structural,239153,239048,239132,7,
+32K Two-Layer Shear,15,bvh8,ee_top4,nonstructural,142976,142963,142963,0,
+32K Two-Layer Shear,15,bvh8,ee_top4,mixed,1,1,1,0,
+32K Two-Layer Shear,15,bvh8,ee_crit,structural,0,0,0,0,
+32K Two-Layer Shear,15,bvh8,ee_crit,nonstructural,70026,70014,70014,0,
+32K Two-Layer Shear,15,bvh8,ee_crit,mixed,0,0,0,0,
+32K Two-Layer Shear,15,hash,vt_top4,structural,36018,35575,35589,386,
+32K Two-Layer Shear,15,hash,vt_top4,nonstructural,94366,94345,94345,0,
+32K Two-Layer Shear,15,hash,vt_top4,mixed,0,0,0,0,
+32K Two-Layer Shear,15,hash,vt_crit,structural,0,0,0,0,
+32K Two-Layer Shear,15,hash,vt_crit,nonstructural,45252,45252,45252,0,
+32K Two-Layer Shear,15,hash,vt_crit,mixed,0,0,0,0,
+32K Two-Layer Shear,15,hash,ee_top4,structural,239153,238957,238959,184,238957
+32K Two-Layer Shear,15,hash,ee_top4,nonstructural,142976,142975,142975,0,142975
+32K Two-Layer Shear,15,hash,ee_top4,mixed,1,1,1,0,1
+32K Two-Layer Shear,15,hash,ee_crit,structural,0,0,0,0,0
+32K Two-Layer Shear,15,hash,ee_crit,nonstructural,70026,70026,70026,0,70026
+32K Two-Layer Shear,15,hash,ee_crit,mixed,0,0,0,0,0
+32K Two-Layer Shear,15,fast,vt_top4,structural,36018,35663,35664,78,
+32K Two-Layer Shear,15,fast,vt_top4,nonstructural,94366,94351,94351,0,
+32K Two-Layer Shear,15,fast,vt_top4,mixed,0,0,0,0,
+32K Two-Layer Shear,15,fast,vt_crit,structural,0,0,0,0,
+32K Two-Layer Shear,15,fast,vt_crit,nonstructural,45252,45252,45252,0,
+32K Two-Layer Shear,15,fast,vt_crit,mixed,0,0,0,0,
+32K Two-Layer Shear,15,fast,ee_top4,structural,239153,238186,238199,469,238186
+32K Two-Layer Shear,15,fast,ee_top4,nonstructural,142976,142973,142973,0,142973
+32K Two-Layer Shear,15,fast,ee_top4,mixed,1,1,1,0,1
+32K Two-Layer Shear,15,fast,ee_crit,structural,0,0,0,0,0
+32K Two-Layer Shear,15,fast,ee_crit,nonstructural,70026,70026,70026,0,70026
+32K Two-Layer Shear,15,fast,ee_crit,mixed,0,0,0,0,0
+32K Two-Layer Shear,15,meshlet,vt_top4,structural,36018,36018,36018,0,
+32K Two-Layer Shear,15,meshlet,vt_top4,nonstructural,94366,94366,94366,0,
+32K Two-Layer Shear,15,meshlet,vt_top4,mixed,0,0,0,0,
+32K Two-Layer Shear,15,meshlet,vt_crit,structural,0,0,0,0,
+32K Two-Layer Shear,15,meshlet,vt_crit,nonstructural,45252,45252,45252,0,
+32K Two-Layer Shear,15,meshlet,vt_crit,mixed,0,0,0,0,
+32K Two-Layer Shear,15,meshlet,ee_top4,structural,239153,227921,227922,517,
+32K Two-Layer Shear,15,meshlet,ee_top4,nonstructural,142976,142963,142963,0,
+32K Two-Layer Shear,15,meshlet,ee_top4,mixed,1,1,1,0,
+32K Two-Layer Shear,15,meshlet,ee_crit,structural,0,0,0,0,
+32K Two-Layer Shear,15,meshlet,ee_crit,nonstructural,70026,70026,70026,0,
+32K Two-Layer Shear,15,meshlet,ee_crit,mixed,0,0,0,0,
+32K Two-Layer Shear,20,bvh8,vt_top4,structural,43356,43356,43356,0,
+32K Two-Layer Shear,20,bvh8,vt_top4,nonstructural,86998,86998,86998,0,
+32K Two-Layer Shear,20,bvh8,vt_top4,mixed,0,0,0,0,
+32K Two-Layer Shear,20,bvh8,vt_crit,structural,0,0,0,0,
+32K Two-Layer Shear,20,bvh8,vt_crit,nonstructural,42398,42398,42398,0,
+32K Two-Layer Shear,20,bvh8,vt_crit,mixed,0,0,0,0,
+32K Two-Layer Shear,20,bvh8,ee_top4,structural,249955,249874,249933,9,
+32K Two-Layer Shear,20,bvh8,ee_top4,nonstructural,132052,132038,132038,0,
+32K Two-Layer Shear,20,bvh8,ee_top4,mixed,7,7,7,0,
+32K Two-Layer Shear,20,bvh8,ee_crit,structural,0,0,0,0,
+32K Two-Layer Shear,20,bvh8,ee_crit,nonstructural,66549,66540,66540,0,
+32K Two-Layer Shear,20,bvh8,ee_crit,mixed,0,0,0,0,
+32K Two-Layer Shear,20,hash,vt_top4,structural,43356,43242,43242,55,
+32K Two-Layer Shear,20,hash,vt_top4,nonstructural,86998,86964,86964,2,
+32K Two-Layer Shear,20,hash,vt_top4,mixed,0,0,0,0,
+32K Two-Layer Shear,20,hash,vt_crit,structural,0,0,0,0,
+32K Two-Layer Shear,20,hash,vt_crit,nonstructural,42398,42398,42398,0,
+32K Two-Layer Shear,20,hash,vt_crit,mixed,0,0,0,0,
+32K Two-Layer Shear,20,hash,ee_top4,structural,249955,249924,249924,28,249924
+32K Two-Layer Shear,20,hash,ee_top4,nonstructural,132052,132050,132050,0,132050
+32K Two-Layer Shear,20,hash,ee_top4,mixed,7,7,7,0,7
+32K Two-Layer Shear,20,hash,ee_crit,structural,0,0,0,0,0
+32K Two-Layer Shear,20,hash,ee_crit,nonstructural,66549,66549,66549,0,66549
+32K Two-Layer Shear,20,hash,ee_crit,mixed,0,0,0,0,0
+32K Two-Layer Shear,20,fast,vt_top4,structural,43356,41646,41652,1573,
+32K Two-Layer Shear,20,fast,vt_top4,nonstructural,86998,86852,86852,26,
+32K Two-Layer Shear,20,fast,vt_top4,mixed,0,0,0,0,
+32K Two-Layer Shear,20,fast,vt_crit,structural,0,0,0,0,
+32K Two-Layer Shear,20,fast,vt_crit,nonstructural,42398,42398,42398,0,
+32K Two-Layer Shear,20,fast,vt_crit,mixed,0,0,0,0,
+32K Two-Layer Shear,20,fast,ee_top4,structural,249955,248948,248953,819,248948
+32K Two-Layer Shear,20,fast,ee_top4,nonstructural,132052,131938,131938,29,131938
+32K Two-Layer Shear,20,fast,ee_top4,mixed,7,7,7,0,7
+32K Two-Layer Shear,20,fast,ee_crit,structural,0,0,0,0,0
+32K Two-Layer Shear,20,fast,ee_crit,nonstructural,66549,66549,66549,0,66549
+32K Two-Layer Shear,20,fast,ee_crit,mixed,0,0,0,0,0
+32K Two-Layer Shear,20,meshlet,vt_top4,structural,43356,41769,41777,1566,
+32K Two-Layer Shear,20,meshlet,vt_top4,nonstructural,86998,86950,86950,0,
+32K Two-Layer Shear,20,meshlet,vt_top4,mixed,0,0,0,0,
+32K Two-Layer Shear,20,meshlet,vt_crit,structural,0,0,0,0,
+32K Two-Layer Shear,20,meshlet,vt_crit,nonstructural,42398,42398,42398,0,
+32K Two-Layer Shear,20,meshlet,vt_crit,mixed,0,0,0,0,
+32K Two-Layer Shear,20,meshlet,ee_top4,structural,249955,239097,239100,1554,
+32K Two-Layer Shear,20,meshlet,ee_top4,nonstructural,132052,132036,132036,0,
+32K Two-Layer Shear,20,meshlet,ee_top4,mixed,7,5,5,2,
+32K Two-Layer Shear,20,meshlet,ee_crit,structural,0,0,0,0,
+32K Two-Layer Shear,20,meshlet,ee_crit,nonstructural,66549,66549,66549,0,
+32K Two-Layer Shear,20,meshlet,ee_crit,mixed,0,0,0,0,
+32K Two-Layer Shear,24,bvh8,vt_top4,structural,46470,46470,46470,,
+32K Two-Layer Shear,24,bvh8,vt_top4,nonstructural,83870,83870,83870,,
+32K Two-Layer Shear,24,bvh8,vt_top4,mixed,0,0,0,,
+32K Two-Layer Shear,24,bvh8,vt_crit,structural,0,0,0,,
+32K Two-Layer Shear,24,bvh8,vt_crit,nonstructural,40018,40018,40018,,
+32K Two-Layer Shear,24,bvh8,vt_crit,mixed,0,0,0,,
+32K Two-Layer Shear,24,bvh8,ee_top4,structural,254809,254717,254789,,
+32K Two-Layer Shear,24,bvh8,ee_top4,nonstructural,127203,127196,127196,,
+32K Two-Layer Shear,24,bvh8,ee_top4,mixed,2,2,2,,
+32K Two-Layer Shear,24,bvh8,ee_crit,structural,0,0,0,,
+32K Two-Layer Shear,24,bvh8,ee_crit,nonstructural,63033,63028,63028,,
+32K Two-Layer Shear,24,bvh8,ee_crit,mixed,0,0,0,,
+32K Two-Layer Shear,24,hash,vt_top4,structural,46470,46389,46416,,
+32K Two-Layer Shear,24,hash,vt_top4,nonstructural,83870,83828,83828,,
+32K Two-Layer Shear,24,hash,vt_top4,mixed,0,0,0,,
+32K Two-Layer Shear,24,hash,vt_crit,structural,0,0,0,,
+32K Two-Layer Shear,24,hash,vt_crit,nonstructural,40018,40018,40018,,
+32K Two-Layer Shear,24,hash,vt_crit,mixed,0,0,0,,
+32K Two-Layer Shear,24,hash,ee_top4,structural,254809,254722,254771,,254722
+32K Two-Layer Shear,24,hash,ee_top4,nonstructural,127203,127203,127203,,127203
+32K Two-Layer Shear,24,hash,ee_top4,mixed,2,2,2,,2
+32K Two-Layer Shear,24,hash,ee_crit,structural,0,0,0,,0
+32K Two-Layer Shear,24,hash,ee_crit,nonstructural,63033,63033,63033,,63033
+32K Two-Layer Shear,24,hash,ee_crit,mixed,0,0,0,,0
+32K Two-Layer Shear,24,fast,vt_top4,structural,46470,46338,46371,,
+32K Two-Layer Shear,24,fast,vt_top4,nonstructural,83870,83830,83830,,
+32K Two-Layer Shear,24,fast,vt_top4,mixed,0,0,0,,
+32K Two-Layer Shear,24,fast,vt_crit,structural,0,0,0,,
+32K Two-Layer Shear,24,fast,vt_crit,nonstructural,40018,40018,40018,,
+32K Two-Layer Shear,24,fast,vt_crit,mixed,0,0,0,,
+32K Two-Layer Shear,24,fast,ee_top4,structural,254809,254444,254543,,254444
+32K Two-Layer Shear,24,fast,ee_top4,nonstructural,127203,127188,127188,,127188
+32K Two-Layer Shear,24,fast,ee_top4,mixed,2,2,2,,2
+32K Two-Layer Shear,24,fast,ee_crit,structural,0,0,0,,0
+32K Two-Layer Shear,24,fast,ee_crit,nonstructural,63033,63033,63033,,63033
+32K Two-Layer Shear,24,fast,ee_crit,mixed,0,0,0,,0
+32K Two-Layer Shear,24,meshlet,vt_top4,structural,46470,46470,46470,,
+32K Two-Layer Shear,24,meshlet,vt_top4,nonstructural,83870,83870,83870,,
+32K Two-Layer Shear,24,meshlet,vt_top4,mixed,0,0,0,,
+32K Two-Layer Shear,24,meshlet,vt_crit,structural,0,0,0,,
+32K Two-Layer Shear,24,meshlet,vt_crit,nonstructural,40018,40018,40018,,
+32K Two-Layer Shear,24,meshlet,vt_crit,mixed,0,0,0,,
+32K Two-Layer Shear,24,meshlet,ee_top4,structural,254809,245939,246032,,
+32K Two-Layer Shear,24,meshlet,ee_top4,nonstructural,127203,127182,127182,,
+32K Two-Layer Shear,24,meshlet,ee_top4,mixed,2,2,2,,
+32K Two-Layer Shear,24,meshlet,ee_crit,structural,0,0,0,,
+32K Two-Layer Shear,24,meshlet,ee_crit,nonstructural,63033,63033,63033,,
+32K Two-Layer Shear,24,meshlet,ee_crit,mixed,0,0,0,,
+32K Single-Layer Fold,15,bvh8,vt_top4,structural,89993,89993,89993,0,
+32K Single-Layer Fold,15,bvh8,vt_top4,nonstructural,39607,39607,39607,0,
+32K Single-Layer Fold,15,bvh8,vt_top4,mixed,0,0,0,0,
+32K Single-Layer Fold,15,bvh8,vt_crit,structural,63008,63008,63008,0,
+32K Single-Layer Fold,15,bvh8,vt_crit,nonstructural,15743,15743,15743,0,
+32K Single-Layer Fold,15,bvh8,vt_crit,mixed,0,0,0,0,
+32K Single-Layer Fold,15,bvh8,ee_top4,structural,274255,274255,274255,0,
+32K Single-Layer Fold,15,bvh8,ee_top4,nonstructural,111441,111437,111437,1,
+32K Single-Layer Fold,15,bvh8,ee_top4,mixed,0,0,0,0,
+32K Single-Layer Fold,15,bvh8,ee_crit,structural,188317,188317,188317,0,
+32K Single-Layer Fold,15,bvh8,ee_crit,nonstructural,40892,40892,40892,0,
+32K Single-Layer Fold,15,bvh8,ee_crit,mixed,0,0,0,0,
+32K Single-Layer Fold,15,hash,vt_top4,structural,89993,89649,89649,115,
+32K Single-Layer Fold,15,hash,vt_top4,nonstructural,39607,39353,39353,5,
+32K Single-Layer Fold,15,hash,vt_top4,mixed,0,0,0,0,
+32K Single-Layer Fold,15,hash,vt_crit,structural,63008,62666,62666,115,
+32K Single-Layer Fold,15,hash,vt_crit,nonstructural,15743,15743,15743,0,
+32K Single-Layer Fold,15,hash,vt_crit,mixed,0,0,0,0,
+32K Single-Layer Fold,15,hash,ee_top4,structural,274255,273457,273457,10,273457
+32K Single-Layer Fold,15,hash,ee_top4,nonstructural,111441,111119,111119,84,111119
+32K Single-Layer Fold,15,hash,ee_top4,mixed,0,0,0,0,0
+32K Single-Layer Fold,15,hash,ee_crit,structural,188317,188147,188147,0,188147
+32K Single-Layer Fold,15,hash,ee_crit,nonstructural,40892,40892,40892,0,40892
+32K Single-Layer Fold,15,hash,ee_crit,mixed,0,0,0,0,0
+32K Single-Layer Fold,15,fast,vt_top4,structural,89993,89626,89626,38,
+32K Single-Layer Fold,15,fast,vt_top4,nonstructural,39607,39430,39430,19,
+32K Single-Layer Fold,15,fast,vt_top4,mixed,0,0,0,0,
+32K Single-Layer Fold,15,fast,vt_crit,structural,63008,62660,62660,32,
+32K Single-Layer Fold,15,fast,vt_crit,nonstructural,15743,15743,15743,0,
+32K Single-Layer Fold,15,fast,vt_crit,mixed,0,0,0,0,
+32K Single-Layer Fold,15,fast,ee_top4,structural,274255,270889,271163,321,270889
+32K Single-Layer Fold,15,fast,ee_top4,nonstructural,111441,104978,104978,6293,104978
+32K Single-Layer Fold,15,fast,ee_top4,mixed,0,0,0,0,0
+32K Single-Layer Fold,15,fast,ee_crit,structural,188317,188144,188144,0,188144
+32K Single-Layer Fold,15,fast,ee_crit,nonstructural,40892,38862,38862,2030,38862
+32K Single-Layer Fold,15,fast,ee_crit,mixed,0,0,0,0,0
+32K Single-Layer Fold,15,meshlet,vt_top4,structural,89993,89726,89728,251,
+32K Single-Layer Fold,15,meshlet,vt_top4,nonstructural,39607,39299,39299,0,
+32K Single-Layer Fold,15,meshlet,vt_top4,mixed,0,0,0,0,
+32K Single-Layer Fold,15,meshlet,vt_crit,structural,63008,63008,63008,0,
+32K Single-Layer Fold,15,meshlet,vt_crit,nonstructural,15743,15743,15743,0,
+32K Single-Layer Fold,15,meshlet,vt_crit,mixed,0,0,0,0,
+32K Single-Layer Fold,15,meshlet,ee_top4,structural,274255,269376,269648,673,
+32K Single-Layer Fold,15,meshlet,ee_top4,nonstructural,111441,102985,102985,8034,
+32K Single-Layer Fold,15,meshlet,ee_top4,mixed,0,0,0,0,
+32K Single-Layer Fold,15,meshlet,ee_crit,structural,188317,188140,188140,0,
+32K Single-Layer Fold,15,meshlet,ee_crit,nonstructural,40892,38304,38304,2588,
+32K Single-Layer Fold,15,meshlet,ee_crit,mixed,0,0,0,0,
+32K Single-Layer Fold,20,bvh8,vt_top4,structural,90374,90374,90374,0,
+32K Single-Layer Fold,20,bvh8,vt_top4,nonstructural,39226,39226,39226,0,
+32K Single-Layer Fold,20,bvh8,vt_top4,mixed,0,0,0,0,
+32K Single-Layer Fold,20,bvh8,vt_crit,structural,63008,63008,63008,0,
+32K Single-Layer Fold,20,bvh8,vt_crit,nonstructural,15549,15549,15549,0,
+32K Single-Layer Fold,20,bvh8,vt_crit,mixed,0,0,0,0,
+32K Single-Layer Fold,20,bvh8,ee_top4,structural,274317,274317,274317,0,
+32K Single-Layer Fold,20,bvh8,ee_top4,nonstructural,111379,111298,111298,81,
+32K Single-Layer Fold,20,bvh8,ee_top4,mixed,0,0,0,0,
+32K Single-Layer Fold,20,bvh8,ee_crit,structural,188317,188317,188317,0,
+32K Single-Layer Fold,20,bvh8,ee_crit,nonstructural,42032,41977,41977,55,
+32K Single-Layer Fold,20,bvh8,ee_crit,mixed,0,0,0,0,
+32K Single-Layer Fold,20,hash,vt_top4,structural,90374,90289,90289,14,
+32K Single-Layer Fold,20,hash,vt_top4,nonstructural,39226,39166,39166,54,
+32K Single-Layer Fold,20,hash,vt_top4,mixed,0,0,0,0,
+32K Single-Layer Fold,20,hash,vt_crit,structural,63008,62936,62936,3,
+32K Single-Layer Fold,20,hash,vt_crit,nonstructural,15549,15549,15549,0,
+32K Single-Layer Fold,20,hash,vt_crit,mixed,0,0,0,0,
+32K Single-Layer Fold,20,hash,ee_top4,structural,274317,273644,273645,2,273644
+32K Single-Layer Fold,20,hash,ee_top4,nonstructural,111379,111283,111283,20,111283
+32K Single-Layer Fold,20,hash,ee_top4,mixed,0,0,0,0,0
+32K Single-Layer Fold,20,hash,ee_crit,structural,188317,188147,188147,0,188147
+32K Single-Layer Fold,20,hash,ee_crit,nonstructural,42032,42032,42032,0,42032
+32K Single-Layer Fold,20,hash,ee_crit,mixed,0,0,0,0,0
+32K Single-Layer Fold,20,fast,vt_top4,structural,90374,90128,90128,116,
+32K Single-Layer Fold,20,fast,vt_top4,nonstructural,39226,38707,38707,345,
+32K Single-Layer Fold,20,fast,vt_top4,mixed,0,0,0,0,
+32K Single-Layer Fold,20,fast,vt_crit,structural,63008,62834,62834,66,
+32K Single-Layer Fold,20,fast,vt_crit,nonstructural,15549,15545,15545,0,
+32K Single-Layer Fold,20,fast,vt_crit,mixed,0,0,0,0,
+32K Single-Layer Fold,20,fast,ee_top4,structural,274317,273194,273198,361,273194
+32K Single-Layer Fold,20,fast,ee_top4,nonstructural,111379,108744,108744,445,108744
+32K Single-Layer Fold,20,fast,ee_top4,mixed,0,0,0,0,0
+32K Single-Layer Fold,20,fast,ee_crit,structural,188317,188144,188144,0,188144
+32K Single-Layer Fold,20,fast,ee_crit,nonstructural,42032,41404,41404,21,41404
+32K Single-Layer Fold,20,fast,ee_crit,mixed,0,0,0,0,0
+32K Single-Layer Fold,20,meshlet,vt_top4,structural,90374,89962,89962,396,
+32K Single-Layer Fold,20,meshlet,vt_top4,nonstructural,39226,38636,38636,575,
+32K Single-Layer Fold,20,meshlet,vt_top4,mixed,0,0,0,0,
+32K Single-Layer Fold,20,meshlet,vt_crit,structural,63008,63008,63008,0,
+32K Single-Layer Fold,20,meshlet,vt_crit,nonstructural,15549,15543,15543,0,
+32K Single-Layer Fold,20,meshlet,vt_crit,mixed,0,0,0,0,
+32K Single-Layer Fold,20,meshlet,ee_top4,structural,274317,269148,269299,1001,
+32K Single-Layer Fold,20,meshlet,ee_top4,nonstructural,111379,108533,108533,675,
+32K Single-Layer Fold,20,meshlet,ee_top4,mixed,0,0,0,0,
+32K Single-Layer Fold,20,meshlet,ee_crit,structural,188317,188140,188140,0,
+32K Single-Layer Fold,20,meshlet,ee_crit,nonstructural,42032,41548,41548,6,
+32K Single-Layer Fold,20,meshlet,ee_crit,mixed,0,0,0,0,
+32K Single-Layer Fold,24,bvh8,vt_top4,structural,90555,90555,90555,,
+32K Single-Layer Fold,24,bvh8,vt_top4,nonstructural,39045,39045,39045,,
+32K Single-Layer Fold,24,bvh8,vt_top4,mixed,0,0,0,,
+32K Single-Layer Fold,24,bvh8,vt_crit,structural,63008,63008,63008,,
+32K Single-Layer Fold,24,bvh8,vt_crit,nonstructural,15326,15326,15326,,
+32K Single-Layer Fold,24,bvh8,vt_crit,mixed,0,0,0,,
+32K Single-Layer Fold,24,bvh8,ee_top4,structural,274163,274163,274163,,
+32K Single-Layer Fold,24,bvh8,ee_top4,nonstructural,111521,111518,111520,,
+32K Single-Layer Fold,24,bvh8,ee_top4,mixed,12,12,12,,
+32K Single-Layer Fold,24,bvh8,ee_crit,structural,188317,188317,188317,,
+32K Single-Layer Fold,24,bvh8,ee_crit,nonstructural,41978,41978,41978,,
+32K Single-Layer Fold,24,bvh8,ee_crit,mixed,0,0,0,,
+32K Single-Layer Fold,24,hash,vt_top4,structural,90555,90485,90485,,
+32K Single-Layer Fold,24,hash,vt_top4,nonstructural,39045,38915,38915,,
+32K Single-Layer Fold,24,hash,vt_top4,mixed,0,0,0,,
+32K Single-Layer Fold,24,hash,vt_crit,structural,63008,62983,62983,,
+32K Single-Layer Fold,24,hash,vt_crit,nonstructural,15326,15326,15326,,
+32K Single-Layer Fold,24,hash,vt_crit,mixed,0,0,0,,
+32K Single-Layer Fold,24,hash,ee_top4,structural,274163,273560,273560,,273560
+32K Single-Layer Fold,24,hash,ee_top4,nonstructural,111521,111409,111409,,111409
+32K Single-Layer Fold,24,hash,ee_top4,mixed,12,12,12,,12
+32K Single-Layer Fold,24,hash,ee_crit,structural,188317,188147,188147,,188147
+32K Single-Layer Fold,24,hash,ee_crit,nonstructural,41978,41978,41978,,41978
+32K Single-Layer Fold,24,hash,ee_crit,mixed,0,0,0,,0
+32K Single-Layer Fold,24,fast,vt_top4,structural,90555,90437,90443,,
+32K Single-Layer Fold,24,fast,vt_top4,nonstructural,39045,38783,38783,,
+32K Single-Layer Fold,24,fast,vt_top4,mixed,0,0,0,,
+32K Single-Layer Fold,24,fast,vt_crit,structural,63008,62948,62948,,
+32K Single-Layer Fold,24,fast,vt_crit,nonstructural,15326,15326,15326,,
+32K Single-Layer Fold,24,fast,vt_crit,mixed,0,0,0,,
+32K Single-Layer Fold,24,fast,ee_top4,structural,274163,272981,272981,,272981
+32K Single-Layer Fold,24,fast,ee_top4,nonstructural,111521,110719,110719,,110719
+32K Single-Layer Fold,24,fast,ee_top4,mixed,12,11,11,,11
+32K Single-Layer Fold,24,fast,ee_crit,structural,188317,188144,188144,,188144
+32K Single-Layer Fold,24,fast,ee_crit,nonstructural,41978,41776,41776,,41776
+32K Single-Layer Fold,24,fast,ee_crit,mixed,0,0,0,,0
+32K Single-Layer Fold,24,meshlet,vt_top4,structural,90555,90555,90555,,
+32K Single-Layer Fold,24,meshlet,vt_top4,nonstructural,39045,39045,39045,,
+32K Single-Layer Fold,24,meshlet,vt_top4,mixed,0,0,0,,
+32K Single-Layer Fold,24,meshlet,vt_crit,structural,63008,63008,63008,,
+32K Single-Layer Fold,24,meshlet,vt_crit,nonstructural,15326,15326,15326,,
+32K Single-Layer Fold,24,meshlet,vt_crit,mixed,0,0,0,,
+32K Single-Layer Fold,24,meshlet,ee_top4,structural,274163,270435,270465,,
+32K Single-Layer Fold,24,meshlet,ee_top4,nonstructural,111521,110595,110595,,
+32K Single-Layer Fold,24,meshlet,ee_top4,mixed,12,12,12,,
+32K Single-Layer Fold,24,meshlet,ee_crit,structural,188317,188140,188140,,
+32K Single-Layer Fold,24,meshlet,ee_crit,nonstructural,41978,41641,41641,,
+32K Single-Layer Fold,24,meshlet,ee_crit,mixed,0,0,0,,
+8K Tight Twist,18,bvh8,vt_top4,structural,0,0,0,0,
+8K Tight Twist,18,bvh8,vt_top4,nonstructural,32018,32018,32018,0,
+8K Tight Twist,18,bvh8,vt_top4,mixed,0,0,0,0,
+8K Tight Twist,18,bvh8,vt_crit,structural,0,0,0,0,
+8K Tight Twist,18,bvh8,vt_crit,nonstructural,21821,21821,21821,0,
+8K Tight Twist,18,bvh8,vt_crit,mixed,0,0,0,0,
+8K Tight Twist,18,bvh8,ee_top4,structural,178,178,178,0,
+8K Tight Twist,18,bvh8,ee_top4,nonstructural,94653,94653,94653,0,
+8K Tight Twist,18,bvh8,ee_top4,mixed,0,0,0,0,
+8K Tight Twist,18,bvh8,ee_crit,structural,178,178,178,0,
+8K Tight Twist,18,bvh8,ee_crit,nonstructural,65063,65063,65063,0,
+8K Tight Twist,18,bvh8,ee_crit,mixed,0,0,0,0,
+8K Tight Twist,18,hash,vt_top4,structural,0,0,0,0,
+8K Tight Twist,18,hash,vt_top4,nonstructural,32018,32012,32012,0,
+8K Tight Twist,18,hash,vt_top4,mixed,0,0,0,0,
+8K Tight Twist,18,hash,vt_crit,structural,0,0,0,0,
+8K Tight Twist,18,hash,vt_crit,nonstructural,21821,21815,21815,0,
+8K Tight Twist,18,hash,vt_crit,mixed,0,0,0,0,
+8K Tight Twist,18,hash,ee_top4,structural,178,177,177,0,177
+8K Tight Twist,18,hash,ee_top4,nonstructural,94653,94627,94627,8,94627
+8K Tight Twist,18,hash,ee_top4,mixed,0,0,0,0,0
+8K Tight Twist,18,hash,ee_crit,structural,178,177,177,0,177
+8K Tight Twist,18,hash,ee_crit,nonstructural,65063,65047,65047,4,65047
+8K Tight Twist,18,hash,ee_crit,mixed,0,0,0,0,0
+8K Tight Twist,18,fast,vt_top4,structural,0,0,0,0,
+8K Tight Twist,18,fast,vt_top4,nonstructural,32018,32014,32014,0,
+8K Tight Twist,18,fast,vt_top4,mixed,0,0,0,0,
+8K Tight Twist,18,fast,vt_crit,structural,0,0,0,0,
+8K Tight Twist,18,fast,vt_crit,nonstructural,21821,21817,21817,0,
+8K Tight Twist,18,fast,vt_crit,mixed,0,0,0,0,
+8K Tight Twist,18,fast,ee_top4,structural,178,177,177,0,177
+8K Tight Twist,18,fast,ee_top4,nonstructural,94653,94240,94240,60,94240
+8K Tight Twist,18,fast,ee_top4,mixed,0,0,0,0,0
+8K Tight Twist,18,fast,ee_crit,structural,178,177,177,0,177
+8K Tight Twist,18,fast,ee_crit,nonstructural,65063,64773,64773,48,64773
+8K Tight Twist,18,fast,ee_crit,mixed,0,0,0,0,0
+8K Tight Twist,18,meshlet,vt_top4,structural,0,0,0,0,
+8K Tight Twist,18,meshlet,vt_top4,nonstructural,32018,32018,32018,0,
+8K Tight Twist,18,meshlet,vt_top4,mixed,0,0,0,0,
+8K Tight Twist,18,meshlet,vt_crit,structural,0,0,0,0,
+8K Tight Twist,18,meshlet,vt_crit,nonstructural,21821,21821,21821,0,
+8K Tight Twist,18,meshlet,vt_crit,mixed,0,0,0,0,
+8K Tight Twist,18,meshlet,ee_top4,structural,178,0,0,0,
+8K Tight Twist,18,meshlet,ee_top4,nonstructural,94653,93402,93402,134,
+8K Tight Twist,18,meshlet,ee_top4,mixed,0,0,0,0,
+8K Tight Twist,18,meshlet,ee_crit,structural,178,0,0,0,
+8K Tight Twist,18,meshlet,ee_crit,nonstructural,65063,63977,63977,90,
+8K Tight Twist,18,meshlet,ee_crit,mixed,0,0,0,0,
+8K Tight Twist,22,bvh8,vt_top4,structural,0,0,0,0,
+8K Tight Twist,22,bvh8,vt_top4,nonstructural,32128,32128,32128,0,
+8K Tight Twist,22,bvh8,vt_top4,mixed,0,0,0,0,
+8K Tight Twist,22,bvh8,vt_crit,structural,0,0,0,0,
+8K Tight Twist,22,bvh8,vt_crit,nonstructural,22337,22337,22337,0,
+8K Tight Twist,22,bvh8,vt_crit,mixed,0,0,0,0,
+8K Tight Twist,22,bvh8,ee_top4,structural,178,178,178,0,
+8K Tight Twist,22,bvh8,ee_top4,nonstructural,94784,94784,94784,0,
+8K Tight Twist,22,bvh8,ee_top4,mixed,0,0,0,0,
+8K Tight Twist,22,bvh8,ee_crit,structural,178,178,178,0,
+8K Tight Twist,22,bvh8,ee_crit,nonstructural,66124,66124,66124,0,
+8K Tight Twist,22,bvh8,ee_crit,mixed,0,0,0,0,
+8K Tight Twist,22,hash,vt_top4,structural,0,0,0,0,
+8K Tight Twist,22,hash,vt_top4,nonstructural,32128,32125,32125,1,
+8K Tight Twist,22,hash,vt_top4,mixed,0,0,0,0,
+8K Tight Twist,22,hash,vt_crit,structural,0,0,0,0,
+8K Tight Twist,22,hash,vt_crit,nonstructural,22337,22334,22334,1,
+8K Tight Twist,22,hash,vt_crit,mixed,0,0,0,0,
+8K Tight Twist,22,hash,ee_top4,structural,178,177,177,0,177
+8K Tight Twist,22,hash,ee_top4,nonstructural,94784,94772,94772,6,94772
+8K Tight Twist,22,hash,ee_top4,mixed,0,0,0,0,0
+8K Tight Twist,22,hash,ee_crit,structural,178,177,177,0,177
+8K Tight Twist,22,hash,ee_crit,nonstructural,66124,66120,66120,0,66120
+8K Tight Twist,22,hash,ee_crit,mixed,0,0,0,0,0
+8K Tight Twist,22,fast,vt_top4,structural,0,0,0,0,
+8K Tight Twist,22,fast,vt_top4,nonstructural,32128,32124,32124,0,
+8K Tight Twist,22,fast,vt_top4,mixed,0,0,0,0,
+8K Tight Twist,22,fast,vt_crit,structural,0,0,0,0,
+8K Tight Twist,22,fast,vt_crit,nonstructural,22337,22333,22333,0,
+8K Tight Twist,22,fast,vt_crit,mixed,0,0,0,0,
+8K Tight Twist,22,fast,ee_top4,structural,178,177,177,0,177
+8K Tight Twist,22,fast,ee_top4,nonstructural,94784,94468,94468,16,94468
+8K Tight Twist,22,fast,ee_top4,mixed,0,0,0,0,0
+8K Tight Twist,22,fast,ee_crit,structural,178,177,177,0,177
+8K Tight Twist,22,fast,ee_crit,nonstructural,66124,65922,65922,2,65922
+8K Tight Twist,22,fast,ee_crit,mixed,0,0,0,0,0
+8K Tight Twist,22,meshlet,vt_top4,structural,0,0,0,0,
+8K Tight Twist,22,meshlet,vt_top4,nonstructural,32128,32128,32128,0,
+8K Tight Twist,22,meshlet,vt_top4,mixed,0,0,0,0,
+8K Tight Twist,22,meshlet,vt_crit,structural,0,0,0,0,
+8K Tight Twist,22,meshlet,vt_crit,nonstructural,22337,22337,22337,0,
+8K Tight Twist,22,meshlet,vt_crit,mixed,0,0,0,0,
+8K Tight Twist,22,meshlet,ee_top4,structural,178,0,0,0,
+8K Tight Twist,22,meshlet,ee_top4,nonstructural,94784,93817,93817,42,
+8K Tight Twist,22,meshlet,ee_top4,mixed,0,0,0,0,
+8K Tight Twist,22,meshlet,ee_crit,structural,178,0,0,0,
+8K Tight Twist,22,meshlet,ee_crit,nonstructural,66124,65259,65259,31,
+8K Tight Twist,22,meshlet,ee_crit,mixed,0,0,0,0,
+8K Tight Twist,26,bvh8,vt_top4,structural,0,0,0,0,
+8K Tight Twist,26,bvh8,vt_top4,nonstructural,32184,32184,32184,0,
+8K Tight Twist,26,bvh8,vt_top4,mixed,0,0,0,0,
+8K Tight Twist,26,bvh8,vt_crit,structural,0,0,0,0,
+8K Tight Twist,26,bvh8,vt_crit,nonstructural,23400,23400,23400,0,
+8K Tight Twist,26,bvh8,vt_crit,mixed,0,0,0,0,
+8K Tight Twist,26,bvh8,ee_top4,structural,266,266,266,0,
+8K Tight Twist,26,bvh8,ee_top4,nonstructural,94760,94760,94760,0,
+8K Tight Twist,26,bvh8,ee_top4,mixed,0,0,0,0,
+8K Tight Twist,26,bvh8,ee_crit,structural,266,266,266,0,
+8K Tight Twist,26,bvh8,ee_crit,nonstructural,68089,68089,68089,0,
+8K Tight Twist,26,bvh8,ee_crit,mixed,0,0,0,0,
+8K Tight Twist,26,hash,vt_top4,structural,0,0,0,0,
+8K Tight Twist,26,hash,vt_top4,nonstructural,32184,32180,32180,2,
+8K Tight Twist,26,hash,vt_top4,mixed,0,0,0,0,
+8K Tight Twist,26,hash,vt_crit,structural,0,0,0,0,
+8K Tight Twist,26,hash,vt_crit,nonstructural,23400,23396,23396,2,
+8K Tight Twist,26,hash,vt_crit,mixed,0,0,0,0,
+8K Tight Twist,26,hash,ee_top4,structural,266,229,229,0,229
+8K Tight Twist,26,hash,ee_top4,nonstructural,94760,94758,94758,0,94758
+8K Tight Twist,26,hash,ee_top4,mixed,0,0,0,0,0
+8K Tight Twist,26,hash,ee_crit,structural,266,229,229,0,229
+8K Tight Twist,26,hash,ee_crit,nonstructural,68089,68089,68089,0,68089
+8K Tight Twist,26,hash,ee_crit,mixed,0,0,0,0,0
+8K Tight Twist,26,fast,vt_top4,structural,0,0,0,0,
+8K Tight Twist,26,fast,vt_top4,nonstructural,32184,32177,32177,2,
+8K Tight Twist,26,fast,vt_top4,mixed,0,0,0,0,
+8K Tight Twist,26,fast,vt_crit,structural,0,0,0,0,
+8K Tight Twist,26,fast,vt_crit,nonstructural,23400,23393,23393,2,
+8K Tight Twist,26,fast,vt_crit,mixed,0,0,0,0,
+8K Tight Twist,26,fast,ee_top4,structural,266,230,230,0,230
+8K Tight Twist,26,fast,ee_top4,nonstructural,94760,94452,94452,14,94452
+8K Tight Twist,26,fast,ee_top4,mixed,0,0,0,0,0
+8K Tight Twist,26,fast,ee_crit,structural,266,230,230,0,230
+8K Tight Twist,26,fast,ee_crit,nonstructural,68089,67891,67891,12,67891
+8K Tight Twist,26,fast,ee_crit,mixed,0,0,0,0,0
+8K Tight Twist,26,meshlet,vt_top4,structural,0,0,0,0,
+8K Tight Twist,26,meshlet,vt_top4,nonstructural,32184,32184,32184,0,
+8K Tight Twist,26,meshlet,vt_top4,mixed,0,0,0,0,
+8K Tight Twist,26,meshlet,vt_crit,structural,0,0,0,0,
+8K Tight Twist,26,meshlet,vt_crit,nonstructural,23400,23400,23400,0,
+8K Tight Twist,26,meshlet,vt_crit,mixed,0,0,0,0,
+8K Tight Twist,26,meshlet,ee_top4,structural,266,0,0,0,
+8K Tight Twist,26,meshlet,ee_top4,nonstructural,94760,93925,93925,72,
+8K Tight Twist,26,meshlet,ee_top4,mixed,0,0,0,0,
+8K Tight Twist,26,meshlet,ee_crit,structural,266,0,0,0,
+8K Tight Twist,26,meshlet,ee_crit,nonstructural,68089,67328,67328,70,
+8K Tight Twist,26,meshlet,ee_crit,mixed,0,0,0,0,
+8K Tight Twist,29,bvh8,vt_top4,structural,0,0,0,,
+8K Tight Twist,29,bvh8,vt_top4,nonstructural,32216,32216,32216,,
+8K Tight Twist,29,bvh8,vt_top4,mixed,0,0,0,,
+8K Tight Twist,29,bvh8,vt_crit,structural,0,0,0,,
+8K Tight Twist,29,bvh8,vt_crit,nonstructural,24073,24073,24073,,
+8K Tight Twist,29,bvh8,vt_crit,mixed,0,0,0,,
+8K Tight Twist,29,bvh8,ee_top4,structural,289,289,289,,
+8K Tight Twist,29,bvh8,ee_top4,nonstructural,94773,94773,94773,,
+8K Tight Twist,29,bvh8,ee_top4,mixed,0,0,0,,
+8K Tight Twist,29,bvh8,ee_crit,structural,289,289,289,,
+8K Tight Twist,29,bvh8,ee_crit,nonstructural,69185,69185,69185,,
+8K Tight Twist,29,bvh8,ee_crit,mixed,0,0,0,,
+8K Tight Twist,29,hash,vt_top4,structural,0,0,0,,
+8K Tight Twist,29,hash,vt_top4,nonstructural,32216,32207,32207,,
+8K Tight Twist,29,hash,vt_top4,mixed,0,0,0,,
+8K Tight Twist,29,hash,vt_crit,structural,0,0,0,,
+8K Tight Twist,29,hash,vt_crit,nonstructural,24073,24064,24064,,
+8K Tight Twist,29,hash,vt_crit,mixed,0,0,0,,
+8K Tight Twist,29,hash,ee_top4,structural,289,254,254,,254
+8K Tight Twist,29,hash,ee_top4,nonstructural,94773,94771,94771,,94771
+8K Tight Twist,29,hash,ee_top4,mixed,0,0,0,,0
+8K Tight Twist,29,hash,ee_crit,structural,289,254,254,,254
+8K Tight Twist,29,hash,ee_crit,nonstructural,69185,69185,69185,,69185
+8K Tight Twist,29,hash,ee_crit,mixed,0,0,0,,0
+8K Tight Twist,29,fast,vt_top4,structural,0,0,0,,
+8K Tight Twist,29,fast,vt_top4,nonstructural,32216,32205,32205,,
+8K Tight Twist,29,fast,vt_top4,mixed,0,0,0,,
+8K Tight Twist,29,fast,vt_crit,structural,0,0,0,,
+8K Tight Twist,29,fast,vt_crit,nonstructural,24073,24062,24062,,
+8K Tight Twist,29,fast,vt_crit,mixed,0,0,0,,
+8K Tight Twist,29,fast,ee_top4,structural,289,258,258,,258
+8K Tight Twist,29,fast,ee_top4,nonstructural,94773,94423,94423,,94423
+8K Tight Twist,29,fast,ee_top4,mixed,0,0,0,,0
+8K Tight Twist,29,fast,ee_crit,structural,289,258,258,,258
+8K Tight Twist,29,fast,ee_crit,nonstructural,69185,68995,68995,,68995
+8K Tight Twist,29,fast,ee_crit,mixed,0,0,0,,0
+8K Tight Twist,29,meshlet,vt_top4,structural,0,0,0,,
+8K Tight Twist,29,meshlet,vt_top4,nonstructural,32216,32211,32211,,
+8K Tight Twist,29,meshlet,vt_top4,mixed,0,0,0,,
+8K Tight Twist,29,meshlet,vt_crit,structural,0,0,0,,
+8K Tight Twist,29,meshlet,vt_crit,nonstructural,24073,24068,24068,,
+8K Tight Twist,29,meshlet,vt_crit,mixed,0,0,0,,
+8K Tight Twist,29,meshlet,ee_top4,structural,289,0,0,,
+8K Tight Twist,29,meshlet,ee_top4,nonstructural,94773,94042,94042,,
+8K Tight Twist,29,meshlet,ee_top4,mixed,0,0,0,,
+8K Tight Twist,29,meshlet,ee_crit,structural,289,0,0,,
+8K Tight Twist,29,meshlet,ee_crit,nonstructural,69185,68529,68529,,
+8K Tight Twist,29,meshlet,ee_crit,mixed,0,0,0,,
+8K Fast Flick,15,bvh8,vt_top4,structural,0,0,0,0,
+8K Fast Flick,15,bvh8,vt_top4,nonstructural,0,0,0,0,
+8K Fast Flick,15,bvh8,vt_top4,mixed,0,0,0,0,
+8K Fast Flick,15,bvh8,vt_crit,structural,0,0,0,0,
+8K Fast Flick,15,bvh8,vt_crit,nonstructural,0,0,0,0,
+8K Fast Flick,15,bvh8,vt_crit,mixed,0,0,0,0,
+8K Fast Flick,15,bvh8,ee_top4,structural,0,0,0,0,
+8K Fast Flick,15,bvh8,ee_top4,nonstructural,0,0,0,0,
+8K Fast Flick,15,bvh8,ee_top4,mixed,0,0,0,0,
+8K Fast Flick,15,bvh8,ee_crit,structural,0,0,0,0,
+8K Fast Flick,15,bvh8,ee_crit,nonstructural,0,0,0,0,
+8K Fast Flick,15,bvh8,ee_crit,mixed,0,0,0,0,
+8K Fast Flick,15,hash,vt_top4,structural,0,0,0,0,
+8K Fast Flick,15,hash,vt_top4,nonstructural,0,0,0,0,
+8K Fast Flick,15,hash,vt_top4,mixed,0,0,0,0,
+8K Fast Flick,15,hash,vt_crit,structural,0,0,0,0,
+8K Fast Flick,15,hash,vt_crit,nonstructural,0,0,0,0,
+8K Fast Flick,15,hash,vt_crit,mixed,0,0,0,0,
+8K Fast Flick,15,hash,ee_top4,structural,0,0,0,0,0
+8K Fast Flick,15,hash,ee_top4,nonstructural,0,0,0,0,0
+8K Fast Flick,15,hash,ee_top4,mixed,0,0,0,0,0
+8K Fast Flick,15,hash,ee_crit,structural,0,0,0,0,0
+8K Fast Flick,15,hash,ee_crit,nonstructural,0,0,0,0,0
+8K Fast Flick,15,hash,ee_crit,mixed,0,0,0,0,0
+8K Fast Flick,15,fast,vt_top4,structural,0,0,0,0,
+8K Fast Flick,15,fast,vt_top4,nonstructural,0,0,0,0,
+8K Fast Flick,15,fast,vt_top4,mixed,0,0,0,0,
+8K Fast Flick,15,fast,vt_crit,structural,0,0,0,0,
+8K Fast Flick,15,fast,vt_crit,nonstructural,0,0,0,0,
+8K Fast Flick,15,fast,vt_crit,mixed,0,0,0,0,
+8K Fast Flick,15,fast,ee_top4,structural,0,0,0,0,0
+8K Fast Flick,15,fast,ee_top4,nonstructural,0,0,0,0,0
+8K Fast Flick,15,fast,ee_top4,mixed,0,0,0,0,0
+8K Fast Flick,15,fast,ee_crit,structural,0,0,0,0,0
+8K Fast Flick,15,fast,ee_crit,nonstructural,0,0,0,0,0
+8K Fast Flick,15,fast,ee_crit,mixed,0,0,0,0,0
+8K Fast Flick,15,meshlet,vt_top4,structural,0,0,0,0,
+8K Fast Flick,15,meshlet,vt_top4,nonstructural,0,0,0,0,
+8K Fast Flick,15,meshlet,vt_top4,mixed,0,0,0,0,
+8K Fast Flick,15,meshlet,vt_crit,structural,0,0,0,0,
+8K Fast Flick,15,meshlet,vt_crit,nonstructural,0,0,0,0,
+8K Fast Flick,15,meshlet,vt_crit,mixed,0,0,0,0,
+8K Fast Flick,15,meshlet,ee_top4,structural,0,0,0,0,
+8K Fast Flick,15,meshlet,ee_top4,nonstructural,0,0,0,0,
+8K Fast Flick,15,meshlet,ee_top4,mixed,0,0,0,0,
+8K Fast Flick,15,meshlet,ee_crit,structural,0,0,0,0,
+8K Fast Flick,15,meshlet,ee_crit,nonstructural,0,0,0,0,
+8K Fast Flick,15,meshlet,ee_crit,mixed,0,0,0,0,
+8K Fast Flick,20,bvh8,vt_top4,structural,0,0,0,0,
+8K Fast Flick,20,bvh8,vt_top4,nonstructural,0,0,0,0,
+8K Fast Flick,20,bvh8,vt_top4,mixed,0,0,0,0,
+8K Fast Flick,20,bvh8,vt_crit,structural,0,0,0,0,
+8K Fast Flick,20,bvh8,vt_crit,nonstructural,0,0,0,0,
+8K Fast Flick,20,bvh8,vt_crit,mixed,0,0,0,0,
+8K Fast Flick,20,bvh8,ee_top4,structural,0,0,0,0,
+8K Fast Flick,20,bvh8,ee_top4,nonstructural,0,0,0,0,
+8K Fast Flick,20,bvh8,ee_top4,mixed,0,0,0,0,
+8K Fast Flick,20,bvh8,ee_crit,structural,0,0,0,0,
+8K Fast Flick,20,bvh8,ee_crit,nonstructural,0,0,0,0,
+8K Fast Flick,20,bvh8,ee_crit,mixed,0,0,0,0,
+8K Fast Flick,20,hash,vt_top4,structural,0,0,0,0,
+8K Fast Flick,20,hash,vt_top4,nonstructural,0,0,0,0,
+8K Fast Flick,20,hash,vt_top4,mixed,0,0,0,0,
+8K Fast Flick,20,hash,vt_crit,structural,0,0,0,0,
+8K Fast Flick,20,hash,vt_crit,nonstructural,0,0,0,0,
+8K Fast Flick,20,hash,vt_crit,mixed,0,0,0,0,
+8K Fast Flick,20,hash,ee_top4,structural,0,0,0,0,0
+8K Fast Flick,20,hash,ee_top4,nonstructural,0,0,0,0,0
+8K Fast Flick,20,hash,ee_top4,mixed,0,0,0,0,0
+8K Fast Flick,20,hash,ee_crit,structural,0,0,0,0,0
+8K Fast Flick,20,hash,ee_crit,nonstructural,0,0,0,0,0
+8K Fast Flick,20,hash,ee_crit,mixed,0,0,0,0,0
+8K Fast Flick,20,fast,vt_top4,structural,0,0,0,0,
+8K Fast Flick,20,fast,vt_top4,nonstructural,0,0,0,0,
+8K Fast Flick,20,fast,vt_top4,mixed,0,0,0,0,
+8K Fast Flick,20,fast,vt_crit,structural,0,0,0,0,
+8K Fast Flick,20,fast,vt_crit,nonstructural,0,0,0,0,
+8K Fast Flick,20,fast,vt_crit,mixed,0,0,0,0,
+8K Fast Flick,20,fast,ee_top4,structural,0,0,0,0,0
+8K Fast Flick,20,fast,ee_top4,nonstructural,0,0,0,0,0
+8K Fast Flick,20,fast,ee_top4,mixed,0,0,0,0,0
+8K Fast Flick,20,fast,ee_crit,structural,0,0,0,0,0
+8K Fast Flick,20,fast,ee_crit,nonstructural,0,0,0,0,0
+8K Fast Flick,20,fast,ee_crit,mixed,0,0,0,0,0
+8K Fast Flick,20,meshlet,vt_top4,structural,0,0,0,0,
+8K Fast Flick,20,meshlet,vt_top4,nonstructural,0,0,0,0,
+8K Fast Flick,20,meshlet,vt_top4,mixed,0,0,0,0,
+8K Fast Flick,20,meshlet,vt_crit,structural,0,0,0,0,
+8K Fast Flick,20,meshlet,vt_crit,nonstructural,0,0,0,0,
+8K Fast Flick,20,meshlet,vt_crit,mixed,0,0,0,0,
+8K Fast Flick,20,meshlet,ee_top4,structural,0,0,0,0,
+8K Fast Flick,20,meshlet,ee_top4,nonstructural,0,0,0,0,
+8K Fast Flick,20,meshlet,ee_top4,mixed,0,0,0,0,
+8K Fast Flick,20,meshlet,ee_crit,structural,0,0,0,0,
+8K Fast Flick,20,meshlet,ee_crit,nonstructural,0,0,0,0,
+8K Fast Flick,20,meshlet,ee_crit,mixed,0,0,0,0,
+8K Fast Flick,25,bvh8,vt_top4,structural,0,0,0,0,
+8K Fast Flick,25,bvh8,vt_top4,nonstructural,0,0,0,0,
+8K Fast Flick,25,bvh8,vt_top4,mixed,0,0,0,0,
+8K Fast Flick,25,bvh8,vt_crit,structural,0,0,0,0,
+8K Fast Flick,25,bvh8,vt_crit,nonstructural,0,0,0,0,
+8K Fast Flick,25,bvh8,vt_crit,mixed,0,0,0,0,
+8K Fast Flick,25,bvh8,ee_top4,structural,0,0,0,0,
+8K Fast Flick,25,bvh8,ee_top4,nonstructural,0,0,0,0,
+8K Fast Flick,25,bvh8,ee_top4,mixed,0,0,0,0,
+8K Fast Flick,25,bvh8,ee_crit,structural,0,0,0,0,
+8K Fast Flick,25,bvh8,ee_crit,nonstructural,0,0,0,0,
+8K Fast Flick,25,bvh8,ee_crit,mixed,0,0,0,0,
+8K Fast Flick,25,hash,vt_top4,structural,0,0,0,0,
+8K Fast Flick,25,hash,vt_top4,nonstructural,0,0,0,0,
+8K Fast Flick,25,hash,vt_top4,mixed,0,0,0,0,
+8K Fast Flick,25,hash,vt_crit,structural,0,0,0,0,
+8K Fast Flick,25,hash,vt_crit,nonstructural,0,0,0,0,
+8K Fast Flick,25,hash,vt_crit,mixed,0,0,0,0,
+8K Fast Flick,25,hash,ee_top4,structural,0,0,0,0,0
+8K Fast Flick,25,hash,ee_top4,nonstructural,0,0,0,0,0
+8K Fast Flick,25,hash,ee_top4,mixed,0,0,0,0,0
+8K Fast Flick,25,hash,ee_crit,structural,0,0,0,0,0
+8K Fast Flick,25,hash,ee_crit,nonstructural,0,0,0,0,0
+8K Fast Flick,25,hash,ee_crit,mixed,0,0,0,0,0
+8K Fast Flick,25,fast,vt_top4,structural,0,0,0,0,
+8K Fast Flick,25,fast,vt_top4,nonstructural,0,0,0,0,
+8K Fast Flick,25,fast,vt_top4,mixed,0,0,0,0,
+8K Fast Flick,25,fast,vt_crit,structural,0,0,0,0,
+8K Fast Flick,25,fast,vt_crit,nonstructural,0,0,0,0,
+8K Fast Flick,25,fast,vt_crit,mixed,0,0,0,0,
+8K Fast Flick,25,fast,ee_top4,structural,0,0,0,0,0
+8K Fast Flick,25,fast,ee_top4,nonstructural,0,0,0,0,0
+8K Fast Flick,25,fast,ee_top4,mixed,0,0,0,0,0
+8K Fast Flick,25,fast,ee_crit,structural,0,0,0,0,0
+8K Fast Flick,25,fast,ee_crit,nonstructural,0,0,0,0,0
+8K Fast Flick,25,fast,ee_crit,mixed,0,0,0,0,0
+8K Fast Flick,25,meshlet,vt_top4,structural,0,0,0,0,
+8K Fast Flick,25,meshlet,vt_top4,nonstructural,0,0,0,0,
+8K Fast Flick,25,meshlet,vt_top4,mixed,0,0,0,0,
+8K Fast Flick,25,meshlet,vt_crit,structural,0,0,0,0,
+8K Fast Flick,25,meshlet,vt_crit,nonstructural,0,0,0,0,
+8K Fast Flick,25,meshlet,vt_crit,mixed,0,0,0,0,
+8K Fast Flick,25,meshlet,ee_top4,structural,0,0,0,0,
+8K Fast Flick,25,meshlet,ee_top4,nonstructural,0,0,0,0,
+8K Fast Flick,25,meshlet,ee_top4,mixed,0,0,0,0,
+8K Fast Flick,25,meshlet,ee_crit,structural,0,0,0,0,
+8K Fast Flick,25,meshlet,ee_crit,nonstructural,0,0,0,0,
+8K Fast Flick,25,meshlet,ee_crit,mixed,0,0,0,0,
+8K Fast Flick,29,bvh8,vt_top4,structural,0,0,0,,
+8K Fast Flick,29,bvh8,vt_top4,nonstructural,6796,6796,6796,,
+8K Fast Flick,29,bvh8,vt_top4,mixed,0,0,0,,
+8K Fast Flick,29,bvh8,vt_crit,structural,0,0,0,,
+8K Fast Flick,29,bvh8,vt_crit,nonstructural,2402,2402,2402,,
+8K Fast Flick,29,bvh8,vt_crit,mixed,0,0,0,,
+8K Fast Flick,29,bvh8,ee_top4,structural,0,0,0,,
+8K Fast Flick,29,bvh8,ee_top4,nonstructural,10586,10585,10585,,
+8K Fast Flick,29,bvh8,ee_top4,mixed,0,0,0,,
+8K Fast Flick,29,bvh8,ee_crit,structural,0,0,0,,
+8K Fast Flick,29,bvh8,ee_crit,nonstructural,4645,4645,4645,,
+8K Fast Flick,29,bvh8,ee_crit,mixed,0,0,0,,
+8K Fast Flick,29,hash,vt_top4,structural,0,0,0,,
+8K Fast Flick,29,hash,vt_top4,nonstructural,6796,6740,6740,,
+8K Fast Flick,29,hash,vt_top4,mixed,0,0,0,,
+8K Fast Flick,29,hash,vt_crit,structural,0,0,0,,
+8K Fast Flick,29,hash,vt_crit,nonstructural,2402,2402,2402,,
+8K Fast Flick,29,hash,vt_crit,mixed,0,0,0,,
+8K Fast Flick,29,hash,ee_top4,structural,0,0,0,,0
+8K Fast Flick,29,hash,ee_top4,nonstructural,10586,10586,10586,,10586
+8K Fast Flick,29,hash,ee_top4,mixed,0,0,0,,0
+8K Fast Flick,29,hash,ee_crit,structural,0,0,0,,0
+8K Fast Flick,29,hash,ee_crit,nonstructural,4645,4645,4645,,4645
+8K Fast Flick,29,hash,ee_crit,mixed,0,0,0,,0
+8K Fast Flick,29,fast,vt_top4,structural,0,0,0,,
+8K Fast Flick,29,fast,vt_top4,nonstructural,6796,6740,6740,,
+8K Fast Flick,29,fast,vt_top4,mixed,0,0,0,,
+8K Fast Flick,29,fast,vt_crit,structural,0,0,0,,
+8K Fast Flick,29,fast,vt_crit,nonstructural,2402,2402,2402,,
+8K Fast Flick,29,fast,vt_crit,mixed,0,0,0,,
+8K Fast Flick,29,fast,ee_top4,structural,0,0,0,,0
+8K Fast Flick,29,fast,ee_top4,nonstructural,10586,10581,10581,,10581
+8K Fast Flick,29,fast,ee_top4,mixed,0,0,0,,0
+8K Fast Flick,29,fast,ee_crit,structural,0,0,0,,0
+8K Fast Flick,29,fast,ee_crit,nonstructural,4645,4645,4645,,4645
+8K Fast Flick,29,fast,ee_crit,mixed,0,0,0,,0
+8K Fast Flick,29,meshlet,vt_top4,structural,0,0,0,,
+8K Fast Flick,29,meshlet,vt_top4,nonstructural,6796,6796,6796,,
+8K Fast Flick,29,meshlet,vt_top4,mixed,0,0,0,,
+8K Fast Flick,29,meshlet,vt_crit,structural,0,0,0,,
+8K Fast Flick,29,meshlet,vt_crit,nonstructural,2402,2402,2402,,
+8K Fast Flick,29,meshlet,vt_crit,mixed,0,0,0,,
+8K Fast Flick,29,meshlet,ee_top4,structural,0,0,0,,
+8K Fast Flick,29,meshlet,ee_top4,nonstructural,10586,10585,10585,,
+8K Fast Flick,29,meshlet,ee_top4,mixed,0,0,0,,
+8K Fast Flick,29,meshlet,ee_crit,structural,0,0,0,,
+8K Fast Flick,29,meshlet,ee_crit,nonstructural,4645,4645,4645,,
+8K Fast Flick,29,meshlet,ee_crit,mixed,0,0,0,,
+Coarse X-Crossing,15,bvh8,vt_top4,structural,0,0,0,0,
+Coarse X-Crossing,15,bvh8,vt_top4,nonstructural,2426,2426,2426,0,
+Coarse X-Crossing,15,bvh8,vt_top4,mixed,0,0,0,0,
+Coarse X-Crossing,15,bvh8,vt_crit,structural,0,0,0,0,
+Coarse X-Crossing,15,bvh8,vt_crit,nonstructural,885,885,885,0,
+Coarse X-Crossing,15,bvh8,vt_crit,mixed,0,0,0,0,
+Coarse X-Crossing,15,bvh8,ee_top4,structural,0,0,0,0,
+Coarse X-Crossing,15,bvh8,ee_top4,nonstructural,5201,5201,5201,0,
+Coarse X-Crossing,15,bvh8,ee_top4,mixed,0,0,0,0,
+Coarse X-Crossing,15,bvh8,ee_crit,structural,0,0,0,0,
+Coarse X-Crossing,15,bvh8,ee_crit,nonstructural,2410,2410,2410,0,
+Coarse X-Crossing,15,bvh8,ee_crit,mixed,0,0,0,0,
+Coarse X-Crossing,15,hash,vt_top4,structural,0,0,0,0,
+Coarse X-Crossing,15,hash,vt_top4,nonstructural,2426,2426,2426,0,
+Coarse X-Crossing,15,hash,vt_top4,mixed,0,0,0,0,
+Coarse X-Crossing,15,hash,vt_crit,structural,0,0,0,0,
+Coarse X-Crossing,15,hash,vt_crit,nonstructural,885,885,885,0,
+Coarse X-Crossing,15,hash,vt_crit,mixed,0,0,0,0,
+Coarse X-Crossing,15,hash,ee_top4,structural,0,0,0,0,0
+Coarse X-Crossing,15,hash,ee_top4,nonstructural,5201,5201,5201,0,5201
+Coarse X-Crossing,15,hash,ee_top4,mixed,0,0,0,0,0
+Coarse X-Crossing,15,hash,ee_crit,structural,0,0,0,0,0
+Coarse X-Crossing,15,hash,ee_crit,nonstructural,2410,2410,2410,0,2410
+Coarse X-Crossing,15,hash,ee_crit,mixed,0,0,0,0,0
+Coarse X-Crossing,15,fast,vt_top4,structural,0,0,0,0,
+Coarse X-Crossing,15,fast,vt_top4,nonstructural,2426,2426,2426,0,
+Coarse X-Crossing,15,fast,vt_top4,mixed,0,0,0,0,
+Coarse X-Crossing,15,fast,vt_crit,structural,0,0,0,0,
+Coarse X-Crossing,15,fast,vt_crit,nonstructural,885,885,885,0,
+Coarse X-Crossing,15,fast,vt_crit,mixed,0,0,0,0,
+Coarse X-Crossing,15,fast,ee_top4,structural,0,0,0,0,0
+Coarse X-Crossing,15,fast,ee_top4,nonstructural,5201,5201,5201,0,5201
+Coarse X-Crossing,15,fast,ee_top4,mixed,0,0,0,0,0
+Coarse X-Crossing,15,fast,ee_crit,structural,0,0,0,0,0
+Coarse X-Crossing,15,fast,ee_crit,nonstructural,2410,2410,2410,0,2410
+Coarse X-Crossing,15,fast,ee_crit,mixed,0,0,0,0,0
+Coarse X-Crossing,15,meshlet,vt_top4,structural,0,0,0,0,
+Coarse X-Crossing,15,meshlet,vt_top4,nonstructural,2426,2426,2426,0,
+Coarse X-Crossing,15,meshlet,vt_top4,mixed,0,0,0,0,
+Coarse X-Crossing,15,meshlet,vt_crit,structural,0,0,0,0,
+Coarse X-Crossing,15,meshlet,vt_crit,nonstructural,885,885,885,0,
+Coarse X-Crossing,15,meshlet,vt_crit,mixed,0,0,0,0,
+Coarse X-Crossing,15,meshlet,ee_top4,structural,0,0,0,0,
+Coarse X-Crossing,15,meshlet,ee_top4,nonstructural,5201,5201,5201,0,
+Coarse X-Crossing,15,meshlet,ee_top4,mixed,0,0,0,0,
+Coarse X-Crossing,15,meshlet,ee_crit,structural,0,0,0,0,
+Coarse X-Crossing,15,meshlet,ee_crit,nonstructural,2410,2410,2410,0,
+Coarse X-Crossing,15,meshlet,ee_crit,mixed,0,0,0,0,
+Coarse X-Crossing,20,bvh8,vt_top4,structural,0,0,0,0,
+Coarse X-Crossing,20,bvh8,vt_top4,nonstructural,2421,2421,2421,0,
+Coarse X-Crossing,20,bvh8,vt_top4,mixed,0,0,0,0,
+Coarse X-Crossing,20,bvh8,vt_crit,structural,0,0,0,0,
+Coarse X-Crossing,20,bvh8,vt_crit,nonstructural,910,910,910,0,
+Coarse X-Crossing,20,bvh8,vt_crit,mixed,0,0,0,0,
+Coarse X-Crossing,20,bvh8,ee_top4,structural,0,0,0,0,
+Coarse X-Crossing,20,bvh8,ee_top4,nonstructural,5211,5211,5211,0,
+Coarse X-Crossing,20,bvh8,ee_top4,mixed,0,0,0,0,
+Coarse X-Crossing,20,bvh8,ee_crit,structural,0,0,0,0,
+Coarse X-Crossing,20,bvh8,ee_crit,nonstructural,2492,2492,2492,0,
+Coarse X-Crossing,20,bvh8,ee_crit,mixed,0,0,0,0,
+Coarse X-Crossing,20,hash,vt_top4,structural,0,0,0,0,
+Coarse X-Crossing,20,hash,vt_top4,nonstructural,2421,2421,2421,0,
+Coarse X-Crossing,20,hash,vt_top4,mixed,0,0,0,0,
+Coarse X-Crossing,20,hash,vt_crit,structural,0,0,0,0,
+Coarse X-Crossing,20,hash,vt_crit,nonstructural,910,910,910,0,
+Coarse X-Crossing,20,hash,vt_crit,mixed,0,0,0,0,
+Coarse X-Crossing,20,hash,ee_top4,structural,0,0,0,0,0
+Coarse X-Crossing,20,hash,ee_top4,nonstructural,5211,5211,5211,0,5211
+Coarse X-Crossing,20,hash,ee_top4,mixed,0,0,0,0,0
+Coarse X-Crossing,20,hash,ee_crit,structural,0,0,0,0,0
+Coarse X-Crossing,20,hash,ee_crit,nonstructural,2492,2492,2492,0,2492
+Coarse X-Crossing,20,hash,ee_crit,mixed,0,0,0,0,0
+Coarse X-Crossing,20,fast,vt_top4,structural,0,0,0,0,
+Coarse X-Crossing,20,fast,vt_top4,nonstructural,2421,2421,2421,0,
+Coarse X-Crossing,20,fast,vt_top4,mixed,0,0,0,0,
+Coarse X-Crossing,20,fast,vt_crit,structural,0,0,0,0,
+Coarse X-Crossing,20,fast,vt_crit,nonstructural,910,910,910,0,
+Coarse X-Crossing,20,fast,vt_crit,mixed,0,0,0,0,
+Coarse X-Crossing,20,fast,ee_top4,structural,0,0,0,0,0
+Coarse X-Crossing,20,fast,ee_top4,nonstructural,5211,5211,5211,0,5211
+Coarse X-Crossing,20,fast,ee_top4,mixed,0,0,0,0,0
+Coarse X-Crossing,20,fast,ee_crit,structural,0,0,0,0,0
+Coarse X-Crossing,20,fast,ee_crit,nonstructural,2492,2492,2492,0,2492
+Coarse X-Crossing,20,fast,ee_crit,mixed,0,0,0,0,0
+Coarse X-Crossing,20,meshlet,vt_top4,structural,0,0,0,0,
+Coarse X-Crossing,20,meshlet,vt_top4,nonstructural,2421,2421,2421,0,
+Coarse X-Crossing,20,meshlet,vt_top4,mixed,0,0,0,0,
+Coarse X-Crossing,20,meshlet,vt_crit,structural,0,0,0,0,
+Coarse X-Crossing,20,meshlet,vt_crit,nonstructural,910,910,910,0,
+Coarse X-Crossing,20,meshlet,vt_crit,mixed,0,0,0,0,
+Coarse X-Crossing,20,meshlet,ee_top4,structural,0,0,0,0,
+Coarse X-Crossing,20,meshlet,ee_top4,nonstructural,5211,5211,5211,0,
+Coarse X-Crossing,20,meshlet,ee_top4,mixed,0,0,0,0,
+Coarse X-Crossing,20,meshlet,ee_crit,structural,0,0,0,0,
+Coarse X-Crossing,20,meshlet,ee_crit,nonstructural,2492,2492,2492,0,
+Coarse X-Crossing,20,meshlet,ee_crit,mixed,0,0,0,0,
+Coarse X-Crossing,25,bvh8,vt_top4,structural,0,0,0,0,
+Coarse X-Crossing,25,bvh8,vt_top4,nonstructural,2429,2429,2429,0,
+Coarse X-Crossing,25,bvh8,vt_top4,mixed,0,0,0,0,
+Coarse X-Crossing,25,bvh8,vt_crit,structural,0,0,0,0,
+Coarse X-Crossing,25,bvh8,vt_crit,nonstructural,968,968,968,0,
+Coarse X-Crossing,25,bvh8,vt_crit,mixed,0,0,0,0,
+Coarse X-Crossing,25,bvh8,ee_top4,structural,0,0,0,0,
+Coarse X-Crossing,25,bvh8,ee_top4,nonstructural,5225,5224,5225,0,
+Coarse X-Crossing,25,bvh8,ee_top4,mixed,0,0,0,0,
+Coarse X-Crossing,25,bvh8,ee_crit,structural,0,0,0,0,
+Coarse X-Crossing,25,bvh8,ee_crit,nonstructural,2639,2639,2639,0,
+Coarse X-Crossing,25,bvh8,ee_crit,mixed,0,0,0,0,
+Coarse X-Crossing,25,hash,vt_top4,structural,0,0,0,0,
+Coarse X-Crossing,25,hash,vt_top4,nonstructural,2429,2429,2429,0,
+Coarse X-Crossing,25,hash,vt_top4,mixed,0,0,0,0,
+Coarse X-Crossing,25,hash,vt_crit,structural,0,0,0,0,
+Coarse X-Crossing,25,hash,vt_crit,nonstructural,968,968,968,0,
+Coarse X-Crossing,25,hash,vt_crit,mixed,0,0,0,0,
+Coarse X-Crossing,25,hash,ee_top4,structural,0,0,0,0,0
+Coarse X-Crossing,25,hash,ee_top4,nonstructural,5225,5225,5225,0,5225
+Coarse X-Crossing,25,hash,ee_top4,mixed,0,0,0,0,0
+Coarse X-Crossing,25,hash,ee_crit,structural,0,0,0,0,0
+Coarse X-Crossing,25,hash,ee_crit,nonstructural,2639,2639,2639,0,2639
+Coarse X-Crossing,25,hash,ee_crit,mixed,0,0,0,0,0
+Coarse X-Crossing,25,fast,vt_top4,structural,0,0,0,0,
+Coarse X-Crossing,25,fast,vt_top4,nonstructural,2429,2429,2429,0,
+Coarse X-Crossing,25,fast,vt_top4,mixed,0,0,0,0,
+Coarse X-Crossing,25,fast,vt_crit,structural,0,0,0,0,
+Coarse X-Crossing,25,fast,vt_crit,nonstructural,968,968,968,0,
+Coarse X-Crossing,25,fast,vt_crit,mixed,0,0,0,0,
+Coarse X-Crossing,25,fast,ee_top4,structural,0,0,0,0,0
+Coarse X-Crossing,25,fast,ee_top4,nonstructural,5225,5225,5225,0,5225
+Coarse X-Crossing,25,fast,ee_top4,mixed,0,0,0,0,0
+Coarse X-Crossing,25,fast,ee_crit,structural,0,0,0,0,0
+Coarse X-Crossing,25,fast,ee_crit,nonstructural,2639,2639,2639,0,2639
+Coarse X-Crossing,25,fast,ee_crit,mixed,0,0,0,0,0
+Coarse X-Crossing,25,meshlet,vt_top4,structural,0,0,0,0,
+Coarse X-Crossing,25,meshlet,vt_top4,nonstructural,2429,2429,2429,0,
+Coarse X-Crossing,25,meshlet,vt_top4,mixed,0,0,0,0,
+Coarse X-Crossing,25,meshlet,vt_crit,structural,0,0,0,0,
+Coarse X-Crossing,25,meshlet,vt_crit,nonstructural,968,968,968,0,
+Coarse X-Crossing,25,meshlet,vt_crit,mixed,0,0,0,0,
+Coarse X-Crossing,25,meshlet,ee_top4,structural,0,0,0,0,
+Coarse X-Crossing,25,meshlet,ee_top4,nonstructural,5225,5225,5225,0,
+Coarse X-Crossing,25,meshlet,ee_top4,mixed,0,0,0,0,
+Coarse X-Crossing,25,meshlet,ee_crit,structural,0,0,0,0,
+Coarse X-Crossing,25,meshlet,ee_crit,nonstructural,2639,2639,2639,0,
+Coarse X-Crossing,25,meshlet,ee_crit,mixed,0,0,0,0,
+Coarse X-Crossing,29,bvh8,vt_top4,structural,0,0,0,,
+Coarse X-Crossing,29,bvh8,vt_top4,nonstructural,2460,2460,2460,,
+Coarse X-Crossing,29,bvh8,vt_top4,mixed,0,0,0,,
+Coarse X-Crossing,29,bvh8,vt_crit,structural,0,0,0,,
+Coarse X-Crossing,29,bvh8,vt_crit,nonstructural,992,992,992,,
+Coarse X-Crossing,29,bvh8,vt_crit,mixed,0,0,0,,
+Coarse X-Crossing,29,bvh8,ee_top4,structural,0,0,0,,
+Coarse X-Crossing,29,bvh8,ee_top4,nonstructural,5233,5233,5233,,
+Coarse X-Crossing,29,bvh8,ee_top4,mixed,0,0,0,,
+Coarse X-Crossing,29,bvh8,ee_crit,structural,0,0,0,,
+Coarse X-Crossing,29,bvh8,ee_crit,nonstructural,2714,2714,2714,,
+Coarse X-Crossing,29,bvh8,ee_crit,mixed,0,0,0,,
+Coarse X-Crossing,29,hash,vt_top4,structural,0,0,0,,
+Coarse X-Crossing,29,hash,vt_top4,nonstructural,2460,2460,2460,,
+Coarse X-Crossing,29,hash,vt_top4,mixed,0,0,0,,
+Coarse X-Crossing,29,hash,vt_crit,structural,0,0,0,,
+Coarse X-Crossing,29,hash,vt_crit,nonstructural,992,992,992,,
+Coarse X-Crossing,29,hash,vt_crit,mixed,0,0,0,,
+Coarse X-Crossing,29,hash,ee_top4,structural,0,0,0,,0
+Coarse X-Crossing,29,hash,ee_top4,nonstructural,5233,5233,5233,,5233
+Coarse X-Crossing,29,hash,ee_top4,mixed,0,0,0,,0
+Coarse X-Crossing,29,hash,ee_crit,structural,0,0,0,,0
+Coarse X-Crossing,29,hash,ee_crit,nonstructural,2714,2714,2714,,2714
+Coarse X-Crossing,29,hash,ee_crit,mixed,0,0,0,,0
+Coarse X-Crossing,29,fast,vt_top4,structural,0,0,0,,
+Coarse X-Crossing,29,fast,vt_top4,nonstructural,2460,2460,2460,,
+Coarse X-Crossing,29,fast,vt_top4,mixed,0,0,0,,
+Coarse X-Crossing,29,fast,vt_crit,structural,0,0,0,,
+Coarse X-Crossing,29,fast,vt_crit,nonstructural,992,992,992,,
+Coarse X-Crossing,29,fast,vt_crit,mixed,0,0,0,,
+Coarse X-Crossing,29,fast,ee_top4,structural,0,0,0,,0
+Coarse X-Crossing,29,fast,ee_top4,nonstructural,5233,5233,5233,,5233
+Coarse X-Crossing,29,fast,ee_top4,mixed,0,0,0,,0
+Coarse X-Crossing,29,fast,ee_crit,structural,0,0,0,,0
+Coarse X-Crossing,29,fast,ee_crit,nonstructural,2714,2714,2714,,2714
+Coarse X-Crossing,29,fast,ee_crit,mixed,0,0,0,,0
+Coarse X-Crossing,29,meshlet,vt_top4,structural,0,0,0,,
+Coarse X-Crossing,29,meshlet,vt_top4,nonstructural,2460,2460,2460,,
+Coarse X-Crossing,29,meshlet,vt_top4,mixed,0,0,0,,
+Coarse X-Crossing,29,meshlet,vt_crit,structural,0,0,0,,
+Coarse X-Crossing,29,meshlet,vt_crit,nonstructural,992,992,992,,
+Coarse X-Crossing,29,meshlet,vt_crit,mixed,0,0,0,,
+Coarse X-Crossing,29,meshlet,ee_top4,structural,0,0,0,,
+Coarse X-Crossing,29,meshlet,ee_top4,nonstructural,5233,5233,5233,,
+Coarse X-Crossing,29,meshlet,ee_top4,mixed,0,0,0,,
+Coarse X-Crossing,29,meshlet,ee_crit,structural,0,0,0,,
+Coarse X-Crossing,29,meshlet,ee_crit,nonstructural,2714,2714,2714,,
+Coarse X-Crossing,29,meshlet,ee_crit,mixed,0,0,0,,
+10K Unstructured Fold,15,bvh8,vt_top4,structural,6165,6165,6165,0,
+10K Unstructured Fold,15,bvh8,vt_top4,nonstructural,31220,31220,31220,0,
+10K Unstructured Fold,15,bvh8,vt_top4,mixed,0,0,0,0,
+10K Unstructured Fold,15,bvh8,vt_crit,structural,1699,1699,1699,0,
+10K Unstructured Fold,15,bvh8,vt_crit,nonstructural,9037,9037,9037,0,
+10K Unstructured Fold,15,bvh8,vt_crit,mixed,0,0,0,0,
+10K Unstructured Fold,15,bvh8,ee_top4,structural,16732,16732,16732,0,
+10K Unstructured Fold,15,bvh8,ee_top4,nonstructural,80397,80397,80397,0,
+10K Unstructured Fold,15,bvh8,ee_top4,mixed,6,6,6,0,
+10K Unstructured Fold,15,bvh8,ee_crit,structural,5538,5538,5538,0,
+10K Unstructured Fold,15,bvh8,ee_crit,nonstructural,21086,21086,21086,0,
+10K Unstructured Fold,15,bvh8,ee_crit,mixed,3,3,3,0,
+10K Unstructured Fold,15,hash,vt_top4,structural,6165,5981,5989,90,
+10K Unstructured Fold,15,hash,vt_top4,nonstructural,31220,31126,31126,36,
+10K Unstructured Fold,15,hash,vt_top4,mixed,0,0,0,0,
+10K Unstructured Fold,15,hash,vt_crit,structural,1699,1694,1695,4,
+10K Unstructured Fold,15,hash,vt_crit,nonstructural,9037,9037,9037,0,
+10K Unstructured Fold,15,hash,vt_crit,mixed,0,0,0,0,
+10K Unstructured Fold,15,hash,ee_top4,structural,16732,15622,15636,191,15622
+10K Unstructured Fold,15,hash,ee_top4,nonstructural,80397,78999,79001,844,78999
+10K Unstructured Fold,15,hash,ee_top4,mixed,6,6,6,0,6
+10K Unstructured Fold,15,hash,ee_crit,structural,5538,5493,5493,8,5493
+10K Unstructured Fold,15,hash,ee_crit,nonstructural,21086,21056,21056,28,21056
+10K Unstructured Fold,15,hash,ee_crit,mixed,3,3,3,0,3
+10K Unstructured Fold,15,fast,vt_top4,structural,6165,5967,5977,90,
+10K Unstructured Fold,15,fast,vt_top4,nonstructural,31220,30869,30871,137,
+10K Unstructured Fold,15,fast,vt_top4,mixed,0,0,0,0,
+10K Unstructured Fold,15,fast,vt_crit,structural,1699,1694,1695,3,
+10K Unstructured Fold,15,fast,vt_crit,nonstructural,9037,9032,9032,4,
+10K Unstructured Fold,15,fast,vt_crit,mixed,0,0,0,0,
+10K Unstructured Fold,15,fast,ee_top4,structural,16732,15506,15519,226,15506
+10K Unstructured Fold,15,fast,ee_top4,nonstructural,80397,77308,77340,1769,77308
+10K Unstructured Fold,15,fast,ee_top4,mixed,6,6,6,0,6
+10K Unstructured Fold,15,fast,ee_crit,structural,5538,5501,5501,10,5501
+10K Unstructured Fold,15,fast,ee_crit,nonstructural,21086,20897,20906,152,20897
+10K Unstructured Fold,15,fast,ee_crit,mixed,3,3,3,0,3
+10K Unstructured Fold,15,meshlet,vt_top4,structural,6165,6057,6071,82,
+10K Unstructured Fold,15,meshlet,vt_top4,nonstructural,31220,30873,30873,253,
+10K Unstructured Fold,15,meshlet,vt_top4,mixed,0,0,0,0,
+10K Unstructured Fold,15,meshlet,vt_crit,structural,1699,1697,1698,1,
+10K Unstructured Fold,15,meshlet,vt_crit,nonstructural,9037,8999,8999,28,
+10K Unstructured Fold,15,meshlet,vt_crit,mixed,0,0,0,0,
+10K Unstructured Fold,15,meshlet,ee_top4,structural,16732,15845,15862,270,
+10K Unstructured Fold,15,meshlet,ee_top4,nonstructural,80397,76716,76731,1569,
+10K Unstructured Fold,15,meshlet,ee_top4,mixed,6,6,6,0,
+10K Unstructured Fold,15,meshlet,ee_crit,structural,5538,5505,5505,2,
+10K Unstructured Fold,15,meshlet,ee_crit,nonstructural,21086,20938,20939,117,
+10K Unstructured Fold,15,meshlet,ee_crit,mixed,3,3,3,0,
+10K Unstructured Fold,20,bvh8,vt_top4,structural,6443,6443,6443,0,
+10K Unstructured Fold,20,bvh8,vt_top4,nonstructural,30422,30422,30422,0,
+10K Unstructured Fold,20,bvh8,vt_top4,mixed,2,2,2,0,
+10K Unstructured Fold,20,bvh8,vt_crit,structural,1707,1707,1707,0,
+10K Unstructured Fold,20,bvh8,vt_crit,nonstructural,8559,8559,8559,0,
+10K Unstructured Fold,20,bvh8,vt_crit,mixed,0,0,0,0,
+10K Unstructured Fold,20,bvh8,ee_top4,structural,17146,17146,17146,0,
+10K Unstructured Fold,20,bvh8,ee_top4,nonstructural,78788,78788,78788,0,
+10K Unstructured Fold,20,bvh8,ee_top4,mixed,6,6,6,0,
+10K Unstructured Fold,20,bvh8,ee_crit,structural,5534,5534,5534,0,
+10K Unstructured Fold,20,bvh8,ee_crit,nonstructural,20169,20169,20169,0,
+10K Unstructured Fold,20,bvh8,ee_crit,mixed,3,3,3,0,
+10K Unstructured Fold,20,hash,vt_top4,structural,6443,6335,6338,5,
+10K Unstructured Fold,20,hash,vt_top4,nonstructural,30422,30364,30364,20,
+10K Unstructured Fold,20,hash,vt_top4,mixed,2,2,2,0,
+10K Unstructured Fold,20,hash,vt_crit,structural,1707,1703,1703,0,
+10K Unstructured Fold,20,hash,vt_crit,nonstructural,8559,8559,8559,0,
+10K Unstructured Fold,20,hash,vt_crit,mixed,0,0,0,0,
+10K Unstructured Fold,20,hash,ee_top4,structural,17146,16302,16311,70,16302
+10K Unstructured Fold,20,hash,ee_top4,nonstructural,78788,77861,77864,513,77861
+10K Unstructured Fold,20,hash,ee_top4,mixed,6,6,6,0,6
+10K Unstructured Fold,20,hash,ee_crit,structural,5534,5506,5506,1,5506
+10K Unstructured Fold,20,hash,ee_crit,nonstructural,20169,20119,20119,41,20119
+10K Unstructured Fold,20,hash,ee_crit,mixed,3,3,3,0,3
+10K Unstructured Fold,20,fast,vt_top4,structural,6443,6326,6327,5,
+10K Unstructured Fold,20,fast,vt_top4,nonstructural,30422,30279,30279,26,
+10K Unstructured Fold,20,fast,vt_top4,mixed,2,2,2,0,
+10K Unstructured Fold,20,fast,vt_crit,structural,1707,1703,1703,0,
+10K Unstructured Fold,20,fast,vt_crit,nonstructural,8559,8559,8559,0,
+10K Unstructured Fold,20,fast,vt_crit,mixed,0,0,0,0,
+10K Unstructured Fold,20,fast,ee_top4,structural,17146,16164,16180,128,16164
+10K Unstructured Fold,20,fast,ee_top4,nonstructural,78788,76508,76519,1298,76508
+10K Unstructured Fold,20,fast,ee_top4,mixed,6,6,6,0,6
+10K Unstructured Fold,20,fast,ee_crit,structural,5534,5513,5513,2,5513
+10K Unstructured Fold,20,fast,ee_crit,nonstructural,20169,20001,20004,130,20001
+10K Unstructured Fold,20,fast,ee_crit,mixed,3,3,3,0,3
+10K Unstructured Fold,20,meshlet,vt_top4,structural,6443,6443,6443,0,
+10K Unstructured Fold,20,meshlet,vt_top4,nonstructural,30422,30422,30422,0,
+10K Unstructured Fold,20,meshlet,vt_top4,mixed,2,2,2,0,
+10K Unstructured Fold,20,meshlet,vt_crit,structural,1707,1707,1707,0,
+10K Unstructured Fold,20,meshlet,vt_crit,nonstructural,8559,8559,8559,0,
+10K Unstructured Fold,20,meshlet,vt_crit,mixed,0,0,0,0,
+10K Unstructured Fold,20,meshlet,ee_top4,structural,17146,16461,16476,49,
+10K Unstructured Fold,20,meshlet,ee_top4,nonstructural,78788,75116,75132,2125,
+10K Unstructured Fold,20,meshlet,ee_top4,mixed,6,6,6,0,
+10K Unstructured Fold,20,meshlet,ee_crit,structural,5534,5510,5510,4,
+10K Unstructured Fold,20,meshlet,ee_crit,nonstructural,20169,19846,19850,266,
+10K Unstructured Fold,20,meshlet,ee_crit,mixed,3,3,3,0,
+10K Unstructured Fold,25,bvh8,vt_top4,structural,6444,6444,6444,0,
+10K Unstructured Fold,25,bvh8,vt_top4,nonstructural,30289,30289,30289,0,
+10K Unstructured Fold,25,bvh8,vt_top4,mixed,0,0,0,0,
+10K Unstructured Fold,25,bvh8,vt_crit,structural,1709,1709,1709,0,
+10K Unstructured Fold,25,bvh8,vt_crit,nonstructural,8732,8732,8732,0,
+10K Unstructured Fold,25,bvh8,vt_crit,mixed,0,0,0,0,
+10K Unstructured Fold,25,bvh8,ee_top4,structural,17459,17459,17459,0,
+10K Unstructured Fold,25,bvh8,ee_top4,nonstructural,77343,77343,77343,0,
+10K Unstructured Fold,25,bvh8,ee_top4,mixed,7,7,7,0,
+10K Unstructured Fold,25,bvh8,ee_crit,structural,5526,5526,5526,0,
+10K Unstructured Fold,25,bvh8,ee_crit,nonstructural,20425,20425,20425,0,
+10K Unstructured Fold,25,bvh8,ee_crit,mixed,5,5,5,0,
+10K Unstructured Fold,25,hash,vt_top4,structural,6444,6295,6313,52,
+10K Unstructured Fold,25,hash,vt_top4,nonstructural,30289,30188,30188,62,
+10K Unstructured Fold,25,hash,vt_top4,mixed,0,0,0,0,
+10K Unstructured Fold,25,hash,vt_crit,structural,1709,1701,1706,3,
+10K Unstructured Fold,25,hash,vt_crit,nonstructural,8732,8732,8732,0,
+10K Unstructured Fold,25,hash,vt_crit,mixed,0,0,0,0,
+10K Unstructured Fold,25,hash,ee_top4,structural,17459,16611,16626,135,16611
+10K Unstructured Fold,25,hash,ee_top4,nonstructural,77343,76319,76325,570,76319
+10K Unstructured Fold,25,hash,ee_top4,mixed,7,7,7,0,7
+10K Unstructured Fold,25,hash,ee_crit,structural,5526,5492,5492,12,5492
+10K Unstructured Fold,25,hash,ee_crit,nonstructural,20425,20415,20415,8,20415
+10K Unstructured Fold,25,hash,ee_crit,mixed,5,5,5,0,5
+10K Unstructured Fold,25,fast,vt_top4,structural,6444,6268,6286,10,
+10K Unstructured Fold,25,fast,vt_top4,nonstructural,30289,29984,29985,80,
+10K Unstructured Fold,25,fast,vt_top4,mixed,0,0,0,0,
+10K Unstructured Fold,25,fast,vt_crit,structural,1709,1702,1706,0,
+10K Unstructured Fold,25,fast,vt_crit,nonstructural,8732,8729,8729,3,
+10K Unstructured Fold,25,fast,vt_crit,mixed,0,0,0,0,
+10K Unstructured Fold,25,fast,ee_top4,structural,17459,16537,16553,48,16537
+10K Unstructured Fold,25,fast,ee_top4,nonstructural,77343,74940,74977,1248,74940
+10K Unstructured Fold,25,fast,ee_top4,mixed,7,7,7,0,7
+10K Unstructured Fold,25,fast,ee_crit,structural,5526,5507,5507,0,5507
+10K Unstructured Fold,25,fast,ee_crit,nonstructural,20425,20305,20318,81,20305
+10K Unstructured Fold,25,fast,ee_crit,mixed,5,5,5,0,5
+10K Unstructured Fold,25,meshlet,vt_top4,structural,6444,6312,6337,11,
+10K Unstructured Fold,25,meshlet,vt_top4,nonstructural,30289,29904,29905,301,
+10K Unstructured Fold,25,meshlet,vt_top4,mixed,0,0,0,0,
+10K Unstructured Fold,25,meshlet,vt_crit,structural,1709,1703,1708,0,
+10K Unstructured Fold,25,meshlet,vt_crit,nonstructural,8732,8672,8672,59,
+10K Unstructured Fold,25,meshlet,vt_crit,mixed,0,0,0,0,
+10K Unstructured Fold,25,meshlet,ee_top4,structural,17459,16634,16648,47,
+10K Unstructured Fold,25,meshlet,ee_top4,nonstructural,77343,74393,74420,1429,
+10K Unstructured Fold,25,meshlet,ee_top4,mixed,7,7,7,0,
+10K Unstructured Fold,25,meshlet,ee_crit,structural,5526,5505,5505,0,
+10K Unstructured Fold,25,meshlet,ee_crit,nonstructural,20425,20314,20315,89,
+10K Unstructured Fold,25,meshlet,ee_crit,mixed,5,5,5,0,
+10K Unstructured Fold,29,bvh8,vt_top4,structural,6384,6384,6384,,
+10K Unstructured Fold,29,bvh8,vt_top4,nonstructural,30298,30298,30298,,
+10K Unstructured Fold,29,bvh8,vt_top4,mixed,0,0,0,,
+10K Unstructured Fold,29,bvh8,vt_crit,structural,1708,1708,1708,,
+10K Unstructured Fold,29,bvh8,vt_crit,nonstructural,8733,8733,8733,,
+10K Unstructured Fold,29,bvh8,vt_crit,mixed,0,0,0,,
+10K Unstructured Fold,29,bvh8,ee_top4,structural,17520,17520,17520,,
+10K Unstructured Fold,29,bvh8,ee_top4,nonstructural,77039,77039,77039,,
+10K Unstructured Fold,29,bvh8,ee_top4,mixed,5,5,5,,
+10K Unstructured Fold,29,bvh8,ee_crit,structural,5524,5524,5524,,
+10K Unstructured Fold,29,bvh8,ee_crit,nonstructural,20085,20085,20085,,
+10K Unstructured Fold,29,bvh8,ee_crit,mixed,5,5,5,,
+10K Unstructured Fold,29,hash,vt_top4,structural,6384,6255,6265,,
+10K Unstructured Fold,29,hash,vt_top4,nonstructural,30298,30197,30197,,
+10K Unstructured Fold,29,hash,vt_top4,mixed,0,0,0,,
+10K Unstructured Fold,29,hash,vt_crit,structural,1708,1703,1705,,
+10K Unstructured Fold,29,hash,vt_crit,nonstructural,8733,8733,8733,,
+10K Unstructured Fold,29,hash,vt_crit,mixed,0,0,0,,
+10K Unstructured Fold,29,hash,ee_top4,structural,17520,16790,16797,,16790
+10K Unstructured Fold,29,hash,ee_top4,nonstructural,77039,76095,76095,,76095
+10K Unstructured Fold,29,hash,ee_top4,mixed,5,5,5,,5
+10K Unstructured Fold,29,hash,ee_crit,structural,5524,5503,5504,,5503
+10K Unstructured Fold,29,hash,ee_crit,nonstructural,20085,20072,20072,,20072
+10K Unstructured Fold,29,hash,ee_crit,mixed,5,5,5,,5
+10K Unstructured Fold,29,fast,vt_top4,structural,6384,6200,6210,,
+10K Unstructured Fold,29,fast,vt_top4,nonstructural,30298,29978,29980,,
+10K Unstructured Fold,29,fast,vt_top4,mixed,0,0,0,,
+10K Unstructured Fold,29,fast,vt_crit,structural,1708,1702,1704,,
+10K Unstructured Fold,29,fast,vt_crit,nonstructural,8733,8733,8733,,
+10K Unstructured Fold,29,fast,vt_crit,mixed,0,0,0,,
+10K Unstructured Fold,29,fast,ee_top4,structural,17520,16556,16569,,16556
+10K Unstructured Fold,29,fast,ee_top4,nonstructural,77039,74600,74627,,74600
+10K Unstructured Fold,29,fast,ee_top4,mixed,5,5,5,,5
+10K Unstructured Fold,29,fast,ee_crit,structural,5524,5502,5503,,5502
+10K Unstructured Fold,29,fast,ee_crit,nonstructural,20085,19977,19984,,19977
+10K Unstructured Fold,29,fast,ee_crit,mixed,5,5,5,,5
+10K Unstructured Fold,29,meshlet,vt_top4,structural,6384,6244,6260,,
+10K Unstructured Fold,29,meshlet,vt_top4,nonstructural,30298,29974,29976,,
+10K Unstructured Fold,29,meshlet,vt_top4,mixed,0,0,0,,
+10K Unstructured Fold,29,meshlet,vt_crit,structural,1708,1703,1705,,
+10K Unstructured Fold,29,meshlet,vt_crit,nonstructural,8733,8704,8704,,
+10K Unstructured Fold,29,meshlet,vt_crit,mixed,0,0,0,,
+10K Unstructured Fold,29,meshlet,ee_top4,structural,17520,16641,16655,,
+10K Unstructured Fold,29,meshlet,ee_top4,nonstructural,77039,74284,74297,,
+10K Unstructured Fold,29,meshlet,ee_top4,mixed,5,5,5,,
+10K Unstructured Fold,29,meshlet,ee_crit,structural,5524,5503,5504,,
+10K Unstructured Fold,29,meshlet,ee_crit,nonstructural,20085,19990,19991,,
+10K Unstructured Fold,29,meshlet,ee_crit,mixed,5,5,5,,
+12K Irregular Sleeve,15,bvh8,vt_top4,structural,47998,47998,47998,0,
+12K Irregular Sleeve,15,bvh8,vt_top4,nonstructural,2,2,2,0,
+12K Irregular Sleeve,15,bvh8,vt_top4,mixed,0,0,0,0,
+12K Irregular Sleeve,15,bvh8,vt_crit,structural,34851,34851,34851,0,
+12K Irregular Sleeve,15,bvh8,vt_crit,nonstructural,0,0,0,0,
+12K Irregular Sleeve,15,bvh8,vt_crit,mixed,0,0,0,0,
+12K Irregular Sleeve,15,bvh8,ee_top4,structural,130790,130790,130790,0,
+12K Irregular Sleeve,15,bvh8,ee_top4,nonstructural,4157,4157,4157,0,
+12K Irregular Sleeve,15,bvh8,ee_top4,mixed,3,3,3,0,
+12K Irregular Sleeve,15,bvh8,ee_crit,structural,86520,86520,86520,0,
+12K Irregular Sleeve,15,bvh8,ee_crit,nonstructural,5,5,5,0,
+12K Irregular Sleeve,15,bvh8,ee_crit,mixed,0,0,0,0,
+12K Irregular Sleeve,15,hash,vt_top4,structural,47998,47609,47610,211,
+12K Irregular Sleeve,15,hash,vt_top4,nonstructural,2,1,1,1,
+12K Irregular Sleeve,15,hash,vt_top4,mixed,0,0,0,0,
+12K Irregular Sleeve,15,hash,vt_crit,structural,34851,34578,34579,160,
+12K Irregular Sleeve,15,hash,vt_crit,nonstructural,0,0,0,0,
+12K Irregular Sleeve,15,hash,vt_crit,mixed,0,0,0,0,
+12K Irregular Sleeve,15,hash,ee_top4,structural,130790,128747,128749,393,128747
+12K Irregular Sleeve,15,hash,ee_top4,nonstructural,4157,3034,3036,189,3034
+12K Irregular Sleeve,15,hash,ee_top4,mixed,3,3,3,0,3
+12K Irregular Sleeve,15,hash,ee_crit,structural,86520,86022,86023,184,86022
+12K Irregular Sleeve,15,hash,ee_crit,nonstructural,5,4,4,0,4
+12K Irregular Sleeve,15,hash,ee_crit,mixed,0,0,0,0,0
+12K Irregular Sleeve,15,fast,vt_top4,structural,47998,47456,47459,289,
+12K Irregular Sleeve,15,fast,vt_top4,nonstructural,2,1,1,1,
+12K Irregular Sleeve,15,fast,vt_top4,mixed,0,0,0,0,
+12K Irregular Sleeve,15,fast,vt_crit,structural,34851,34505,34506,194,
+12K Irregular Sleeve,15,fast,vt_crit,nonstructural,0,0,0,0,
+12K Irregular Sleeve,15,fast,vt_crit,mixed,0,0,0,0,
+12K Irregular Sleeve,15,fast,ee_top4,structural,130790,127516,127519,694,127516
+12K Irregular Sleeve,15,fast,ee_top4,nonstructural,4157,2498,2500,163,2498
+12K Irregular Sleeve,15,fast,ee_top4,mixed,3,3,3,0,3
+12K Irregular Sleeve,15,fast,ee_crit,structural,86520,85611,85613,333,85611
+12K Irregular Sleeve,15,fast,ee_crit,nonstructural,5,4,4,1,4
+12K Irregular Sleeve,15,fast,ee_crit,mixed,0,0,0,0,0
+12K Irregular Sleeve,15,meshlet,vt_top4,structural,47998,47742,47745,250,
+12K Irregular Sleeve,15,meshlet,vt_top4,nonstructural,2,1,1,1,
+12K Irregular Sleeve,15,meshlet,vt_top4,mixed,0,0,0,0,
+12K Irregular Sleeve,15,meshlet,vt_crit,structural,34851,34700,34701,150,
+12K Irregular Sleeve,15,meshlet,vt_crit,nonstructural,0,0,0,0,
+12K Irregular Sleeve,15,meshlet,vt_crit,mixed,0,0,0,0,
+12K Irregular Sleeve,15,meshlet,ee_top4,structural,130790,125225,125227,289,
+12K Irregular Sleeve,15,meshlet,ee_top4,nonstructural,4157,2548,2549,95,
+12K Irregular Sleeve,15,meshlet,ee_top4,mixed,3,3,3,0,
+12K Irregular Sleeve,15,meshlet,ee_crit,structural,86520,84813,84814,158,
+12K Irregular Sleeve,15,meshlet,ee_crit,nonstructural,5,3,3,0,
+12K Irregular Sleeve,15,meshlet,ee_crit,mixed,0,0,0,0,
+12K Irregular Sleeve,20,bvh8,vt_top4,structural,47947,47947,47947,0,
+12K Irregular Sleeve,20,bvh8,vt_top4,nonstructural,53,53,53,0,
+12K Irregular Sleeve,20,bvh8,vt_top4,mixed,0,0,0,0,
+12K Irregular Sleeve,20,bvh8,vt_crit,structural,35350,35350,35350,0,
+12K Irregular Sleeve,20,bvh8,vt_crit,nonstructural,0,0,0,0,
+12K Irregular Sleeve,20,bvh8,vt_crit,mixed,0,0,0,0,
+12K Irregular Sleeve,20,bvh8,ee_top4,structural,130166,130166,130166,0,
+12K Irregular Sleeve,20,bvh8,ee_top4,nonstructural,5480,5480,5480,0,
+12K Irregular Sleeve,20,bvh8,ee_top4,mixed,9,9,9,0,
+12K Irregular Sleeve,20,bvh8,ee_crit,structural,88866,88866,88866,0,
+12K Irregular Sleeve,20,bvh8,ee_crit,nonstructural,364,364,364,0,
+12K Irregular Sleeve,20,bvh8,ee_crit,mixed,2,2,2,0,
+12K Irregular Sleeve,20,hash,vt_top4,structural,47947,47706,47707,32,
+12K Irregular Sleeve,20,hash,vt_top4,nonstructural,53,46,46,0,
+12K Irregular Sleeve,20,hash,vt_top4,mixed,0,0,0,0,
+12K Irregular Sleeve,20,hash,vt_crit,structural,35350,35202,35202,18,
+12K Irregular Sleeve,20,hash,vt_crit,nonstructural,0,0,0,0,
+12K Irregular Sleeve,20,hash,vt_crit,mixed,0,0,0,0,
+12K Irregular Sleeve,20,hash,ee_top4,structural,130166,128685,128685,126,128685
+12K Irregular Sleeve,20,hash,ee_top4,nonstructural,5480,4305,4305,98,4305
+12K Irregular Sleeve,20,hash,ee_top4,mixed,9,6,6,0,6
+12K Irregular Sleeve,20,hash,ee_crit,structural,88866,88532,88532,36,88532
+12K Irregular Sleeve,20,hash,ee_crit,nonstructural,364,330,330,1,330
+12K Irregular Sleeve,20,hash,ee_crit,mixed,2,2,2,0,2
+12K Irregular Sleeve,20,fast,vt_top4,structural,47947,47657,47657,13,
+12K Irregular Sleeve,20,fast,vt_top4,nonstructural,53,39,39,3,
+12K Irregular Sleeve,20,fast,vt_top4,mixed,0,0,0,0,
+12K Irregular Sleeve,20,fast,vt_crit,structural,35350,35192,35192,8,
+12K Irregular Sleeve,20,fast,vt_crit,nonstructural,0,0,0,0,
+12K Irregular Sleeve,20,fast,vt_crit,mixed,0,0,0,0,
+12K Irregular Sleeve,20,fast,ee_top4,structural,130166,127723,127728,243,127723
+12K Irregular Sleeve,20,fast,ee_top4,nonstructural,5480,3517,3517,172,3517
+12K Irregular Sleeve,20,fast,ee_top4,mixed,9,6,6,0,6
+12K Irregular Sleeve,20,fast,ee_crit,structural,88866,88282,88283,83,88282
+12K Irregular Sleeve,20,fast,ee_crit,nonstructural,364,279,279,6,279
+12K Irregular Sleeve,20,fast,ee_crit,mixed,2,2,2,0,2
+12K Irregular Sleeve,20,meshlet,vt_top4,structural,47947,47947,47947,0,
+12K Irregular Sleeve,20,meshlet,vt_top4,nonstructural,53,53,53,0,
+12K Irregular Sleeve,20,meshlet,vt_top4,mixed,0,0,0,0,
+12K Irregular Sleeve,20,meshlet,vt_crit,structural,35350,35350,35350,0,
+12K Irregular Sleeve,20,meshlet,vt_crit,nonstructural,0,0,0,0,
+12K Irregular Sleeve,20,meshlet,vt_crit,mixed,0,0,0,0,
+12K Irregular Sleeve,20,meshlet,ee_top4,structural,130166,124799,124809,451,
+12K Irregular Sleeve,20,meshlet,ee_top4,nonstructural,5480,3311,3311,45,
+12K Irregular Sleeve,20,meshlet,ee_top4,mixed,9,6,6,0,
+12K Irregular Sleeve,20,meshlet,ee_crit,structural,88866,87070,87075,261,
+12K Irregular Sleeve,20,meshlet,ee_crit,nonstructural,364,153,153,5,
+12K Irregular Sleeve,20,meshlet,ee_crit,mixed,2,2,2,0,
+12K Irregular Sleeve,25,bvh8,vt_top4,structural,47734,47734,47734,0,
+12K Irregular Sleeve,25,bvh8,vt_top4,nonstructural,266,266,266,0,
+12K Irregular Sleeve,25,bvh8,vt_top4,mixed,0,0,0,0,
+12K Irregular Sleeve,25,bvh8,vt_crit,structural,35517,35517,35517,0,
+12K Irregular Sleeve,25,bvh8,vt_crit,nonstructural,0,0,0,0,
+12K Irregular Sleeve,25,bvh8,vt_crit,mixed,0,0,0,0,
+12K Irregular Sleeve,25,bvh8,ee_top4,structural,128676,128676,128676,0,
+12K Irregular Sleeve,25,bvh8,ee_top4,nonstructural,7615,7615,7615,0,
+12K Irregular Sleeve,25,bvh8,ee_top4,mixed,17,17,17,0,
+12K Irregular Sleeve,25,bvh8,ee_crit,structural,89656,89656,89656,0,
+12K Irregular Sleeve,25,bvh8,ee_crit,nonstructural,1106,1106,1106,0,
+12K Irregular Sleeve,25,bvh8,ee_crit,mixed,8,8,8,0,
+12K Irregular Sleeve,25,hash,vt_top4,structural,47734,47395,47396,153,
+12K Irregular Sleeve,25,hash,vt_top4,nonstructural,266,211,211,17,
+12K Irregular Sleeve,25,hash,vt_top4,mixed,0,0,0,0,
+12K Irregular Sleeve,25,hash,vt_crit,structural,35517,35316,35317,97,
+12K Irregular Sleeve,25,hash,vt_crit,nonstructural,0,0,0,0,
+12K Irregular Sleeve,25,hash,vt_crit,mixed,0,0,0,0,
+12K Irregular Sleeve,25,hash,ee_top4,structural,128676,127318,127319,246,127318
+12K Irregular Sleeve,25,hash,ee_top4,nonstructural,7615,5726,5726,297,5726
+12K Irregular Sleeve,25,hash,ee_top4,mixed,17,16,16,0,16
+12K Irregular Sleeve,25,hash,ee_crit,structural,89656,89301,89302,112,89301
+12K Irregular Sleeve,25,hash,ee_crit,nonstructural,1106,859,859,47,859
+12K Irregular Sleeve,25,hash,ee_crit,mixed,8,8,8,0,8
+12K Irregular Sleeve,25,fast,vt_top4,structural,47734,47244,47247,42,
+12K Irregular Sleeve,25,fast,vt_top4,nonstructural,266,188,188,5,
+12K Irregular Sleeve,25,fast,vt_top4,mixed,0,0,0,0,
+12K Irregular Sleeve,25,fast,vt_crit,structural,35517,35255,35256,24,
+12K Irregular Sleeve,25,fast,vt_crit,nonstructural,0,0,0,0,
+12K Irregular Sleeve,25,fast,vt_crit,mixed,0,0,0,0,
+12K Irregular Sleeve,25,fast,ee_top4,structural,128676,126383,126388,211,126383
+12K Irregular Sleeve,25,fast,ee_top4,nonstructural,7615,4871,4873,90,4871
+12K Irregular Sleeve,25,fast,ee_top4,mixed,17,15,15,0,15
+12K Irregular Sleeve,25,fast,ee_crit,structural,89656,88975,88977,93,88975
+12K Irregular Sleeve,25,fast,ee_crit,nonstructural,1106,716,717,16,716
+12K Irregular Sleeve,25,fast,ee_crit,mixed,8,6,6,0,6
+12K Irregular Sleeve,25,meshlet,vt_top4,structural,47734,47518,47520,24,
+12K Irregular Sleeve,25,meshlet,vt_top4,nonstructural,266,220,220,5,
+12K Irregular Sleeve,25,meshlet,vt_top4,mixed,0,0,0,0,
+12K Irregular Sleeve,25,meshlet,vt_crit,structural,35517,35414,35416,10,
+12K Irregular Sleeve,25,meshlet,vt_crit,nonstructural,0,0,0,0,
+12K Irregular Sleeve,25,meshlet,vt_crit,mixed,0,0,0,0,
+12K Irregular Sleeve,25,meshlet,ee_top4,structural,128676,123864,123866,201,
+12K Irregular Sleeve,25,meshlet,ee_top4,nonstructural,7615,4106,4106,63,
+12K Irregular Sleeve,25,meshlet,ee_top4,mixed,17,16,16,0,
+12K Irregular Sleeve,25,meshlet,ee_crit,structural,89656,88025,88027,99,
+12K Irregular Sleeve,25,meshlet,ee_crit,nonstructural,1106,278,278,8,
+12K Irregular Sleeve,25,meshlet,ee_crit,mixed,8,7,7,0,
+12K Irregular Sleeve,29,bvh8,vt_top4,structural,47740,47740,47740,,
+12K Irregular Sleeve,29,bvh8,vt_top4,nonstructural,260,260,260,,
+12K Irregular Sleeve,29,bvh8,vt_top4,mixed,0,0,0,,
+12K Irregular Sleeve,29,bvh8,vt_crit,structural,35475,35475,35475,,
+12K Irregular Sleeve,29,bvh8,vt_crit,nonstructural,0,0,0,,
+12K Irregular Sleeve,29,bvh8,vt_crit,mixed,0,0,0,,
+12K Irregular Sleeve,29,bvh8,ee_top4,structural,128636,128636,128636,,
+12K Irregular Sleeve,29,bvh8,ee_top4,nonstructural,7653,7653,7653,,
+12K Irregular Sleeve,29,bvh8,ee_top4,mixed,14,14,14,,
+12K Irregular Sleeve,29,bvh8,ee_crit,structural,89535,89535,89535,,
+12K Irregular Sleeve,29,bvh8,ee_crit,nonstructural,1154,1154,1154,,
+12K Irregular Sleeve,29,bvh8,ee_crit,mixed,6,6,6,,
+12K Irregular Sleeve,29,hash,vt_top4,structural,47740,47540,47540,,
+12K Irregular Sleeve,29,hash,vt_top4,nonstructural,260,233,233,,
+12K Irregular Sleeve,29,hash,vt_top4,mixed,0,0,0,,
+12K Irregular Sleeve,29,hash,vt_crit,structural,35475,35359,35359,,
+12K Irregular Sleeve,29,hash,vt_crit,nonstructural,0,0,0,,
+12K Irregular Sleeve,29,hash,vt_crit,mixed,0,0,0,,
+12K Irregular Sleeve,29,hash,ee_top4,structural,128636,127556,127556,,127556
+12K Irregular Sleeve,29,hash,ee_top4,nonstructural,7653,6315,6317,,6315
+12K Irregular Sleeve,29,hash,ee_top4,mixed,14,13,13,,13
+12K Irregular Sleeve,29,hash,ee_crit,structural,89535,89278,89278,,89278
+12K Irregular Sleeve,29,hash,ee_crit,nonstructural,1154,979,980,,979
+12K Irregular Sleeve,29,hash,ee_crit,mixed,6,6,6,,6
+12K Irregular Sleeve,29,fast,vt_top4,structural,47740,47353,47354,,
+12K Irregular Sleeve,29,fast,vt_top4,nonstructural,260,218,218,,
+12K Irregular Sleeve,29,fast,vt_top4,mixed,0,0,0,,
+12K Irregular Sleeve,29,fast,vt_crit,structural,35475,35245,35246,,
+12K Irregular Sleeve,29,fast,vt_crit,nonstructural,0,0,0,,
+12K Irregular Sleeve,29,fast,vt_crit,mixed,0,0,0,,
+12K Irregular Sleeve,29,fast,ee_top4,structural,128636,126778,126782,,126778
+12K Irregular Sleeve,29,fast,ee_top4,nonstructural,7653,5314,5314,,5314
+12K Irregular Sleeve,29,fast,ee_top4,mixed,14,13,13,,13
+12K Irregular Sleeve,29,fast,ee_crit,structural,89535,89013,89016,,89013
+12K Irregular Sleeve,29,fast,ee_crit,nonstructural,1154,828,828,,828
+12K Irregular Sleeve,29,fast,ee_crit,mixed,6,5,5,,5
+12K Irregular Sleeve,29,meshlet,vt_top4,structural,47740,47600,47600,,
+12K Irregular Sleeve,29,meshlet,vt_top4,nonstructural,260,258,258,,
+12K Irregular Sleeve,29,meshlet,vt_top4,mixed,0,0,0,,
+12K Irregular Sleeve,29,meshlet,vt_crit,structural,35475,35396,35396,,
+12K Irregular Sleeve,29,meshlet,vt_crit,nonstructural,0,0,0,,
+12K Irregular Sleeve,29,meshlet,vt_crit,mixed,0,0,0,,
+12K Irregular Sleeve,29,meshlet,ee_top4,structural,128636,124170,124171,,
+12K Irregular Sleeve,29,meshlet,ee_top4,nonstructural,7653,4292,4292,,
+12K Irregular Sleeve,29,meshlet,ee_top4,mixed,14,12,12,,
+12K Irregular Sleeve,29,meshlet,ee_crit,structural,89535,88051,88052,,
+12K Irregular Sleeve,29,meshlet,ee_crit,nonstructural,1154,298,298,,
+12K Irregular Sleeve,29,meshlet,ee_crit,mixed,6,4,4,,
+Coarse-on-Fine Contact,15,bvh8,vt_top4,structural,5445,5445,5445,0,
+Coarse-on-Fine Contact,15,bvh8,vt_top4,nonstructural,21994,21994,21994,0,
+Coarse-on-Fine Contact,15,bvh8,vt_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,15,bvh8,vt_crit,structural,805,805,805,0,
+Coarse-on-Fine Contact,15,bvh8,vt_crit,nonstructural,7418,7418,7418,0,
+Coarse-on-Fine Contact,15,bvh8,vt_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,15,bvh8,ee_top4,structural,14834,14834,14834,0,
+Coarse-on-Fine Contact,15,bvh8,ee_top4,nonstructural,41677,41677,41677,0,
+Coarse-on-Fine Contact,15,bvh8,ee_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,15,bvh8,ee_crit,structural,2640,2640,2640,0,
+Coarse-on-Fine Contact,15,bvh8,ee_crit,nonstructural,13280,13280,13280,0,
+Coarse-on-Fine Contact,15,bvh8,ee_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,15,hash,vt_top4,structural,5445,5056,5094,249,
+Coarse-on-Fine Contact,15,hash,vt_top4,nonstructural,21994,21982,21982,11,
+Coarse-on-Fine Contact,15,hash,vt_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,15,hash,vt_crit,structural,805,803,805,0,
+Coarse-on-Fine Contact,15,hash,vt_crit,nonstructural,7418,7418,7418,0,
+Coarse-on-Fine Contact,15,hash,vt_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,15,hash,ee_top4,structural,14834,14426,14446,212,14426
+Coarse-on-Fine Contact,15,hash,ee_top4,nonstructural,41677,41290,41293,205,41290
+Coarse-on-Fine Contact,15,hash,ee_top4,mixed,0,0,0,0,0
+Coarse-on-Fine Contact,15,hash,ee_crit,structural,2640,2626,2628,1,2626
+Coarse-on-Fine Contact,15,hash,ee_crit,nonstructural,13280,13220,13221,29,13220
+Coarse-on-Fine Contact,15,hash,ee_crit,mixed,0,0,0,0,0
+Coarse-on-Fine Contact,15,fast,vt_top4,structural,5445,5027,5067,258,
+Coarse-on-Fine Contact,15,fast,vt_top4,nonstructural,21994,21942,21942,39,
+Coarse-on-Fine Contact,15,fast,vt_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,15,fast,vt_crit,structural,805,803,805,0,
+Coarse-on-Fine Contact,15,fast,vt_crit,nonstructural,7418,7416,7416,2,
+Coarse-on-Fine Contact,15,fast,vt_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,15,fast,ee_top4,structural,14834,14231,14274,295,14231
+Coarse-on-Fine Contact,15,fast,ee_top4,nonstructural,41677,41072,41075,361,41072
+Coarse-on-Fine Contact,15,fast,ee_top4,mixed,0,0,0,0,0
+Coarse-on-Fine Contact,15,fast,ee_crit,structural,2640,2621,2624,4,2621
+Coarse-on-Fine Contact,15,fast,ee_crit,nonstructural,13280,13217,13218,35,13217
+Coarse-on-Fine Contact,15,fast,ee_crit,mixed,0,0,0,0,0
+Coarse-on-Fine Contact,15,meshlet,vt_top4,structural,5445,5059,5119,281,
+Coarse-on-Fine Contact,15,meshlet,vt_top4,nonstructural,21994,21603,21603,346,
+Coarse-on-Fine Contact,15,meshlet,vt_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,15,meshlet,vt_crit,structural,805,803,805,0,
+Coarse-on-Fine Contact,15,meshlet,vt_crit,nonstructural,7418,7269,7269,133,
+Coarse-on-Fine Contact,15,meshlet,vt_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,15,meshlet,ee_top4,structural,14834,14072,14125,406,
+Coarse-on-Fine Contact,15,meshlet,ee_top4,nonstructural,41677,41124,41125,361,
+Coarse-on-Fine Contact,15,meshlet,ee_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,15,meshlet,ee_crit,structural,2640,2630,2634,0,
+Coarse-on-Fine Contact,15,meshlet,ee_crit,nonstructural,13280,13240,13240,32,
+Coarse-on-Fine Contact,15,meshlet,ee_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,20,bvh8,vt_top4,structural,5726,5726,5726,0,
+Coarse-on-Fine Contact,20,bvh8,vt_top4,nonstructural,20494,20494,20494,0,
+Coarse-on-Fine Contact,20,bvh8,vt_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,20,bvh8,vt_crit,structural,807,807,807,0,
+Coarse-on-Fine Contact,20,bvh8,vt_crit,nonstructural,7103,7103,7103,0,
+Coarse-on-Fine Contact,20,bvh8,vt_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,20,bvh8,ee_top4,structural,15339,15339,15339,0,
+Coarse-on-Fine Contact,20,bvh8,ee_top4,nonstructural,39236,39236,39236,0,
+Coarse-on-Fine Contact,20,bvh8,ee_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,20,bvh8,ee_crit,structural,2641,2641,2641,0,
+Coarse-on-Fine Contact,20,bvh8,ee_crit,nonstructural,13000,13000,13000,0,
+Coarse-on-Fine Contact,20,bvh8,ee_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,20,hash,vt_top4,structural,5726,5609,5618,13,
+Coarse-on-Fine Contact,20,hash,vt_top4,nonstructural,20494,20493,20493,1,
+Coarse-on-Fine Contact,20,hash,vt_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,20,hash,vt_crit,structural,807,807,807,0,
+Coarse-on-Fine Contact,20,hash,vt_crit,nonstructural,7103,7103,7103,0,
+Coarse-on-Fine Contact,20,hash,vt_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,20,hash,ee_top4,structural,15339,15101,15113,53,15101
+Coarse-on-Fine Contact,20,hash,ee_top4,nonstructural,39236,38924,38924,155,38924
+Coarse-on-Fine Contact,20,hash,ee_top4,mixed,0,0,0,0,0
+Coarse-on-Fine Contact,20,hash,ee_crit,structural,2641,2629,2629,0,2629
+Coarse-on-Fine Contact,20,hash,ee_crit,nonstructural,13000,12930,12930,36,12930
+Coarse-on-Fine Contact,20,hash,ee_crit,mixed,0,0,0,0,0
+Coarse-on-Fine Contact,20,fast,vt_top4,structural,5726,5594,5603,18,
+Coarse-on-Fine Contact,20,fast,vt_top4,nonstructural,20494,20490,20490,1,
+Coarse-on-Fine Contact,20,fast,vt_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,20,fast,vt_crit,structural,807,807,807,0,
+Coarse-on-Fine Contact,20,fast,vt_crit,nonstructural,7103,7103,7103,0,
+Coarse-on-Fine Contact,20,fast,vt_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,20,fast,ee_top4,structural,15339,14914,14943,116,14914
+Coarse-on-Fine Contact,20,fast,ee_top4,nonstructural,39236,38735,38735,289,38735
+Coarse-on-Fine Contact,20,fast,ee_top4,mixed,0,0,0,0,0
+Coarse-on-Fine Contact,20,fast,ee_crit,structural,2641,2622,2624,5,2622
+Coarse-on-Fine Contact,20,fast,ee_crit,nonstructural,13000,12924,12924,44,12924
+Coarse-on-Fine Contact,20,fast,ee_crit,mixed,0,0,0,0,0
+Coarse-on-Fine Contact,20,meshlet,vt_top4,structural,5726,5726,5726,0,
+Coarse-on-Fine Contact,20,meshlet,vt_top4,nonstructural,20494,20494,20494,0,
+Coarse-on-Fine Contact,20,meshlet,vt_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,20,meshlet,vt_crit,structural,807,807,807,0,
+Coarse-on-Fine Contact,20,meshlet,vt_crit,nonstructural,7103,7103,7103,0,
+Coarse-on-Fine Contact,20,meshlet,vt_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,20,meshlet,ee_top4,structural,15339,14962,14992,57,
+Coarse-on-Fine Contact,20,meshlet,ee_top4,nonstructural,39236,38684,38684,372,
+Coarse-on-Fine Contact,20,meshlet,ee_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,20,meshlet,ee_crit,structural,2641,2621,2626,3,
+Coarse-on-Fine Contact,20,meshlet,ee_crit,nonstructural,13000,12947,12947,40,
+Coarse-on-Fine Contact,20,meshlet,ee_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,25,bvh8,vt_top4,structural,5881,5881,5881,0,
+Coarse-on-Fine Contact,25,bvh8,vt_top4,nonstructural,19360,19360,19360,0,
+Coarse-on-Fine Contact,25,bvh8,vt_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,25,bvh8,vt_crit,structural,804,804,804,0,
+Coarse-on-Fine Contact,25,bvh8,vt_crit,nonstructural,6620,6620,6620,0,
+Coarse-on-Fine Contact,25,bvh8,vt_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,25,bvh8,ee_top4,structural,15656,15656,15656,0,
+Coarse-on-Fine Contact,25,bvh8,ee_top4,nonstructural,37063,37063,37063,0,
+Coarse-on-Fine Contact,25,bvh8,ee_top4,mixed,2,2,2,0,
+Coarse-on-Fine Contact,25,bvh8,ee_crit,structural,2628,2628,2628,0,
+Coarse-on-Fine Contact,25,bvh8,ee_crit,nonstructural,12330,12330,12330,0,
+Coarse-on-Fine Contact,25,bvh8,ee_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,25,hash,vt_top4,structural,5881,5550,5593,193,
+Coarse-on-Fine Contact,25,hash,vt_top4,nonstructural,19360,19346,19346,10,
+Coarse-on-Fine Contact,25,hash,vt_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,25,hash,vt_crit,structural,804,803,804,0,
+Coarse-on-Fine Contact,25,hash,vt_crit,nonstructural,6620,6620,6620,0,
+Coarse-on-Fine Contact,25,hash,vt_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,25,hash,ee_top4,structural,15656,15292,15307,143,15292
+Coarse-on-Fine Contact,25,hash,ee_top4,nonstructural,37063,36756,36758,166,36756
+Coarse-on-Fine Contact,25,hash,ee_top4,mixed,2,2,2,0,2
+Coarse-on-Fine Contact,25,hash,ee_crit,structural,2628,2622,2623,0,2622
+Coarse-on-Fine Contact,25,hash,ee_crit,nonstructural,12330,12289,12289,18,12289
+Coarse-on-Fine Contact,25,hash,ee_crit,mixed,0,0,0,0,0
+Coarse-on-Fine Contact,25,fast,vt_top4,structural,5881,5522,5570,37,
+Coarse-on-Fine Contact,25,fast,vt_top4,nonstructural,19360,19312,19312,24,
+Coarse-on-Fine Contact,25,fast,vt_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,25,fast,vt_crit,structural,804,803,804,0,
+Coarse-on-Fine Contact,25,fast,vt_crit,nonstructural,6620,6619,6619,0,
+Coarse-on-Fine Contact,25,fast,vt_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,25,fast,ee_top4,structural,15656,15132,15157,94,15132
+Coarse-on-Fine Contact,25,fast,ee_top4,nonstructural,37063,36582,36584,289,36582
+Coarse-on-Fine Contact,25,fast,ee_top4,mixed,2,2,2,0,2
+Coarse-on-Fine Contact,25,fast,ee_crit,structural,2628,2613,2615,4,2613
+Coarse-on-Fine Contact,25,fast,ee_crit,nonstructural,12330,12278,12278,20,12278
+Coarse-on-Fine Contact,25,fast,ee_crit,mixed,0,0,0,0,0
+Coarse-on-Fine Contact,25,meshlet,vt_top4,structural,5881,5566,5624,222,
+Coarse-on-Fine Contact,25,meshlet,vt_top4,nonstructural,19360,19076,19076,244,
+Coarse-on-Fine Contact,25,meshlet,vt_top4,mixed,0,0,0,0,
+Coarse-on-Fine Contact,25,meshlet,vt_crit,structural,804,803,804,0,
+Coarse-on-Fine Contact,25,meshlet,vt_crit,nonstructural,6620,6526,6526,86,
+Coarse-on-Fine Contact,25,meshlet,vt_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,25,meshlet,ee_top4,structural,15656,15061,15086,272,
+Coarse-on-Fine Contact,25,meshlet,ee_top4,nonstructural,37063,36648,36648,266,
+Coarse-on-Fine Contact,25,meshlet,ee_top4,mixed,2,2,2,0,
+Coarse-on-Fine Contact,25,meshlet,ee_crit,structural,2628,2612,2612,0,
+Coarse-on-Fine Contact,25,meshlet,ee_crit,nonstructural,12330,12292,12292,30,
+Coarse-on-Fine Contact,25,meshlet,ee_crit,mixed,0,0,0,0,
+Coarse-on-Fine Contact,29,bvh8,vt_top4,structural,5999,5999,5999,,
+Coarse-on-Fine Contact,29,bvh8,vt_top4,nonstructural,18913,18913,18913,,
+Coarse-on-Fine Contact,29,bvh8,vt_top4,mixed,0,0,0,,
+Coarse-on-Fine Contact,29,bvh8,vt_crit,structural,807,807,807,,
+Coarse-on-Fine Contact,29,bvh8,vt_crit,nonstructural,6269,6269,6269,,
+Coarse-on-Fine Contact,29,bvh8,vt_crit,mixed,0,0,0,,
+Coarse-on-Fine Contact,29,bvh8,ee_top4,structural,15891,15891,15891,,
+Coarse-on-Fine Contact,29,bvh8,ee_top4,nonstructural,35997,35997,35997,,
+Coarse-on-Fine Contact,29,bvh8,ee_top4,mixed,0,0,0,,
+Coarse-on-Fine Contact,29,bvh8,ee_crit,structural,2642,2642,2642,,
+Coarse-on-Fine Contact,29,bvh8,ee_crit,nonstructural,11525,11525,11525,,
+Coarse-on-Fine Contact,29,bvh8,ee_crit,mixed,0,0,0,,
+Coarse-on-Fine Contact,29,hash,vt_top4,structural,5999,5705,5725,,
+Coarse-on-Fine Contact,29,hash,vt_top4,nonstructural,18913,18886,18886,,
+Coarse-on-Fine Contact,29,hash,vt_top4,mixed,0,0,0,,
+Coarse-on-Fine Contact,29,hash,vt_crit,structural,807,804,806,,
+Coarse-on-Fine Contact,29,hash,vt_crit,nonstructural,6269,6269,6269,,
+Coarse-on-Fine Contact,29,hash,vt_crit,mixed,0,0,0,,
+Coarse-on-Fine Contact,29,hash,ee_top4,structural,15891,15603,15613,,15603
+Coarse-on-Fine Contact,29,hash,ee_top4,nonstructural,35997,35710,35711,,35710
+Coarse-on-Fine Contact,29,hash,ee_top4,mixed,0,0,0,,0
+Coarse-on-Fine Contact,29,hash,ee_crit,structural,2642,2633,2634,,2633
+Coarse-on-Fine Contact,29,hash,ee_crit,nonstructural,11525,11478,11478,,11478
+Coarse-on-Fine Contact,29,hash,ee_crit,mixed,0,0,0,,0
+Coarse-on-Fine Contact,29,fast,vt_top4,structural,5999,5487,5515,,
+Coarse-on-Fine Contact,29,fast,vt_top4,nonstructural,18913,18835,18835,,
+Coarse-on-Fine Contact,29,fast,vt_top4,mixed,0,0,0,,
+Coarse-on-Fine Contact,29,fast,vt_crit,structural,807,802,804,,
+Coarse-on-Fine Contact,29,fast,vt_crit,nonstructural,6269,6269,6269,,
+Coarse-on-Fine Contact,29,fast,vt_crit,mixed,0,0,0,,
+Coarse-on-Fine Contact,29,fast,ee_top4,structural,15891,15256,15279,,15256
+Coarse-on-Fine Contact,29,fast,ee_top4,nonstructural,35997,35404,35414,,35404
+Coarse-on-Fine Contact,29,fast,ee_top4,mixed,0,0,0,,0
+Coarse-on-Fine Contact,29,fast,ee_crit,structural,2642,2627,2631,,2627
+Coarse-on-Fine Contact,29,fast,ee_crit,nonstructural,11525,11411,11416,,11411
+Coarse-on-Fine Contact,29,fast,ee_crit,mixed,0,0,0,,0
+Coarse-on-Fine Contact,29,meshlet,vt_top4,structural,5999,5717,5752,,
+Coarse-on-Fine Contact,29,meshlet,vt_top4,nonstructural,18913,18657,18657,,
+Coarse-on-Fine Contact,29,meshlet,vt_top4,mixed,0,0,0,,
+Coarse-on-Fine Contact,29,meshlet,vt_crit,structural,807,804,806,,
+Coarse-on-Fine Contact,29,meshlet,vt_crit,nonstructural,6269,6194,6194,,
+Coarse-on-Fine Contact,29,meshlet,vt_crit,mixed,0,0,0,,
+Coarse-on-Fine Contact,29,meshlet,ee_top4,structural,15891,15314,15340,,
+Coarse-on-Fine Contact,29,meshlet,ee_top4,nonstructural,35997,35537,35537,,
+Coarse-on-Fine Contact,29,meshlet,ee_top4,mixed,0,0,0,,
+Coarse-on-Fine Contact,29,meshlet,ee_crit,structural,2642,2627,2629,,
+Coarse-on-Fine Contact,29,meshlet,ee_crit,nonstructural,11525,11491,11491,,
+Coarse-on-Fine Contact,29,meshlet,ee_crit,mixed,0,0,0,,
+8K Approaching Impact,15,bvh8,vt_top4,structural,0,0,0,0,
+8K Approaching Impact,15,bvh8,vt_top4,nonstructural,32632,32632,32632,0,
+8K Approaching Impact,15,bvh8,vt_top4,mixed,0,0,0,0,
+8K Approaching Impact,15,bvh8,vt_crit,structural,0,0,0,0,
+8K Approaching Impact,15,bvh8,vt_crit,nonstructural,23122,23122,23122,0,
+8K Approaching Impact,15,bvh8,vt_crit,mixed,0,0,0,0,
+8K Approaching Impact,15,bvh8,ee_top4,structural,0,0,0,0,
+8K Approaching Impact,15,bvh8,ee_top4,nonstructural,48132,48121,48131,0,
+8K Approaching Impact,15,bvh8,ee_top4,mixed,0,0,0,0,
+8K Approaching Impact,15,bvh8,ee_crit,structural,0,0,0,0,
+8K Approaching Impact,15,bvh8,ee_crit,nonstructural,47066,47055,47065,0,
+8K Approaching Impact,15,bvh8,ee_crit,mixed,0,0,0,0,
+8K Approaching Impact,15,hash,vt_top4,structural,0,0,0,0,
+8K Approaching Impact,15,hash,vt_top4,nonstructural,32632,32632,32632,0,
+8K Approaching Impact,15,hash,vt_top4,mixed,0,0,0,0,
+8K Approaching Impact,15,hash,vt_crit,structural,0,0,0,0,
+8K Approaching Impact,15,hash,vt_crit,nonstructural,23122,23122,23122,0,
+8K Approaching Impact,15,hash,vt_crit,mixed,0,0,0,0,
+8K Approaching Impact,15,hash,ee_top4,structural,0,0,0,0,0
+8K Approaching Impact,15,hash,ee_top4,nonstructural,48132,48132,48132,0,48132
+8K Approaching Impact,15,hash,ee_top4,mixed,0,0,0,0,0
+8K Approaching Impact,15,hash,ee_crit,structural,0,0,0,0,0
+8K Approaching Impact,15,hash,ee_crit,nonstructural,47066,47066,47066,0,47066
+8K Approaching Impact,15,hash,ee_crit,mixed,0,0,0,0,0
+8K Approaching Impact,15,fast,vt_top4,structural,0,0,0,0,
+8K Approaching Impact,15,fast,vt_top4,nonstructural,32632,32632,32632,0,
+8K Approaching Impact,15,fast,vt_top4,mixed,0,0,0,0,
+8K Approaching Impact,15,fast,vt_crit,structural,0,0,0,0,
+8K Approaching Impact,15,fast,vt_crit,nonstructural,23122,23122,23122,0,
+8K Approaching Impact,15,fast,vt_crit,mixed,0,0,0,0,
+8K Approaching Impact,15,fast,ee_top4,structural,0,0,0,0,0
+8K Approaching Impact,15,fast,ee_top4,nonstructural,48132,48132,48132,0,48132
+8K Approaching Impact,15,fast,ee_top4,mixed,0,0,0,0,0
+8K Approaching Impact,15,fast,ee_crit,structural,0,0,0,0,0
+8K Approaching Impact,15,fast,ee_crit,nonstructural,47066,47066,47066,0,47066
+8K Approaching Impact,15,fast,ee_crit,mixed,0,0,0,0,0
+8K Approaching Impact,15,meshlet,vt_top4,structural,0,0,0,0,
+8K Approaching Impact,15,meshlet,vt_top4,nonstructural,32632,32632,32632,0,
+8K Approaching Impact,15,meshlet,vt_top4,mixed,0,0,0,0,
+8K Approaching Impact,15,meshlet,vt_crit,structural,0,0,0,0,
+8K Approaching Impact,15,meshlet,vt_crit,nonstructural,23122,23122,23122,0,
+8K Approaching Impact,15,meshlet,vt_crit,mixed,0,0,0,0,
+8K Approaching Impact,15,meshlet,ee_top4,structural,0,0,0,0,
+8K Approaching Impact,15,meshlet,ee_top4,nonstructural,48132,48132,48132,0,
+8K Approaching Impact,15,meshlet,ee_top4,mixed,0,0,0,0,
+8K Approaching Impact,15,meshlet,ee_crit,structural,0,0,0,0,
+8K Approaching Impact,15,meshlet,ee_crit,nonstructural,47066,47066,47066,0,
+8K Approaching Impact,15,meshlet,ee_crit,mixed,0,0,0,0,
+8K Approaching Impact,21,bvh8,vt_top4,structural,0,0,0,0,
+8K Approaching Impact,21,bvh8,vt_top4,nonstructural,32250,32250,32250,0,
+8K Approaching Impact,21,bvh8,vt_top4,mixed,0,0,0,0,
+8K Approaching Impact,21,bvh8,vt_crit,structural,0,0,0,0,
+8K Approaching Impact,21,bvh8,vt_crit,nonstructural,23686,23686,23686,0,
+8K Approaching Impact,21,bvh8,vt_crit,mixed,0,0,0,0,
+8K Approaching Impact,21,bvh8,ee_top4,structural,0,0,0,0,
+8K Approaching Impact,21,bvh8,ee_top4,nonstructural,48126,48121,48122,4,
+8K Approaching Impact,21,bvh8,ee_top4,mixed,0,0,0,0,
+8K Approaching Impact,21,bvh8,ee_crit,structural,0,0,0,0,
+8K Approaching Impact,21,bvh8,ee_crit,nonstructural,47498,47493,47494,4,
+8K Approaching Impact,21,bvh8,ee_crit,mixed,0,0,0,0,
+8K Approaching Impact,21,hash,vt_top4,structural,0,0,0,0,
+8K Approaching Impact,21,hash,vt_top4,nonstructural,32250,32250,32250,0,
+8K Approaching Impact,21,hash,vt_top4,mixed,0,0,0,0,
+8K Approaching Impact,21,hash,vt_crit,structural,0,0,0,0,
+8K Approaching Impact,21,hash,vt_crit,nonstructural,23686,23686,23686,0,
+8K Approaching Impact,21,hash,vt_crit,mixed,0,0,0,0,
+8K Approaching Impact,21,hash,ee_top4,structural,0,0,0,0,0
+8K Approaching Impact,21,hash,ee_top4,nonstructural,48126,48126,48126,0,48126
+8K Approaching Impact,21,hash,ee_top4,mixed,0,0,0,0,0
+8K Approaching Impact,21,hash,ee_crit,structural,0,0,0,0,0
+8K Approaching Impact,21,hash,ee_crit,nonstructural,47498,47498,47498,0,47498
+8K Approaching Impact,21,hash,ee_crit,mixed,0,0,0,0,0
+8K Approaching Impact,21,fast,vt_top4,structural,0,0,0,0,
+8K Approaching Impact,21,fast,vt_top4,nonstructural,32250,32249,32249,0,
+8K Approaching Impact,21,fast,vt_top4,mixed,0,0,0,0,
+8K Approaching Impact,21,fast,vt_crit,structural,0,0,0,0,
+8K Approaching Impact,21,fast,vt_crit,nonstructural,23686,23686,23686,0,
+8K Approaching Impact,21,fast,vt_crit,mixed,0,0,0,0,
+8K Approaching Impact,21,fast,ee_top4,structural,0,0,0,0,0
+8K Approaching Impact,21,fast,ee_top4,nonstructural,48126,48126,48126,0,48126
+8K Approaching Impact,21,fast,ee_top4,mixed,0,0,0,0,0
+8K Approaching Impact,21,fast,ee_crit,structural,0,0,0,0,0
+8K Approaching Impact,21,fast,ee_crit,nonstructural,47498,47498,47498,0,47498
+8K Approaching Impact,21,fast,ee_crit,mixed,0,0,0,0,0
+8K Approaching Impact,21,meshlet,vt_top4,structural,0,0,0,0,
+8K Approaching Impact,21,meshlet,vt_top4,nonstructural,32250,32250,32250,0,
+8K Approaching Impact,21,meshlet,vt_top4,mixed,0,0,0,0,
+8K Approaching Impact,21,meshlet,vt_crit,structural,0,0,0,0,
+8K Approaching Impact,21,meshlet,vt_crit,nonstructural,23686,23686,23686,0,
+8K Approaching Impact,21,meshlet,vt_crit,mixed,0,0,0,0,
+8K Approaching Impact,21,meshlet,ee_top4,structural,0,0,0,0,
+8K Approaching Impact,21,meshlet,ee_top4,nonstructural,48126,48126,48126,0,
+8K Approaching Impact,21,meshlet,ee_top4,mixed,0,0,0,0,
+8K Approaching Impact,21,meshlet,ee_crit,structural,0,0,0,0,
+8K Approaching Impact,21,meshlet,ee_crit,nonstructural,47498,47498,47498,0,
+8K Approaching Impact,21,meshlet,ee_crit,mixed,0,0,0,0,
+8K Approaching Impact,27,bvh8,vt_top4,structural,0,0,0,0,
+8K Approaching Impact,27,bvh8,vt_top4,nonstructural,32124,32124,32124,0,
+8K Approaching Impact,27,bvh8,vt_top4,mixed,0,0,0,0,
+8K Approaching Impact,27,bvh8,vt_crit,structural,0,0,0,0,
+8K Approaching Impact,27,bvh8,vt_crit,nonstructural,24674,24674,24674,0,
+8K Approaching Impact,27,bvh8,vt_crit,mixed,0,0,0,0,
+8K Approaching Impact,27,bvh8,ee_top4,structural,0,0,0,0,
+8K Approaching Impact,27,bvh8,ee_top4,nonstructural,47876,47873,47873,2,
+8K Approaching Impact,27,bvh8,ee_top4,mixed,0,0,0,0,
+8K Approaching Impact,27,bvh8,ee_crit,structural,0,0,0,0,
+8K Approaching Impact,27,bvh8,ee_crit,nonstructural,44771,44768,44768,2,
+8K Approaching Impact,27,bvh8,ee_crit,mixed,0,0,0,0,
+8K Approaching Impact,27,hash,vt_top4,structural,0,0,0,0,
+8K Approaching Impact,27,hash,vt_top4,nonstructural,32124,32124,32124,0,
+8K Approaching Impact,27,hash,vt_top4,mixed,0,0,0,0,
+8K Approaching Impact,27,hash,vt_crit,structural,0,0,0,0,
+8K Approaching Impact,27,hash,vt_crit,nonstructural,24674,24674,24674,0,
+8K Approaching Impact,27,hash,vt_crit,mixed,0,0,0,0,
+8K Approaching Impact,27,hash,ee_top4,structural,0,0,0,0,0
+8K Approaching Impact,27,hash,ee_top4,nonstructural,47876,47876,47876,0,47876
+8K Approaching Impact,27,hash,ee_top4,mixed,0,0,0,0,0
+8K Approaching Impact,27,hash,ee_crit,structural,0,0,0,0,0
+8K Approaching Impact,27,hash,ee_crit,nonstructural,44771,44771,44771,0,44771
+8K Approaching Impact,27,hash,ee_crit,mixed,0,0,0,0,0
+8K Approaching Impact,27,fast,vt_top4,structural,0,0,0,0,
+8K Approaching Impact,27,fast,vt_top4,nonstructural,32124,32119,32119,5,
+8K Approaching Impact,27,fast,vt_top4,mixed,0,0,0,0,
+8K Approaching Impact,27,fast,vt_crit,structural,0,0,0,0,
+8K Approaching Impact,27,fast,vt_crit,nonstructural,24674,24674,24674,0,
+8K Approaching Impact,27,fast,vt_crit,mixed,0,0,0,0,
+8K Approaching Impact,27,fast,ee_top4,structural,0,0,0,0,0
+8K Approaching Impact,27,fast,ee_top4,nonstructural,47876,47876,47876,0,47876
+8K Approaching Impact,27,fast,ee_top4,mixed,0,0,0,0,0
+8K Approaching Impact,27,fast,ee_crit,structural,0,0,0,0,0
+8K Approaching Impact,27,fast,ee_crit,nonstructural,44771,44771,44771,0,44771
+8K Approaching Impact,27,fast,ee_crit,mixed,0,0,0,0,0
+8K Approaching Impact,27,meshlet,vt_top4,structural,0,0,0,0,
+8K Approaching Impact,27,meshlet,vt_top4,nonstructural,32124,32124,32124,0,
+8K Approaching Impact,27,meshlet,vt_top4,mixed,0,0,0,0,
+8K Approaching Impact,27,meshlet,vt_crit,structural,0,0,0,0,
+8K Approaching Impact,27,meshlet,vt_crit,nonstructural,24674,24674,24674,0,
+8K Approaching Impact,27,meshlet,vt_crit,mixed,0,0,0,0,
+8K Approaching Impact,27,meshlet,ee_top4,structural,0,0,0,0,
+8K Approaching Impact,27,meshlet,ee_top4,nonstructural,47876,47876,47876,0,
+8K Approaching Impact,27,meshlet,ee_top4,mixed,0,0,0,0,
+8K Approaching Impact,27,meshlet,ee_crit,structural,0,0,0,0,
+8K Approaching Impact,27,meshlet,ee_crit,nonstructural,44771,44771,44771,0,
+8K Approaching Impact,27,meshlet,ee_crit,mixed,0,0,0,0,
