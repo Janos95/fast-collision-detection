@@ -422,3 +422,18 @@ Finally, \code{fcd\_create} time grows linearly, reaching 1.8--2.2\,s for \code{
     \bottomrule
   \end{tabular}
 \end{table*}
+
+\paragraph{Multi-environment throughput scaling.}
+To evaluate batched simulation regimes such as parallel RL rollouts, \code{bench/multi\_env} runs $E \in \{1, 4, 16, 64, 256\}$ independent two-layer shear worlds in lockstep on one GPU (RTX~PRO~6000 Blackwell, up to 8 CUDA worker streams, 2{,}048 and 8{,}192 vertices per world; Figure~\ref{fig:multi-env}).
+Concurrent streams yield $3.5$--$6.2\times$ speedups over single-stream submission at $E=256$, saturating the GPU by $E \approx 16$--$64$ worlds.
+At 256 worlds, \STNCHash{} reaches 123.5k world-steps/s (2.07\,ms/batch) at 2{,}048 vertices vs.\ 83.9k for exact \code{bvh8} (3.05\,ms) and 36.4k for \code{grid-hash} (7.02\,ms); at 8{,}192 vertices, \STNCMeshlet{} leads at 90.9k world-steps/s (2.81\,ms) alongside \STNCHash{} \code{fast} (89.3k, 2.87\,ms), $1.6\times$ faster than exact \code{bvh8} (56.4k, 4.54\,ms) and $4.9\times$ faster than \code{grid-hash} (18.6k, 13.78\,ms).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/multi_env.pdf}
+  \caption{\textbf{Multi-environment CUDA scaling across 1--256 independent worlds (\code{bench/multi\_env}, RTX~PRO~6000 Blackwell, up to 8 CUDA streams).}
+  \textbf{(a, b)}~Linear batch GPU time (ms, lower is better) versus world count $E$ at 2{,}048 and 8{,}192 vertices per world.
+  \textbf{(c, d)}~Aggregate throughput (k world-steps/s, higher is better) across $\log_2$-spaced world counts, illustrating GPU saturation from $E=1$ to $E=256$.
+  Generated from \code{bench/multi\_env/results.csv} by \code{paper/figures/src/plot\_multi\_env.py}.}
+  \label{fig:multi-env}
+\end{figure*}
