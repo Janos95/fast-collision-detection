@@ -285,7 +285,7 @@ Newton's own detector, which keeps every pair in range, never penetrates.
 Table~\ref{tab:vbd-closedloop} separates two regimes.
 On crumple and stack, where the search radius $r$ is below the mean edge length, \STNCHash{} and exact BVH8 with four slots stay penetration-free; \STNCMeshlet{} leaves a few penetrations in crumple.
 On fine crumple, where $r$ is about twice the mean edge length, and on twist, every four-slot detector penetrates in nearly every run, exact BVH8 included, so the slot budget is too small there.
-Twelve slots never penetrate in our runs; eight do so in one twist run.
+Twelve slots never penetrate in our runs. With eight, exact BVH8 and \STNCHash{} stay penetration-free on fine crumple, while \STNCMeshlet{} still penetrates in 8 of 12 runs (11 of 12 with high recall); in twist each eight-slot detector penetrates in at least one of two runs, with at most 5 penetrations.
 
 \emph{Searching more often} is a second remedy.
 Searching before every solver iteration (five times per substep) cuts fine crumple from 47 of 48 four-slot runs penetrating to 4 of 48, for 14--27\% more time per frame; exact BVH8 with 16 slots costs $2.2\times$ its four-slot time.
@@ -307,7 +307,7 @@ The scoreboard's oracle applies the same filter, so its recall cannot show this 
 
 \begin{table*}[t]
   \centering
-  \caption{\textbf{Newton VBD closed loop (NVIDIA~A10, about 32{,}000 vertices).} Runs with any penetration out of all runs, with the worst run's peak count in parentheses; $r/h$ is the search radius over the mean edge length at rest. Crumple and stack run for 300 frames, fine crumple for 60 and twist for 1{,}000. ``Every iteration'' searches before each solver iteration instead of twice per substep. The last column is the fine-crumple frame time; Newton's is omitted because its contact buffers had to be enlarged for that scene (on crumple it takes 304\,ms, against 60--68\,ms with four slots).}
+  \caption{\textbf{Newton VBD closed loop (NVIDIA~A10, about 32{,}000 vertices).} Runs with any penetration out of all runs, with the worst run's peak count in parentheses; $r/h$ is the search radius over the mean edge length at rest. Crumple and stack run for 300 frames, fine crumple for 60 and twist for 1{,}000. ``Every iteration'' searches before each solver iteration instead of twice per substep. The last column is the fine-crumple frame time; Newton's is omitted because its contact buffers had to be enlarged for that scene (on crumple it takes 304\,ms, against 60--68\,ms with four slots). The eight-slot \STNC{} rows were measured later, at commit c842bc3; on that build the four-slot frame times are within 1.5\,ms of the ones shown.}
   \label{tab:vbd-closedloop}
   \small
   \begin{tabular}{@{}lrrrrr@{}}
@@ -319,6 +319,9 @@ The scoreboard's oracle applies the same filter, so its recall cannot show this 
     BVH8 exact (16) & 0 / 1 & 0 / 1 & 0 / 12 & 0 / 2 & 158 \\
     BVH8 exact (12) & --- & --- & 0 / 12 & 0 / 2 & 127 \\
     BVH8 exact (8) & 0 / 1 & 0 / 1 & 0 / 12 & 1 / 2 (2) & 101 \\
+    \STNCHash{} (8) & 0 / 3 & 0 / 3 & 0 / 12 & 1 / 2 (5) & 94 \\
+    \STNCMeshlet{}, high recall (8) & 0 / 3 & 0 / 3 & 11 / 12 (58) & 1 / 2 (3) & 93 \\
+    \STNCMeshlet{} (8) & 0 / 3 & 0 / 3 & 8 / 12 (36) & 2 / 2 (3) & 93 \\
     \midrule
     BVH8 exact (4) & 0 / 3 & 0 / 3 & 11 / 12 (42) & 2 / 2 (469) & 71 \\
     \STNCHash{} (4) & 0 / 3 & 0 / 3 & 12 / 12 (92) & 2 / 2 (673) & 66 \\
