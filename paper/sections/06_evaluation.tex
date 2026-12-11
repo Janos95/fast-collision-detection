@@ -1,16 +1,34 @@
 \section{Evaluation}
 \label{sec:eval}
 
-All official numbers are maintainer-verified apples-to-apples against our frozen exact CPU spatial-hash oracle across \textbf{13 dynamic trajectories (Suite~v3)}---10 regular-grid stress scenes (8K--32K shear, impact, fold, crossing, twist, fast flick, coarse X-crossing, and \emph{8K Approaching Impact} enforcing the $\le 0.5r$ no-tunneling CFL bound) plus 3 unstructured, irregular-valence, ID-shuffled scenes (\emph{10K Unstructured Fold}, \emph{12K Irregular Sleeve}, \emph{Coarse-on-Fine Contact})---with \code{Invalid == 0} on every scene and backend.
+\paragraph{What counts as a hit?}
+Suite~v3 replays 13 trajectories, ten on regular grids and three on irregular or ID-shuffled meshes.
+At each scored substep $t$ the CPU oracle ranks up to four targets per query within $d_t<r$.
+It excludes shared vertices and, unless $d_t<2.4$\,mm, pairs connected by a mesh edge.
+The lower-ID edge owns each EE pair.
+Critical recall counts only the Top-4 slots with $d_t<r/2$.
+
+A slot earns credit if a matching pair appears at least once in the outputs from $t-2$ through $t$.
+The oracle groups consecutive sorted squared distances whose difference is at most $10^{-5}$ times the smaller value.
+Distinct members of a tie group earn at most the group's slot count for the metric.
+For VT and EE separately, recall is the fraction of reference slots filled, or one if there are no slots. We average over scored steps within each scene and weight scenes equally.
+A high score can therefore coexist with a miss at the current step.
+\emph{Invalid} counts out-of-range indices and pairs sharing a vertex.
+\emph{Bloat} divides the number of output pairs at $t$ by the number of eligible in-radius pairs before truncation, with a denominator of at least one.
+
+\paragraph{Timing.}
+For the native Metal and CUDA comparisons in Table~\ref{tab:pareto}, we discard the first five steps per scene and take the median of three run means in GPU milliseconds per step.
+We sum these 13 medians. CUDA \code{--device-only} uses resident input frames.
+We measure solver frame times separately in the closed-loop experiments.
 
 \subsection{Suite v3 Pareto Frontier (Metal, CUDA \& Warp)}
 
-Table~\ref{tab:pareto} summarizes our 3-method $\times$ 3-tier Pareto frontier on Apple~M5 (Metal, \code{score.sh}) and NVIDIA~Tesla~T4 (CUDA, \code{score\_cuda.sh --device-only}), and Figure~\ref{fig:pareto} plots the same six configurations as time against Avg EE Top-4 recall.
-On the exact same Tesla~T4, pure stock Warp \STNCHash{} (\code{warp-fast}) achieves Tier~2 in \textbf{7.128\,ms} ($99.9\%$ VT / $99.6\%$ EE crit) and Warp \STNCMeshlet{} (\code{s=6}) achieves Tier~3 in \textbf{5.163\,ms} ($99.4\%$ / $98.9\%$ crit).
+Table~\ref{tab:pareto} summarizes six configurations across three methods on Apple~M5 (Metal, \code{score.sh}) and NVIDIA~Tesla~T4 (CUDA, \code{score\_cuda.sh --device-only}), and Figure~\ref{fig:pareto} plots the same six configurations as time against Avg EE Top-4 recall.
+On the same Tesla~T4, the Warp implementation of \STNCHash{} (\code{warp-fast}) achieves Tier~2 in \textbf{7.128\,ms} ($99.9\%$ VT / $99.6\%$ EE crit) and Warp \STNCMeshlet{} (\code{s=6}) achieves Tier~3 in \textbf{5.163\,ms} ($99.4\%$ / $98.9\%$ crit).
 Our Aaltonen-style flattened exact \code{grid-hash} reference runs in \textbf{17.186\,ms} (M5) and \textbf{15.302\,ms} (T4) at $100.0\% / 100.0\%$ recall.
 
 \paragraph{Optimized in-house vs.\ off-the-shelf baselines.}
-To avoid comparing \STNC{} against a strawman, both in-house baselines in Table~\ref{tab:pareto} are heavily optimized in Metal and CUDA.
+We implement both reference methods in Metal and CUDA.
 Our \code{bvh8} baseline orders primitives with component-aware spatial-median splits and refits an eight-way FP16 hierarchy bottom-up.
 During traversal, it re-evaluates cached targets at their current positions to tighten the Top-$K$ pruning radius.
 The amortized mode (\code{amort, s=2}) retains up to eight targets per query and reuses the output on skipped steps.
@@ -43,6 +61,13 @@ We also benchmark stock Newton/Warp (Section~\ref{sec:newton}) and GIPC LBVH on 
   \label{fig:pareto}
 \end{figure}
 
+\paragraph{Rounding and revisions.}
+The \code{exact} BVH8 preset traverses the hierarchy at every step.
+A displayed $100.0\%$ can still hide disagreements with the oracle.
+In six runs per device at revision \code{85b612a} (\#164), mean critical EE recall for this preset was $99.9966\%$ on M5 and $99.9965\%$ on RTX~PRO~6000 Blackwell.
+The updated \STNCHash{} fast preset reached $99.75\%$ and $99.77\%$, respectively.
+We retain the earlier M5 and T4 measurements together in Table~\ref{tab:pareto}.
+
 \paragraph{Which neighbors fill the list?}
 On \emph{12K Irregular Sleeve}, two nearby edges often belong to the same patch of cloth.
 We call a pair \emph{structural} if some endpoints are within four mesh hops and its rest distance is below $r$.
@@ -74,7 +99,7 @@ Thus improving discovery alone could close the latter gap while leaving the rank
 Table~\ref{tab:newton} re-scores the cloth self-collision detection of Newton (\code{9bde7fb}), built on Warp~\cite{macklin2022warp}, on the 13 Suite~v3 scenes with the same frozen oracle as Table~\ref{tab:pareto}, through the harness of \#68: \code{fcd-bench-cuda --export-frames} writes the canonical frames, Newton refits or rebuilds its BVH and runs its VT and EE queries every step, and \code{--score-pairs} grades its pairs.
 Newton keeps a fixed number of result slots per owner: 16 per vertex and 32 per directed edge by default.
 We ran it once with those defaults and once with 201 / 351 slots, the largest counts any vertex or edge attempted on any scene and step.
-Our eight built-in CUDA configurations ran on the same GPU with \code{score\_cuda.sh --device-only}; all pass with \code{Invalid == 0}.
+The seven native CUDA configurations in Table~\ref{tab:newton} ran on the same GPU with \code{score\_cuda.sh --device-only}. All seven passed with \code{Invalid == 0}.
 These are contributor measurements on one A100-PCIE-40GB, not maintainer-verified scoreboard runs: medians of three repeats after a discarded warm-up, with the first five steps excluded as in \code{score.sh}.
 \end{sloppypar}
 
@@ -139,8 +164,7 @@ These are empirical results on deforming meshes, where the hypotheses of Corolla
 \label{sec:kscaling}
 
 \begin{sloppypar}
-Every result above uses $K=4$: each thread keeps its list with the unrolled scalar-register insertion of \code{StTop4} and \code{StVtTop4}, and CUDA \STNCHash{} merges the lists of 4 lanes per query by XOR shuffles (Table~\ref{tab:impl}).
-Table~\ref{tab:pareto} uses only this default path.
+The default \STNC{} path uses $K=4$. Each thread keeps its list with the unrolled scalar-register insertion of \code{StTop4} and \code{StVtTop4}, and CUDA \STNCHash{} merges the lists of 4 lanes per query by XOR shuffles (Table~\ref{tab:impl}).
 Thick layered stacks or per-meshlet Top-$M$ candidate lists may need a larger $K$, so \code{bench/topk} (\#107) isolates list maintenance.
 It replays candidate streams recorded from \STNCHash{} (VT and EE queries) and \STNCMeshlet{} (per-meshlet Top-$M$) on the 12 Suite~v3 scenes recorded before \emph{8K Approaching Impact} was added, through nine generated kernels at each $K \in \{4, 8, 16, 32, 64\}$: seven list variants, each bitwise identical to a CPU reference on the replayed queries, and two floor kernels that stream the candidates without keeping a list.
 The scalar kernels run one query per thread: (a)~today's nested-branch \code{StTop4} shape generated for larger $K$, (a2)~a branch-free compare/select chain, and (b)~array insertion.
@@ -309,7 +333,7 @@ NeDO's scene is contact-dense throughout.
 To find where four slots suffice, we repeat the test in Newton's Vertex Block Descent (VBD) cloth solver~\cite{chen2024vbd} on four scenes of about 32{,}000 vertices: a sheet dropped on its edge (\emph{crumple}), five sheets dropped on a ball (\emph{stack}), the crumple on a finer mesh with a wider search radius (\emph{fine crumple}), and a sheet wrung by two ends (\emph{twist}).
 The solver is unmodified (10 substeps per frame, 4 iterations); only its contact list changes, and it searches twice per substep by default.
 After every frame a separate double-precision test counts penetrations, cloth edges that pass through a triangle they share no vertex with.
-For the Newton reference we disable its one-ring filter and allocate room for all in-range pairs. We observe no penetrations in those runs.
+For the native Newton reference in Table~\ref{tab:vbd-closedloop} we disable its one-ring filter. We observe no penetrations in those runs.
 
 Table~\ref{tab:vbd-closedloop} separates two regimes.
 On crumple and stack, where the search radius $r$ is below the mean edge length, \STNCHash{} and exact BVH8 with four slots stay penetration-free; \STNCMeshlet{} leaves a few penetrations in crumple.
@@ -333,14 +357,20 @@ Each search also resets VBD's bound on vertex motion, so part of the benefit may
 \emph{Triangle shape.}
 The sheets above are grids of right triangles.
 Table~\ref{tab:vbd-shapes} repeats crumple and twist with equilateral triangles, with a grid three times finer in its middle than at its sides (\emph{graded}), and with right triangles four times longer than wide (\emph{sliver}).
-On the first three, shape changes how often a detector penetrates but not how many slots it needs: twist defeats four slots on every mesh, and sixteen never penetrate.
+On the first three meshes, every four-slot configuration shows penetrations during twist. BVH8 with 16 slots shows none.
 
-Slivers fail for another reason.
-At $r/h=1.2$ every one of our detectors penetrates in every crumple run, exact BVH8 with 16 slots included, while Newton's own never does.
-The cause is the 1-ring filter: a target that touches a neighbor of the query is dropped unless it is within 2.4\,mm, however large $r$ is ($12.8$\,mm here).
+On the sliver crumple at $r/h=1.2$, every Top-$K$ configuration shows penetrations in all eight runs, including exact BVH8 with 16 slots.
+The single native Newton trial has no recorded penetrations, but its contact buffers overflowed.
+One source of misses for the bounded detectors is the one-ring filter. It drops a target touching a neighbor of the query unless it is within 2.4\,mm, even when $r=12.8$\,mm.
 Without the filter, at $r=9.5$\,mm, exact BVH8 with 8 or 16 slots goes from penetrating in all 8 runs to none of 6; on the right-triangle crumple it adds at most 2\% to the frame time.
 Removing it does not fix smaller budgets, likely because neighbors then fill the slots: BVH8 with four slots and \STNCHash{} with four or eight still penetrate in all 6 runs, and \STNCHash{} gets worse on the graded sheet.
 The scoreboard's oracle applies the same filter, so its recall cannot show this loss.
+
+\emph{Solver capacity.}
+We repeated the $r/h=1.2$ sliver crumple in native Newton on an RTX PRO 6000 Blackwell, with twice as many slots per edge as per vertex.
+We exclude the single frame-zero count on the flat sheet in all nine runs.
+At 128 slots per vertex all three runs show crossings from frame 22. At 256 and 512 none do.
+All three runs at 256 still overflow at sampled frame ends, while all three at 512 show zero sampled overflow.
 
 \begin{table*}[t]
   \centering
@@ -377,7 +407,7 @@ The scoreboard's oracle applies the same filter, so its recall cannot show this 
 
 \begin{table*}[t]
   \centering
-  \caption{\textbf{Triangle shape in the Newton VBD closed loop (NVIDIA~A10, about 32{,}000 vertices).} Crumple (120 frames): runs with any penetration out of all runs, with the worst run's peak count in parentheses. Twist (800 frames): the peak count of the worse of two runs (one for Newton). $r/h$ is the search radius over each sheet's own mean edge length at rest.}
+  \caption{\textbf{Triangle shape in the Newton VBD closed loop (NVIDIA~A10, about 32{,}000 vertices).} Crumple (120 frames): runs with any penetration out of all runs, with the worst run's peak count in parentheses. Twist (800 frames): the peak count of the worse of two runs (one for Newton). $r/h$ is the search radius over each sheet's own mean edge length at rest. In the native Newton sliver crumple the sum of excess row entries sampled at frame ends was 7{,}877. The A10 log omits row capacity.}
   \label{tab:vbd-shapes}
   \small
   \begin{tabular}{@{}lrrrrrrrr@{}}
@@ -386,7 +416,7 @@ The scoreboard's oracle applies the same filter, so its recall cannot show this 
     \cmidrule(lr){2-5} \cmidrule(l){6-9}
     \textbf{Detector (slots)} & \textbf{Right} & \textbf{Equilateral} & \textbf{Graded} & \textbf{Sliver} & \textbf{Right} & \textbf{Equilateral} & \textbf{Graded} & \textbf{Sliver} \\
     \midrule
-    Newton (all pairs) & 0 / 1 & 0 / 1 & 0 / 1 & 0 / 1 & 0 & 0 & 0 & 0 \\
+    Newton (native) & 0 / 1 & 0 / 1 & 0 / 1 & 0 / 1 & 0 & 0 & 0 & 0 \\
     BVH8 exact (16) & 0 / 8 & 0 / 8 & 0 / 8 & 8 / 8 (171) & 0 & 0 & 0 & 0 \\
     \midrule
     BVH8 exact (8) & 0 / 8 & 0 / 8 & 1 / 8 (4) & 8 / 8 (161) & 17 & 19 & 16 & 0 \\
@@ -409,7 +439,7 @@ At 32K the meshes are the Suite scenes, and those rows reproduce the scoreboard.
 Recall is scored as on the scoreboard, and time is measured with its \code{--device-only} loop on an RTX~3090 and a V100 (Table~\ref{tab:scale}); neither is a reference GPU.
 
 All eight configurations run to 512K on both GPUs without an invalid pair or a pair dropped at the default capacity.
-At 512K they hold 624--728\,MiB of device memory for \code{bvh8} and \STNCHash{}, 936--992\,MiB for \STNCMeshlet{} and 1.4\,GiB for the grid hash.
+In this sweep (base revision \code{b07354e}), at 512K they hold 624--728\,MiB of device memory for \code{bvh8} and \STNCHash{}, 936--992\,MiB for \STNCMeshlet{} and 1.4\,GiB for the grid hash.
 Below 32K the GPU is not yet full, and time grows more slowly than the mesh.
 From 128K to 512K, \code{bvh8}, \STNCHash{} and \STNCMeshlet{} take 3.7--4.3$\times$ longer for four times the elements on both families and both GPUs, so they scale linearly.
 From 32K up, \STNCMeshlet{} is the fastest: it runs the 512K shear in 1.54\,ms on the RTX~3090, against 2.25\,ms for \STNCHash{} \code{fast} and 5.46\,ms for exact \code{bvh8}.
@@ -445,26 +475,26 @@ Finally, \code{fcd\_create} time grows linearly, reaching 1.8--2.2\,s for \code{
     BVH8 \code{exact, s=1} & 0.116 & 0.344 & 1.286 & 5.456 & 4.24$\times$ & 1.72$\times$ & 0.193 & 0.639 & 1.992 & 7.990 & 4.01$\times$ & 1.76$\times$ \\
     BVH8 \code{amort, s=2} & 0.093 & 0.245 & 0.923 & 3.946 & 4.27$\times$ & 1.76$\times$ & 0.118 & 0.405 & 1.409 & 5.667 & 4.02$\times$ & 1.85$\times$ \\
     \STNCHash{} \code{hash s=2} & 0.059 & 0.238 & 0.782 & 3.044 & 3.89$\times$ & 6.50$\times$ & 0.075 & 0.449 & 1.736 & 7.152 & 4.12$\times$ & 4.00$\times$ \\
-    \STNCHash{} \code{fast, s=6} & 0.048 & 0.180 & 0.562 & 2.248 & 4.00$\times$ & 6.70$\times$ & 0.056 & 0.302 & 1.136 & 4.729 & 4.16$\times$ & 4.66$\times$ \\
-    \STNCHash{} \code{hash s=1} & 0.067 & 0.272 & 0.890 & 3.606 & 4.05$\times$ & 7.00$\times$ & 0.087 & 0.536 & 2.094 & 8.847 & 4.23$\times$ & 4.10$\times$ \\
+    \STNCHash{} \code{fast, s=6} & 0.048 & 0.180 & 0.562 & 2.248 & 4.00$\times$ & 6.70$\times$ & 0.056 & 0.302 & 1.136 & 4.728 & 4.16$\times$ & 4.66$\times$ \\
+    \STNCHash{} \code{hash s=1} & 0.067 & 0.272 & 0.890 & 3.606 & 4.05$\times$ & 7.00$\times$ & 0.087 & 0.536 & 2.093 & 8.847 & 4.23$\times$ & 4.10$\times$ \\
     \STNCMeshlet{} \code{s=6} & 0.074 & 0.138 & 0.413 & 1.538 & 3.72$\times$ & 1.33$\times$ & 0.089 & 0.203 & 0.708 & 2.801 & 3.96$\times$ & 1.37$\times$ \\
-    \STNCMeshlet{} \code{s=6, high} & 0.082 & 0.165 & 0.526 & 1.944 & 3.70$\times$ & 1.31$\times$ & 0.098 & 0.253 & 0.972 & 3.966 & 4.08$\times$ & 1.36$\times$ \\
+    \STNCMeshlet{} \code{s=6, high} & 0.082 & 0.165 & 0.526 & 1.944 & 3.70$\times$ & 1.31$\times$ & 0.098 & 0.253 & 0.971 & 3.966 & 4.08$\times$ & 1.36$\times$ \\
     Grid hash \code{exact} & 0.274 & 0.949 & 4.899 & 41.393 & 8.45$\times$ & 1.20$\times$ & 0.303 & 1.429 & 7.093 & 45.472 & 6.41$\times$ & 1.22$\times$ \\
     \bottomrule
   \end{tabular}
 \end{table*}
 
-\paragraph{Multi-environment throughput scaling.}
-To evaluate batched simulation regimes such as parallel RL rollouts, \code{bench/multi\_env} runs $E \in \{1, 4, 16, 64, 256\}$ independent two-layer shear worlds in lockstep on one GPU (RTX~PRO~6000 Blackwell, up to 8 CUDA worker streams, 2{,}048 and 8{,}192 vertices per world; Figure~\ref{fig:multi-env}).
-Concurrent streams yield $3.5$--$6.2\times$ speedups over single-stream submission at $E=256$, saturating the GPU by $E \approx 16$--$64$ worlds.
-At 256 worlds, \STNCHash{} reaches 123.5k world-steps/s (2.07\,ms/batch) at 2{,}048 vertices vs.\ 83.9k for exact \code{bvh8} (3.05\,ms) and 36.4k for \code{grid-hash} (7.02\,ms); at 8{,}192 vertices, \STNCMeshlet{} leads at 90.9k world-steps/s (2.81\,ms) alongside \STNCHash{} \code{fast} (89.3k, 2.87\,ms), $1.6\times$ faster than exact \code{bvh8} (56.4k, 4.54\,ms) and $4.9\times$ faster than \code{grid-hash} (18.6k, 13.78\,ms).
+\paragraph{Multiple environments.}
+We batch independent two-layer shear worlds on an RTX PRO 6000 Blackwell (Figure~\ref{fig:multi-env}).
+Timing includes stream synchronization and submission gaps. It excludes uploads, readback and solver work.
+At 256 worlds, eight streams deliver $3.5$--$6.2\times$ the detector throughput of one stream.
+With 2,048 vertices per world, \STNCHash{} reaches 123.5k world-steps/s against 83.9k for exact BVH8.
+With 8,192 vertices, \STNCMeshlet{} reaches 90.9k and fast \STNCHash{} 89.3k, against 56.4k for exact BVH8 and 18.6k for the grid hash.
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/multi_env.pdf}
-  \caption{\textbf{Multi-environment CUDA scaling across 1--256 independent worlds (\code{bench/multi\_env}, RTX~PRO~6000 Blackwell, up to 8 CUDA streams).}
-  \textbf{(a, b)}~Linear batch GPU time (ms, lower is better) versus world count $E$ at 2{,}048 and 8{,}192 vertices per world.
-  \textbf{(c, d)}~Aggregate throughput (k world-steps/s, higher is better) across $\log_2$-spaced world counts, illustrating GPU saturation from $E=1$ to $E=256$.
-  Generated from \code{bench/multi\_env/results.csv} by \code{paper/figures/src/plot\_multi\_env.py}.}
+  \caption{\textbf{Concurrent collision queries on 1--256 worlds.} Up to eight CUDA streams process independent worlds of 2,048 or 8,192 vertices on an RTX PRO 6000 Blackwell. The top row shows batch time and the bottom row aggregate throughput. Source data are in \code{bench/multi\_env/results.csv}.}
+  \Description{Batch time grows with world count. Throughput rises fastest for the first few worlds. Hash leads at 2,048 vertices per world and meshlets lead at 8,192 vertices at the largest batch.}
   \label{fig:multi-env}
 \end{figure*}

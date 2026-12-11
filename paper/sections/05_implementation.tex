@@ -9,12 +9,15 @@ A rotating face hash supplies new candidates, using reservoir sampling on overfl
 EE queries use endpoint VT hits, interior probes and a wider midpoint scan for crowded buckets. They require no edge hash.
 The standard EE frontier expands up to $K-1$ seeds (Section~\ref{sec:theory}).
 Wide-face filing follows the dominant-axis column traversal of conservative surface voxelization~\cite{schwarz2010voxelization}: one column of cells per cell of the face's projection along its normal's dominant axis, a conservative 2D overlap test per column, and the depth range its plane crosses there; we omit the two remaining projection tests, so the filed set is a slight superset.
-The \code{fastBudget} flag reduces the propagation budget. The current fast preset retains up to three best-first VT expansions and uses both endpoints' VT lists for EE proposals. The historical \code{fast, s=6} measurements in Table~\ref{tab:pareto} predate this change.
+The current Metal and CUDA \code{fastBudget} paths retain up to three best-first VT expansions and use both endpoints' VT lists for EE proposals.
+On short edges the fast path visits one of three neighbor pairs per step and advances the secondary cache slot after each three-step sweep.
+It expands one EE seed, choosing the runner-up when available if the same nearest edge still leads.
+Table~\ref{tab:pareto}'s \code{fast, s=6} row predates these changes.
 
 \paragraph{\STNCMeshlet{} (code backend \code{meshlet-knn}).}
-Groups primitives into spatially coherent $\le 32\text{F}/\le 32\text{V}$ meshlets (\code{MeshletKnn.metal}, \code{meshlet\_knn.cu}, \code{meshlet\_knn\_warp.py}).
-Runs exact 2-level FP16 \code{SuperBox32}/\code{MeshletBox32} broadphase discovery every $s=6$ substeps (or on a $0.45r$ GPU CFL trigger), and ultra-cheap Top-4 temporal re-verification in between.
-Compile-time \code{meshletHighRecall} adds reverse hints, 8-neighbor SoA edge Graph-JFA, and opposite-crease seeds for Tier~2 without regressing Tier~3.
+This backend groups primitives into spatially coherent $\le 32\text{F}/\le 32\text{V}$ meshlets (\code{MeshletKnn.metal}, \code{meshlet\_knn.cu}, \code{meshlet\_knn\_warp.py}).
+It runs two-level FP16 \code{SuperBox32}/\code{MeshletBox32} broadphase discovery every $s=6$ substeps (or on a $0.45r$ GPU CFL trigger), and rechecks the cached targets in between.
+Compile-time \code{meshletHighRecall} adds reverse hints, 8-neighbor SoA edge Graph-JFA, and opposite-crease seeds for the high-recall preset.
 
 \begin{table*}[t]
   \centering
@@ -27,19 +30,19 @@ Compile-time \code{meshletHighRecall} adds reverse hints, 8-neighbor SoA edge Gr
     \textbf{Component} & \textbf{Variant / Backend} & \textbf{Mechanism} & \textbf{Key Effect} \\
     \midrule
     \multicolumn{4}{@{}l}{\emph{Sampling \& Propagation Operators}} \\
-    Temporal Top-4 Reuse & \STNCHash{}, \STNCMeshlet{} & Ping-pong $K=4$ caches (\code{CandA}$\leftrightarrow$\code{CandB}) & $O(1)$ persistent hits (Lemma~\ref{lem:persistence}) \\
-    Graph-JFA Propagation & \STNCHash{}, \STNCMeshlet{}-hi & Pulls top-1/2 hits from 6 rest-geometry neighbors & $O(1)$-step sheet flooding \\
-    Lossy Face Hash + Reservoir & \STNCHash{} & 8-slot direct hash, reservoir overflow, surface-column wide faces & Fixes dense folds \& coarse-on-fine \\
-    VT-Derived EE + Wide Scan & \STNCHash{}, \STNCMeshlet{} & Zero edge hash; endpoint VT faces + rotating 2$\times$2$\times$2 probes & Eliminates edge-hash build cost \\
-    Best-First Wing Frontier & \STNCHash{} & Up to three expansions of four wings each & Refines nearby EE candidates \\
-    Diversity Reverse Hints & \STNCHash{}, \STNCMeshlet{}-hi & Self-clearing \code{uint4} reverse buffers; opposing vs.\ crease split & Restores symmetric visibility \\
-    2-Level FP16 Meshlets & \STNCMeshlet{} & \code{SuperBox32}/\code{MeshletBox32} every $s=6$ or $0.45r$ CFL & Fastest Tier~2 \& Tier~3 on T4 \\
+    Temporal reuse & Both & Ping-pong Top-4 caches & Rechecks persistent hits (Lemma~\ref{lem:persistence}) \\
+    Graph-JFA & \STNCHash{}, \STNCMeshlet{}-hi & Samples neighboring caches on the rest mesh & Shares nearby discoveries \\
+    Face hash & \STNCHash{} & Eight slots per bucket, reservoir sampling on overflow & Bounds storage per bucket \\
+    VT-derived EE & \STNCHash{} & Proposes edges from endpoint VT faces & Avoids a separate edge hash \\
+    Wing frontier & \STNCHash{} & Up to three seeds with four wings each & Refines nearby EE candidates \\
+    Reverse hints & \STNCHash{}, \STNCMeshlet{}-hi & Fixed-size reverse buffers & Offers discoveries to other queries \\
+    FP16 meshlets & \STNCMeshlet{} & Two levels of bounding boxes & Amortizes spatial search over substeps \\
     \midrule
     \multicolumn{4}{@{}l}{\emph{GPU Execution \& Memory Layout}} \\
-    4-Lane Cooperative Top-4 & CUDA \STNCHash{} & 4 adjacent lanes/query; XOR-shuffle merge, 0 smem, 0 spills & $-10.9\%$ T4, $1.61\times$ RTX~5090 \\
-    Decoupled Warp-Stealing Tail & CUDA \& Metal \STNCHash{} & Long edges ($>2r$) \& wide faces queue into 32-lane cooperative pass & Eliminates warp divergence \\
-    Fused Ping-Pong CFL Gate & Metal \& CUDA & Single-pass displacement check triggers immediate refresh (0 CPU sync) & Fast Flick $75\% \to 100\%$ \\
-    Packed Geometry \& 16-Bit Adj & All \STNCHash{} & 48\,B \code{StFaceGeo}, 32\,B \code{StEdgeGeo}, 16\,B \code{int16} delta 1-ring & Coalesced \code{\_\_ldg}, 0 live ring regs \\
+    Cooperative Top-4 & CUDA \STNCHash{} & Four lanes per query with XOR-shuffle merge & Shares candidate tests across lanes \\
+    Long-edge pass & CUDA \& Metal \STNCHash{} & Separate queue for edges longer than $2r$ & Isolates variable-length scans \\
+    CFL gate & Metal \& CUDA & Device-side displacement check & Can trigger an early refresh \\
+    Packed geometry & \STNCHash{} & 48\,B \code{StFaceGeo}, 32\,B \code{StEdgeGeo} & Groups data read together \\
     \bottomrule
   \end{tabular}}
 \end{table*}
