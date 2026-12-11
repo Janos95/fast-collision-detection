@@ -347,8 +347,54 @@ Duplicating detector state increases requested device allocations by $38$--$46\%
 
 \subsection{Unified Ablations, Closed-Loop Simulation \& Scaling}
 % TODO (Coalition, Paper RFC #114):
-% - Full operator ablation table on M5 & T4 (13 scenes; claimed by @Frank-ZY-Dou)
+% - Reference-hardware (M5 & T4) columns for the operator ablation table (CUDA harness claimed by @Frank-ZY-Dou)
 % - Refresh tab:pareto & pareto_frontier.pdf after final Metal/CUDA tuning settles
+
+\paragraph{Unified operator ablation.}
+Table~\ref{tab:operator-ablation} toggles one \STNCHash{} (\code{hash s=2}, $K=4$) operator off at a time across all 13 Suite~v3 scenes on an Apple~M3 (\code{bench/ablation}, 5 interleaved single-encoder rounds, \code{Invalid == 0} on every row).
+Four regimes stand out.
+(i)~\emph{Self-temporal reuse ($T_{t-1}$) saves time as well as recall}: dropping cached self-seeds makes detection $1.9\%$ \emph{slower} ($5.397 \to 5.498$\,ms) while cutting \emph{32K Single-Layer Fold} VT critical recall by $15.2$\,pp ($84.4\%$), because warm temporal hits tighten the fourth-slot cutoff before Graph-JFA and spatial-hash AABB checks run.
+Stripping all temporal state (\emph{memoryless \code{s=2}}) leaves odd substeps without spatial discovery ($89.26\%$ VT / $86.25\%$ EE critical, $63.1\%$ worst scene).
+(ii)~\emph{Cross-primitive seeding carries high-recall EE}: without endpoint VT$\to$EE proposals, EE critical recall falls from $99.89\%$ to $97.22\%$ ($85.9\%$ worst scene); without bidirectional reverse hints ($R_{t-1}$, $-16.3\%$ time), EE critical recall drops to $98.79\%$ ($94.0\%$ on \emph{10K Unstructured Fold}), below the $99.5\%$ Tier~2 threshold.
+Removing Graph-JFA ($N_Q$, $-13.2\%$ time) primarily reduces Top-4 completeness ($99.56\% \to 98.88\%$ EE Top-4).
+(iii)~\emph{Target frontiers and $K-1$ Wing saturation}: disabling both target frontiers (\code{VT=0, EE=0}) drops VT critical recall to $96.76\%$ ($83.6\%$ on \emph{32K Two-Layer Shear}).
+Sweeping EE Wing expansions $0 \to 1 \to 2 \to 3 \to 4$ across all 13 scenes raises EE critical / Top-4 recall monotonically ($99.54/98.65\% \to 99.64/98.92\% \to 99.77/99.21\% \to \mathbf{99.89/99.56\%}$) and saturates at $K-1=3$: a fourth expansion costs $+2.6\%$ time for $+0.01$\,pp critical and $+0.02$\,pp Top-4 gain, matching Table~\ref{tab:wing_ablation}.
+(iv)~\emph{Tail-regime guards}: the CFL motion gate recovers \emph{8K Fast Flick} ($75.0\% \to 100.0\%$); reservoir overflow adds $+2.76$\,pp VT critical recall on \emph{32K Single-Layer Fold} ($96.9\% \to 99.7\%$, isolating single-cell $>8$-face overflow even under the $2^{22}$-bucket table); crowded-bucket wide scan adds $+0.31$\,pp EE Top-4 on \emph{12K Irregular Sleeve}; and Morton mesh remapping avoids a $+12.0\%$ slowdown on shuffled \emph{12K Irregular Sleeve} ($552.8$ vs.\ $619.0\,\mu\text{s}$) at identical recall.
+Surface-column wide-face filing moves \emph{32K Single-Layer Fold} VT critical recall by only $0.05$\,pp here because Suite~v3 scores coarse scenes from step~15 onward, after Graph-JFA and reverse hints have already populated the contact patch.
+
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{Unified \STNCHash{} operator ablation on Suite~v3 (13 scenes, $K=4$, Apple~M3, contributor-measured; \code{bench/ablation}).} Summed per-scene median GPU time over 5 interleaved single-encoder rounds and 13-scene mean 3-substep oracle recall. ``Worst scene'' reports $\min(\text{VT Crit}, \text{EE Crit})$ across the 13 scenes. \code{Invalid == 0} and mean bloat $0.10$--$0.30\times$ on every row.}
+  \label{tab:operator-ablation}
+  \small
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}lrrrrrrl@{}}
+    \toprule
+    \textbf{Configuration (\code{st-knn}, \code{hash s=2} unless noted)} & \textbf{Sum ms} & \textbf{$\Delta$ Time} & \textbf{VT Crit} & \textbf{EE Crit} & \textbf{VT Top-4} & \textbf{EE Top-4} & \textbf{Worst Scene ($\min$ Crit)} \\
+    \midrule
+    \textbf{Full \STNCHash{} (\code{hash s=2}, default)} & \textbf{5.397} & \textbf{---} & \textbf{99.93\%} & \textbf{99.89\%} & \textbf{99.75\%} & \textbf{99.56\%} & \emph{12K Irregular Sleeve} (99.4\%) \\
+    w/o Self-temporal reuse ($T_{t-1}$) & 5.498 & $+1.9\%$ & 97.98\% & 99.50\% & 98.15\% & 99.07\% & \emph{32K Single-Layer Fold} (84.4\%) \\
+    w/o All temporal state (memoryless \code{s=2}) & 3.386 & $-37.3\%$ & 89.26\% & 86.25\% & 86.11\% & 83.11\% & \emph{8K Two-Layer Shear} (63.1\%) \\
+    w/o Graph-JFA ($N_Q$) & 4.685 & $-13.2\%$ & 99.88\% & 99.73\% & 99.58\% & 98.88\% & \emph{8K Tight Twist} (98.8\%) \\
+    w/o Reverse hints ($R_{t-1}$) & 4.515 & $-16.3\%$ & 99.84\% & 98.79\% & 99.50\% & 98.64\% & \emph{10K Unstructured Fold} (94.0\%) \\
+    w/o VT-derived EE seeding & 4.182 & $-22.5\%$ & 99.93\% & 97.22\% & 99.75\% & 96.39\% & \emph{8K Fast Flick} (85.9\%) \\
+    w/o Target frontier (\code{VT=0, EE=0}) & 4.563 & $-15.4\%$ & 96.76\% & 99.35\% & 96.08\% & 98.37\% & \emph{32K Two-Layer Shear} (83.6\%) \\
+    \midrule
+    EE Wing Frontier: 0 expansions & 4.926 & $-8.7\%$ & 99.92\% & 99.54\% & 99.74\% & 98.65\% & \emph{Coarse-on-Fine Contact} (97.8\%) \\
+    EE Wing Frontier: 1 expansion & 5.094 & $-5.6\%$ & 99.92\% & 99.64\% & 99.75\% & 98.92\% & \emph{Coarse-on-Fine Contact} (98.3\%) \\
+    EE Wing Frontier: 2 expansions & 5.258 & $-2.6\%$ & 99.93\% & 99.77\% & 99.75\% & 99.21\% & \emph{Coarse-on-Fine Contact} (99.0\%) \\
+    EE Wing Frontier: 4 expansions ($K$, saturated) & 5.535 & $+2.6\%$ & 99.93\% & 99.90\% & 99.75\% & 99.58\% & \emph{12K Irregular Sleeve} (99.4\%) \\
+    \midrule
+    w/o CFL motion gate & 5.251 & $-2.7\%$ & 98.01\% & 97.94\% & 97.84\% & 97.62\% & \emph{8K Fast Flick} (75.0\%) \\
+    w/o Reservoir overflow & 5.418 & $+0.4\%$ & 99.70\% & 99.88\% & 99.60\% & 99.54\% & \emph{32K Single-Layer Fold} (96.9\%) \\
+    w/o Surface-column wide-face filing & 5.383 & $-0.3\%$ & 99.92\% & 99.89\% & 99.75\% & 99.56\% & \emph{12K Irregular Sleeve} (99.4\%) \\
+    w/o Crowded-bucket wide scan & 5.360 & $-0.7\%$ & 99.93\% & 99.89\% & 99.75\% & 99.53\% & \emph{12K Irregular Sleeve} (99.4\%) \\
+    w/o Morton mesh remap & 5.446 & $+0.9\%$ & 99.92\% & 99.89\% & 99.75\% & 99.55\% & \emph{12K Irregular Sleeve} (99.4\%) \\
+    \midrule
+    Tier~3 preset (\code{fast, s=6}) & 4.371 & $-19.0\%$ & 99.89\% & 99.75\% & 99.57\% & 98.95\% & \emph{12K Irregular Sleeve} (98.9\%) \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
 
 \paragraph{Closed-loop validation (NeDO)}
 Recall against an offline oracle does not show whether the pairs an operator drops matter to a solver.

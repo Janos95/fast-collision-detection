@@ -1,0 +1,18 @@
+id,label,sum_gpu_ms_median,sum_gpu_ms_best_half,avg_vt_crit,avg_ee_crit,avg_vt_top4,avg_ee_top4,avg_bloat,invalid,worst_scene,worst_ee_crit,worst_vt_crit
+full_s2,"Full STNC-Hash (hash s=2)",5.3969,5.3512,99.9272,99.8896,99.7495,99.5575,0.3040,0,"12K Irregular Sleeve",99.4203,99.4433
+no_self_temporal,"w/o Self-temporal reuse (T_{t-1})",5.4981,5.4849,97.9820,99.5048,98.1472,99.0737,0.2991,0,"32K Single-Layer Fold",99.9191,84.4416
+memoryless_s2,"w/o All temporal state (memoryless s=2)",3.3861,3.3638,89.2611,86.2525,86.1149,83.1093,0.1042,0,"8K Two-Layer Shear",63.0690,74.0713
+no_graph_jfa,"w/o Graph-JFA (N_Q)",4.6847,4.6642,99.8786,99.7285,99.5767,98.8827,0.3033,0,"8K Tight Twist",98.7863,99.9676
+no_reverse,"w/o Reverse hints (R_{t-1})",4.5148,4.4949,99.8361,98.7878,99.5040,98.6391,0.3033,0,"10K Unstructured Fold",94.0204,99.9714
+no_vt_to_ee,"w/o VT-derived EE seeding",4.1818,4.1478,99.9260,97.2191,99.7473,96.3931,0.3004,0,"8K Fast Flick",85.9365,100.0000
+no_target_frontier,"w/o Target frontier (VT=0, EE=0)",4.5633,4.5286,96.7560,99.3501,96.0850,98.3688,0.3024,0,"32K Two-Layer Shear",99.6634,83.6052
+ee_wings_0,"EE Wing Frontier: 0 expansions",4.9262,4.8932,99.9199,99.5434,99.7435,98.6509,0.3031,0,"Coarse-on-Fine Contact",97.7845,99.9837
+ee_wings_1,"EE Wing Frontier: 1 expansion",5.0941,5.0692,99.9227,99.6353,99.7458,98.9178,0.3035,0,"Coarse-on-Fine Contact",98.3414,99.9869
+ee_wings_2,"EE Wing Frontier: 2 expansions",5.2578,5.2267,99.9287,99.7733,99.7491,99.2102,0.3037,0,"Coarse-on-Fine Contact",99.0156,99.9835
+ee_wings_4,"EE Wing Frontier: 4 expansions (K)",5.5349,5.5190,99.9259,99.8965,99.7470,99.5792,0.3040,0,"12K Irregular Sleeve",99.4298,99.4516
+no_cfl_gate,"w/o CFL motion gate",5.2511,5.2240,98.0054,97.9423,97.8424,97.6246,0.2973,0,"8K Fast Flick",75.0000,75.0000
+no_reservoir,"w/o Reservoir overflow",5.4177,5.3574,99.6974,99.8821,99.5955,99.5396,0.3040,0,"32K Single-Layer Fold",99.9230,96.9173
+no_wide_face,"w/o Surface-column wide-face filing",5.3826,5.3369,99.9239,99.8910,99.7491,99.5592,0.3040,0,"12K Irregular Sleeve",99.4167,99.4545
+no_wide_scan,"w/o Crowded-bucket wide scan",5.3600,5.3285,99.9277,99.8862,99.7480,99.5344,0.3040,0,"12K Irregular Sleeve",99.3763,99.4624
+no_remap,"w/o Morton mesh remap",5.4462,5.4195,99.9244,99.8940,99.7463,99.5492,0.3040,0,"12K Irregular Sleeve",99.3971,99.4395
+full_fast_s6,"Tier-3 fast budget (fast, s=6)",4.3714,4.3362,99.8948,99.7523,99.5714,98.9527,0.3034,0,"12K Irregular Sleeve",98.9392,99.1387
