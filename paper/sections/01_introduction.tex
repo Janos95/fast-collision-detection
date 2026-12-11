@@ -6,11 +6,11 @@ Conventional pipelines rebuild or refit a global spatial index---such as a bound
 At high substep rates ($\Delta t \le 1/300\,\text{s}$), however, primitive motion per substep is small and the active contact set changes slowly.
 
 Inspired by fixed-budget Top-$K$ proximity formulations~\cite{iinbor2025sad} and GPU graph-based approximate nearest-neighbor search~\cite{dong2011nndescent,ootomo2024cagra}, we introduce \emph{Spatio-Temporal Neighbor Caching} (\STNC{}).
-Rather than rebuilding a global search tree every substep, \STNC{} treats each query primitive's $K$ nearest admissible targets as a persistent, register-resident temporal cache refreshed by five lightweight, fixed-budget operators: temporal reuse, bidirectional reverse-neighbor feedback, query-mesh propagation (Graph-JFA), amortized CFL-gated spatial discovery, and best-first target-mesh refinement.
+Each query carries a bounded set of targets across substeps. We combine temporal reuse with reverse-neighbor feedback, query-mesh propagation (Graph-JFA), CFL-gated spatial discovery and best-first target-mesh refinement.
 
 \paragraph{Contributions.}
 \begin{itemize}[leftmargin=*,nosep]
   \item \textbf{Unified \STNC{} Paradigm (\S\ref{sec:method}):} A discovery-agnostic spatio-temporal Top-$K$ proximity formulation supporting multiple seeding structures (\STNCHash{} and \STNCMeshlet{}) and spanning three recall-target Pareto tiers (Tier~1 Exact, Tier~2 $\ge 99.5\%$, Tier~3 $\ge 95.0\%$).
-  \item \textbf{Theoretical Analysis (\S\ref{sec:theory}):} Monotone persistence (Lemma~\ref{lem:persistence}), Little's law factorization of miss rates into scene birth rate $\beta$ and algorithmic delay $\bar{\tau}$, two-Courant-regime scaling ($\mu/h$ vs.\ $\mu/r$), and the \emph{Wing Lemma} (Lemma~\ref{lem:wing}) proving $K-1$ best-first wing expansions recover all sliding Top-$K$ edges on a triangulated sheet in a single substep.
+  \item \textbf{Theoretical Analysis (\S\ref{sec:theory}):} We separate target turnover from discovery delay using monotone persistence (Lemma~\ref{lem:persistence}). The Wing Lemma (Lemma~\ref{lem:wing}) gives a sufficient condition for $K-1$ best-first expansions to recover a Top-$K$ from a nearest seed on a convex planar sheet, including distance ties.
   \item \textbf{Cross-Platform GPU Architectures \& Open Benchmark (\S\ref{sec:impl}--\ref{sec:eval}):} Production Metal, CUDA, Warp, and Vulkan implementations evaluated against an independent frozen exact CPU oracle across 13 dynamic trajectories (Suite~v3).
 \end{itemize}

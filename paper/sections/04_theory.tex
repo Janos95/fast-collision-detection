@@ -1,55 +1,122 @@
 \section{Theoretical Analysis}
 \label{sec:theory}
 
-\begin{lemma}[Monotone Persistence]
+We separate two questions. Can a query lose a target it already knows?
+How soon can it find a new one? We analyze the cache update in
+Eq.~\eqref{eq:topk} at a single substep, before applying the benchmark's
+three-substep scoring window.
+
+\begin{lemma}[Monotone persistence]
 \label{lem:persistence}
-Let $T_t^*(q)$ be the true admissible Top-$K$ of $q$ within radius $r$ (for EE, restricted to canonical partners $p > q$).
-If $p \in C_{t-1}(q)$ and $p \in T_t^*(q)$, then $p \in C_t(q)$.
+Let $T_t^*(q)$ be the true admissible Top-$K$ within radius $r$, with the
+same total order for ties as the cache. For EE, restrict targets to
+canonical partners $p>q$. If $p \in C_{t-1}(q) \cap T_t^*(q)$, then
+$p \in C_t(q)$.
 \end{lemma}
 \begin{proof}
-Temporal reuse places $p \in P_t(q)$. By definition of $T_t^*(q)$, fewer than $K$ admissible targets (hence fewer than $K$ proposals, since every proposal is filtered for admissibility before ranking) are strictly closer than $p$, and Eq.~\eqref{eq:topk} ranks by exact distance (ties have measure zero for generic positions).
+Temporal reuse proposes $p$. Fewer than $K$ admissible targets precede
+$p$ globally, so fewer than $K$ can precede it in the candidate pool.
 \end{proof}
+Without a common tie order, the conclusion holds for a target with
+fewer than $K$ \emph{other} admissible targets at equal or smaller
+distance. Otherwise a tied replacement can change its identity.
 
-\paragraph{Little's Law \& Two-Courant-Regime Scaling.}
-Because a pair, once discovered, cannot be lost while it remains in $T^*$, every miss is an undiscovered birth.
-Applying Little's law~\cite{little1961proof} cleanly separates scene motion from algorithmic discovery latency:
-\begin{align}
-  \text{missed share of } T^* &= \beta \cdot \bar{\tau}, \label{eq:littles} \\
-  \tau_{\max}(\Delta, \rho, \delta) &\le s_{\mathrm{eff}}(\delta) + \max\!\big(\lceil \Delta/w \rceil,\; \mathbf{1}_{\rho > 1}\cdot 2\big) + 1. \label{eq:taumax}
-\end{align}
-Here $\beta$ is the birth rate of new members in $T^*$ per substep ($0.4\%$ on \emph{8K Tight Twist} to $100\%$ on \emph{8K Fast Flick}), $\bar{\tau}$ is the mean discovery delay, and the upper bound $\tau_{\max}$ depends on 1-ring degree $\Delta$, edge-to-diameter ratio $\rho = \ell_{\max}/(2r)$, normalized displacement $\delta = \max_v \|\Delta \mathbf{x}_v\|/r$, expansion width $w=4$, and CFL-gated effective stride $s_{\mathrm{eff}}(\delta)$ (which drops to $0$ when $\delta > \delta_{\mathrm{CFL}}$).
+\paragraph{Counting misses.}
+With consistent ranking, a target can be missing only at the start of
+a continuous run of membership in $T^*$. In a finite trace, split each
+query--target pair into such runs, counting runs already active at the
+first sample. Let $B$ be their number and $M=\sum_{t,q}|T_t^*(q)|>0$.
+For run $i$, let $\tau_i$ count missed substeps before the first hit,
+including the whole run if never found. Counting missed memberships
+gives a finite-window form of Little's law~\cite{little1961proof}:
+\begin{equation}
+  \frac{\sum_{i=1}^B \tau_i}{M}
+   = \underbrace{\frac{B}{M}}_{\beta}
+     \underbrace{\frac{1}{B}\sum_{i=1}^B\tau_i}_{\bar{\tau}} .
+  \label{eq:littles}
+\end{equation}
+The turnover rate $\beta$ depends on the scene and the target definition.
+The mean delay $\bar{\tau}$ also depends on candidate discovery.
+A stride of $s$ bounds the wait for a scheduled probe by $s-1$ substeps
+if the current step is eligible. A CFL trigger can shorten this wait.
+A probe can still miss a target, for example when its face loses a
+reservoir slot. The schedule alone gives no worst-case discovery time.
 
-Moreover, if no vertex moves more than $\mu = v\Delta t$ per substep, pair distance changes by at most $2\mu$; thus any critical contact ($d < r/2$) has already been observed inside radius $r$ for at least $\lfloor r/(4\mu) \rfloor$ substeps, absorbing discovery latency before penetration can occur while $\mu < r/4$.
-Physically, this separates contact turnover into two Courant regimes:
-\textbf{tangential sliding} ($\mu/h$, where $h$ is mesh edge length) drives the sliding birth rate $\beta_{\mathrm{slide}} \sim \mu/h$, which Graph-JFA and the Wing Frontier absorb in-step ($\bar{\tau}_{\mathrm{slide}} \approx 0$) while $\mu \lesssim h$;
-\textbf{approaching sheets} ($\mu/r$) are covered by amortized reseeding ($\bar{\tau} \approx s/2$) until $\mu/r > \delta_{\mathrm{CFL}}$, where the GPU CFL gate drops $s_{\mathrm{eff}} \to 0$.
+\paragraph{Motion and discovery.}
+Suppose each vertex moves at most $\mu>0$ per substep. Following fixed
+barycentric coordinates moves any point of either primitive by at most
+$\mu$. Applying this to a closest pair in each direction bounds the
+distance change by $2\mu$. Thus if $d_t<r/2$, then
+\begin{equation}
+ d_{t-j} \le d_t+2j\mu < r
+ \quad\text{for } 0\le j\le\lfloor r/(4\mu)\rfloor
+ \label{eq:slack}
+\end{equation}
+wherever that history exists (Figure~\ref{fig:wing}a).
+This interval gives opportunities for discovery. The pair may lie
+outside the Top-$K$ throughout the preceding steps.
+Two motion scales therefore matter. Normal approach spends the
+distance margin at a rate set by $\mu/r$. Tangential sliding can
+change the nearest feature even at constant separation, on the scale
+of $\mu/h$ for a typical edge length $h$. We next ask when adjacency
+alone can recover those changes within one update.
 
-\begin{lemma}[Wing Lemma for Triangulated Sheets]
+\begin{lemma}[Wing Lemma for triangulated sheets]
 \label{lem:wing}
-Let the \emph{wings} $W(f)$ of an edge $f$ be the other two edges of each triangle incident to $f$ ($\le 4$ edges).
-For a query edge $e$ and a convex planar triangulated sheet $S$, every edge $g \in S$ farther from $e$ than the nearest edge has a strictly closer edge in $W(g)$.
-If $g$'s closest point is a vertex $v$, $g$ may instead be tied with an edge at $v$ that has one.
+Two edges are \emph{wings} of one another if they share a triangle.
+For a query segment $e$ and a finite conforming triangulation of a
+convex planar sheet $S$, the edges $g$ with $d(e,g)\le\lambda$ form
+a connected wing graph whenever this set is nonempty.
 \end{lemma}
 \begin{proof}
-On the plane of $S$, $\phi(y) = \operatorname{dist}(y, e)$ is convex.
-Along the open segment from the nearest edge's closest point $a$ to $g$'s closest point $z$, which lies in $S$ because $S$ is convex, $\phi < \phi(z)$, so the last triangle crossed before $z$ enters through a strictly closer wing of $g$ (or reaches $v$ along a strictly closer incident edge, whose cyclic walk around $v$ yields a tied edge with a strictly closer wing).
+The region $D_\lambda=\{y\in S:\operatorname{dist}(y,e)\le\lambda\}$
+is convex, as the intersection of $S$ with a capsule about $e$.
+The selected edges are precisely those meeting $D_\lambda$.
+Join points on any two of them inside $D_\lambda$ by a segment.
+In each triangle it traverses, the entry and exit edges are wings
+or coincide. At a vertex, all incident edges meet $D_\lambda$ there
+and consecutive edges in the fan are wings. This also connects the
+chain when the segment follows an edge or reduces to a single vertex.
 \end{proof}
 
-\begin{corollary}[Exact $K-1$ Best-First Frontier]
-Every new Top-$K$ member on a sheet whose nearest edge is already in $C_t$ is a wing of a strictly closer member.
-Starting from that nearest edge, expanding the four wings of the closest unexpanded entry $K-1 = 3$ times recovers all sliding successors in the exact substep they enter $T^*$ (Figure~\ref{fig:wing}), eliminating the $\lceil \Delta/w \rceil$ rotation delay.
+\begin{corollary}[Seeded best-first frontier]
+\label{cor:frontier}
+On this sheet, start with a nearest edge and consider every wing.
+Expanding the closest unexpanded edge $K-1$ times suffices to recover
+a Top-$K$ by distance, with any choice among ties, for $K\le |E(S)|$.
 \end{corollary}
+\begin{proof}
+After $j$ expansions, $1\le j<K$, suppose the expanded edges are
+$j$ nearest edges. Let $\lambda$ be the least remaining distance.
+By Lemma~\ref{lem:wing}, a path within this threshold connects an
+expanded edge to a remaining minimizer. The first unexpanded edge
+on the path has already been proposed and has distance $\lambda$.
+Even a list capped at $K$ retains such a choice, since at most $j$
+slots are expanded. This proves the induction from the nearest seed
+and supplies the last member after $K-1$ expansions.
+\end{proof}
 
-In the kernels, only wings with a larger canonical index ($p > q$) are evaluated directly while smaller indices are routed via reverse feedback, and an edge $e$ on the sheet itself excludes its 1-ring.
-On deformed cloth the planar argument applies locally: away from the boundary, two local minima of distance to $e$ are separated by a point curving toward $e$ with curvature radius $R$ below its distance to $e$; each side of a tight fold wrapping past vertical acts as a separate sheet requiring its own seed.
+\paragraph{Kernel scope.}
+The standard $K=4$ \STNCHash{} EE frontier takes at most three
+expansions, capped by the number of entries at its start. It can stop
+short of the corollary's budget. It evaluates larger canonical IDs
+directly and routes smaller ones through reverse hints for a later
+step. Incident and local exclusions can also cut a path.
+On folded or nonconvex sheets, separate components of a distance
+sublevel set may each need a seed.
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth]{figures/wing_lemma_fig2.png}
-  \caption{\textbf{Geometric intuition of the Wing Lemma (Lemma~\ref{lem:wing}).}
-  \textbf{Given:} A query edge $e$ above a planar triangulated sheet $S$, and a foothold edge $g_1$ (red) already in $e$'s cache with closest point $a$ at distance $d_1$.
-  \textbf{Target:} Recover all $K=4$ closest edges $\{g_1,g_2,g_3,g_4\}$ on $S$ without a global spatial query.
-  \textbf{(a)} Convexity of distance to $e$ on $S$ guarantees the segment $(a,z)$ enters $g_4$'s triangle through a strictly closer wing $g_3$ (teal) with $d_1 < d(p^*) < d_4$.
-  \textbf{(b)} Expanding the wings of the closest unexpanded entry $K-1=3$ times ($g_1 \to g_2 \to g_3 \to g_4$) sweeps the entire Top-4 in a single substep.}
+  \includegraphics[width=\textwidth]{figures/wing_frontier.pdf}
+  \caption{\textbf{Time to discover a contact and a path to reach it.}
+  (a) With $d_t=0.44r$ and $\mu=0.075r$, the upper bound places the
+  pair inside $r$ for three earlier steps. (b) A query segment $e$
+  perpendicular to the sheet projects to the diamond. The shaded
+  region $D_\lambda$ meets exactly $g_1,\ldots,g_4$ in increasing
+  distance order. (c) From $g_1$, three wing expansions reach $g_4$.
+  Filtering out $g_2$ breaks this path within the threshold.}
+  \Description{A distance plot gives three earlier samples inside the query radius.
+  A disk clipped to a triangulated sheet intersects four successive edges.
+  Their adjacency chain splits if the second edge is removed.}
   \label{fig:wing}
 \end{figure*}

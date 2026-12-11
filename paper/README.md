@@ -1,4 +1,4 @@
-# Paper Draft â€” ACM SIGGRAPH / TOG (`acmart`, `acmtog`)
+# Paper Draft — ACM SIGGRAPH / TOG (`acmart`, `acmtog`)
 
 **Title:** *Spatio-Temporal Neighbor Caching for Dynamic Proximity Queries*
 
@@ -20,10 +20,17 @@ cd paper && latexmk -pdf main.tex
 Every PR touching `paper/` also automatically compiles `main.pdf` in GitHub Actions (`.github/workflows/paper.yml`) and uploads it as a downloadable artifact.
 
 ## Structure
-- `main.tex` â€” ACM `acmtog` preamble, title, teaser figure, section includes
-- `references.bib` â€” BibTeX bibliography (see [#96](https://github.com/LuckyIYI/fast-collision-detection/issues/96))
-- `sections/00_abstract.tex` through `sections/07_limitations_conclusion.tex` â€” modular paper sections
-- `figures/` â€” rendered figures (`st_knn_fig1.png`, `wing_lemma_fig2.png`)
+- `main.tex` — ACM `acmtog` preamble, title, teaser figure, section includes
+- `references.bib` — BibTeX bibliography (see [#96](https://github.com/LuckyIYI/fast-collision-detection/issues/96))
+- `sections/00_abstract.tex` through `sections/07_limitations_conclusion.tex` — modular paper sections
+- `figures/` — rendered figures (`st_knn_fig1.png`, `wing_frontier.pdf`)
+
+## Wing Lemma figure
+
+From the repository root, run `python3 paper/figures/src/plot_wings.py` with
+Matplotlib and NumPy. Add `--png preview.png` for a raster preview. The script
+checks which four strip edges meet the distance threshold and verifies their
+wing links before writing the vector PDF.
 
 ## Rigid-deformable recall figure
 

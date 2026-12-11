@@ -1,13 +1,15 @@
 \section{System Architecture \& Implementations}
 \label{sec:impl}
 
-We implement two discovery-structure instantiations of \STNC{} alongside an exact FP16 BVH8 reference (\code{bvh8}), sharing a common C++17 topology core (\code{core/}) and cross-backend GPU math header (\code{fcd\_gpu\_common.h}) across Apple Metal, NVIDIA CUDA, pure NVIDIA Warp, and Vulkan.
+Our Metal and CUDA implementations share a C++17 topology core and GPU distance routines. Both support \STNCHash{}, \STNCMeshlet{} and the FP16 BVH8 reference.
 
 \paragraph{\STNCHash{} (code backend \code{st-knn}).}
-Maintains per-primitive persistent Top-4 caches (\code{StKnn.metal}, \code{st\_knn.cu}, \code{fast\_collision\_warp.py}).
-Combines Graph-JFA neighbor propagation, an amortized face-only lossy rotating hash with deterministic reservoir overflow and surface-column wide-face filing (zero edge hash: EE derives candidates from endpoint VT faces, interior midpoint/quarter probes, and a crowded-bucket wide midpoint scan), double-buffered hash counts, bidirectional reverse feedback, and a $K-1$ best-first Wing Frontier.
+Each primitive retains up to four targets. Graph-JFA and reverse hints propagate discoveries between queries.
+A rotating face hash supplies new candidates, using reservoir sampling on overflow and surface-column filing for wide faces.
+EE queries use endpoint VT hits, interior probes and a wider midpoint scan for crowded buckets. They require no edge hash.
+The standard EE frontier expands up to $K-1$ seeds (Section~\ref{sec:theory}).
 Wide-face filing follows the dominant-axis column traversal of conservative surface voxelization~\cite{schwarz2010voxelization}: one column of cells per cell of the face's projection along its normal's dominant axis, a conservative 2D overlap test per column, and the depth range its plane crosses there; we omit the two remaining projection tests, so the filed set is a slight superset.
-A single bitflag (\code{fastBudget}) specializes the fast preset with zero ABI break; keeping the $K-1$ best-first VT frontier and full VT-derived EE allows \code{fast, s=6} to clear Tier~2 ($\ge 99.5\%$ VT \& EE crit) across Metal and CUDA.
+The \code{fastBudget} flag reduces the propagation budget. The current fast preset retains up to three best-first VT expansions and uses both endpoints' VT lists for EE proposals. The historical \code{fast, s=6} measurements in Table~\ref{tab:pareto} predate this change.
 
 \paragraph{\STNCMeshlet{} (code backend \code{meshlet-knn}).}
 Groups primitives into spatially coherent $\le 32\text{F}/\le 32\text{V}$ meshlets (\code{MeshletKnn.metal}, \code{meshlet\_knn.cu}, \code{meshlet\_knn\_warp.py}).
@@ -29,7 +31,7 @@ Compile-time \code{meshletHighRecall} adds reverse hints, 8-neighbor SoA edge Gr
     Graph-JFA Propagation & \STNCHash{}, \STNCMeshlet{}-hi & Pulls top-1/2 hits from 6 rest-geometry neighbors & $O(1)$-step sheet flooding \\
     Lossy Face Hash + Reservoir & \STNCHash{} & 8-slot direct hash, reservoir overflow, surface-column wide faces & Fixes dense folds \& coarse-on-fine \\
     VT-Derived EE + Wide Scan & \STNCHash{}, \STNCMeshlet{} & Zero edge hash; endpoint VT faces + rotating 2$\times$2$\times$2 probes & Eliminates edge-hash build cost \\
-    Best-First Wing Frontier & \STNCHash{} & $K-1=3$ wing expansions (\code{edgeAdj8[0..3]}) & $-63\%$ EE crit misses (Lemma~\ref{lem:wing}) \\
+    Best-First Wing Frontier & \STNCHash{} & Up to three expansions of four wings each & Refines nearby EE candidates \\
     Diversity Reverse Hints & \STNCHash{}, \STNCMeshlet{}-hi & Self-clearing \code{uint4} reverse buffers; opposing vs.\ crease split & Restores symmetric visibility \\
     2-Level FP16 Meshlets & \STNCMeshlet{} & \code{SuperBox32}/\code{MeshletBox32} every $s=6$ or $0.45r$ CFL & Fastest Tier~2 \& Tier~3 on T4 \\
     \midrule

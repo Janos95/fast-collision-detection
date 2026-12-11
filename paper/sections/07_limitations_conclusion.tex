@@ -2,8 +2,8 @@
 \label{sec:conclusion}
 
 \paragraph{Limitations \& Failure Boundary.}
-Equation~\eqref{eq:littles} and Lemma~\ref{lem:wing} isolate the structural failure modes of \STNC{}:
-(i)~topological poles with $\Delta \gg 8$ or sliver edges with $\rho > 4$ (statically detectable at setup);
+Several mechanisms can delay discovery or limit coverage in \STNC{}:
+(i)~high vertex degree $\Delta \gg 8$ or long edges with $\rho=\ell_{\max}/(2r)>4$, which can exceed fixed neighbor or spatial sampling budgets;
 (ii)~new-sheet births when all $K$ endpoint VT slots are saturated by structural same-surface faces;
 (iii)~topology-changing meshes (tearing/fracture) requiring rest-adjacency updates or topology-free fallback;
 (iv)~dense 3D granular piles where $>K$ contacts are simultaneously active (requiring larger $K$, analyzed in \code{bench/topk}); and
@@ -25,4 +25,4 @@ The public API has no inter-body-only query mask, so the benchmark reports that 
 
 \paragraph{Conclusion.}
 \emph{Spatio-Temporal Neighbor Caching} (\STNC{}) reframes dynamic proximity detection from a stateless per-substep spatial rebuild into a fixed-budget temporal cache refreshed by graph propagation, reverse feedback, and CFL-gated spatial discovery.
-Across 13 dynamic scenes on Metal and CUDA, \STNCHash{} and \STNCMeshlet{} achieve up to $99.9\%$ critical recall at $1.3\times$--$2.2\times$ the speed of our optimized exact FP16 BVH8, with zero invalid pairs.
+On 13 scenes, \STNCHash{} at stride two reaches $99.9\%$ mean critical recall for VT and EE with zero invalid pairs. Relative to exact BVH8, the speedup is $1.34\times$ on M5 and $1.25\times$ on T4 (Table~\ref{tab:pareto}). In dense contact, even exact search can omit relevant pairs when $K$ is small. The closed-loop results motivate choosing the slot budget alongside the discovery method.
