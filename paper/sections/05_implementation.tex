@@ -1,7 +1,7 @@
 \section{System Architecture \& Implementations}
 \label{sec:impl}
 
-Our Metal and CUDA implementations share a C++17 topology core and GPU distance routines. Both support \STNCHash{}, \STNCMeshlet{} and the FP16 BVH8 reference.
+Our Metal and CUDA implementations share a C++17 topology core and GPU distance routines. Both support \STNCHash{}, \STNCMeshlet{} and the FP16 BVH8 reference behind one C interface (create, detect, reset), where the detector is a configuration value.
 
 \paragraph{\STNCHash{} (code backend \code{st-knn}).}
 Each primitive retains up to four targets. Graph-JFA and reverse hints propagate discoveries between queries.
