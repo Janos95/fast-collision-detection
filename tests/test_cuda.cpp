@@ -592,6 +592,45 @@ void testMeshletApproachingSheetsNoTunneling() {
     fcd_destroy(det);
 }
 
+void testMeshletVtUniqueAfterRediscovery() {
+    std::printf("[test] CUDA meshlet-knn VT uniqueness after rediscovery\n");
+    // Dense sheets fill both halves of a K=8 list with unequal distances.
+    // Move both sheets together to force discovery while retaining warm seeds.
+    std::vector<float> pos;
+    std::vector<uint32_t> faces;
+    makeTwoSheets(10, 0.0028f, 0.0038f, pos, faces);
+    const auto nv = static_cast<uint32_t>(pos.size() / 3);
+    const auto nf = static_cast<uint32_t>(faces.size() / 3);
+    FcdConfig cfg{};
+    fcd_default_config(FCD_BACKEND_MESHLET_KNN, 0.0075f, &cfg);
+    FcdDetector* det = fcd_create(pos.data(), nv, faces.data(), nf, &cfg);
+    CHECK(det != nullptr, "meshlet-knn detector create failed");
+    if (!det) return;
+    uint32_t cap = 0, eeCap = 0;
+    fcd_get_pair_capacity(det, &cap, &eeCap);
+    std::vector<uint32_t> v(cap), f(cap);
+    for (int step = 0; step < 3; ++step) {
+        if (step) {
+            for (size_t i = 2; i < pos.size(); i += 3) pos[i] += 0.01f;
+        }
+        FcdDetectStats stats{};
+        CHECK(fcd_detect(det, pos.data(), cfg.query_radius, v.data(), f.data(), nullptr, nullptr, &stats) == 0,
+              "meshlet-knn rediscovery failed");
+        CHECK(stats.vt_count > 0, "empty VT output");
+        std::vector<bool> seen(nv * nf);
+        unsigned duplicates = 0;
+        for (uint32_t i = 0; i < stats.vt_count; ++i) {
+            CHECK(v[i] < nv && f[i] < nf, "invalid VT pair");
+            if (v[i] >= nv || f[i] >= nf) continue;
+            const uint32_t key = v[i] * nf + f[i];
+            duplicates += seen[key];
+            seen[key] = true;
+        }
+        CHECKF(duplicates == 0, "step %d repeated %u VT pairs", step, duplicates);
+    }
+    fcd_destroy(det);
+}
+
 void testFoundCountsExceedASmallPairCapacity() {
     std::printf("[test] fcd_get_found_counts reports pairs dropped by a small capacity\n");
     CHECK(fcd_cuda_set_device(0) == 0, "fcd_cuda_set_device(0) failed");
@@ -671,6 +710,7 @@ int main() {
     testCudaGraphAfterSetBackendAndRebuildGuard();
     testMeshletQueryRadiusIncreaseAndCapture();
     testMeshletApproachingSheetsNoTunneling();
+    testMeshletVtUniqueAfterRediscovery();
     testMultiGpuDeviceIsolation();
     testFoundCountsExceedASmallPairCapacity();
 
