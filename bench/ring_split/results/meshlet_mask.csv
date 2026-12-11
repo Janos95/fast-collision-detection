@@ -1,0 +1,197 @@
+scene,step,hops,k,nonlocal_vt,lost_by_tile_veto
+8K Two-Layer Shear,15,1,4,24598,0
+8K Two-Layer Shear,15,1,8,45092,0
+8K Two-Layer Shear,15,2,4,24598,0
+8K Two-Layer Shear,15,2,8,45092,0
+8K Two-Layer Shear,20,1,4,22670,0
+8K Two-Layer Shear,20,1,8,41552,0
+8K Two-Layer Shear,20,2,4,22670,0
+8K Two-Layer Shear,20,2,8,41552,0
+8K Two-Layer Shear,25,1,4,21942,0
+8K Two-Layer Shear,25,1,8,39912,0
+8K Two-Layer Shear,25,2,4,21942,0
+8K Two-Layer Shear,25,2,8,39912,0
+8K Two-Layer Shear,29,1,4,21804,0
+8K Two-Layer Shear,29,1,8,36530,0
+8K Two-Layer Shear,29,2,4,21804,0
+8K Two-Layer Shear,29,2,8,36530,0
+8K Folding Impact,18,1,4,32341,0
+8K Folding Impact,18,1,8,50468,0
+8K Folding Impact,18,2,4,32341,0
+8K Folding Impact,18,2,8,50468,0
+8K Folding Impact,22,1,4,32319,0
+8K Folding Impact,22,1,8,50532,0
+8K Folding Impact,22,2,4,32319,0
+8K Folding Impact,22,2,8,50532,0
+8K Folding Impact,26,1,4,32343,0
+8K Folding Impact,26,1,8,50420,0
+8K Folding Impact,26,2,4,32343,0
+8K Folding Impact,26,2,8,50420,0
+8K Folding Impact,29,1,4,32349,0
+8K Folding Impact,29,1,8,50316,0
+8K Folding Impact,29,2,4,32349,0
+8K Folding Impact,29,2,8,50316,0
+8K Single-Layer Fold,15,1,4,30354,748
+8K Single-Layer Fold,15,1,8,58504,1011
+8K Single-Layer Fold,15,2,4,29996,762
+8K Single-Layer Fold,15,2,8,57972,1102
+8K Single-Layer Fold,20,1,4,29957,742
+8K Single-Layer Fold,20,1,8,58258,984
+8K Single-Layer Fold,20,2,4,29599,744
+8K Single-Layer Fold,20,2,8,57726,999
+8K Single-Layer Fold,25,1,4,29595,751
+8K Single-Layer Fold,25,1,8,57307,986
+8K Single-Layer Fold,25,2,4,29237,754
+8K Single-Layer Fold,25,2,8,56775,992
+8K Single-Layer Fold,29,1,4,29256,755
+8K Single-Layer Fold,29,1,8,56060,996
+8K Single-Layer Fold,29,2,4,28898,770
+8K Single-Layer Fold,29,2,8,55528,1004
+8K Rotated Crossing,15,1,4,21978,0
+8K Rotated Crossing,15,1,8,36568,0
+8K Rotated Crossing,15,2,4,21978,0
+8K Rotated Crossing,15,2,8,36568,0
+8K Rotated Crossing,20,1,4,21488,0
+8K Rotated Crossing,20,1,8,36288,0
+8K Rotated Crossing,20,2,4,21488,0
+8K Rotated Crossing,20,2,8,36288,0
+8K Rotated Crossing,25,1,4,21690,0
+8K Rotated Crossing,25,1,8,35420,0
+8K Rotated Crossing,25,2,4,21690,0
+8K Rotated Crossing,25,2,8,35420,0
+8K Rotated Crossing,29,1,4,21138,0
+8K Rotated Crossing,29,1,8,37280,0
+8K Rotated Crossing,29,2,4,21138,0
+8K Rotated Crossing,29,2,8,37280,0
+32K Two-Layer Shear,15,1,4,130384,32278
+32K Two-Layer Shear,15,1,8,245572,53846
+32K Two-Layer Shear,15,2,4,104040,0
+32K Two-Layer Shear,15,2,8,202802,0
+32K Two-Layer Shear,20,1,4,130354,38806
+32K Two-Layer Shear,20,1,8,241240,61512
+32K Two-Layer Shear,20,2,4,95598,0
+32K Two-Layer Shear,20,2,8,187414,0
+32K Two-Layer Shear,24,1,4,130340,41520
+32K Two-Layer Shear,24,1,8,239194,65132
+32K Two-Layer Shear,24,2,4,91622,0
+32K Two-Layer Shear,24,2,8,179860,0
+32K Single-Layer Fold,15,1,4,129600,48536
+32K Single-Layer Fold,15,1,8,259200,89985
+32K Single-Layer Fold,15,2,4,128858,7613
+32K Single-Layer Fold,15,2,8,256023,14213
+32K Single-Layer Fold,20,1,4,129600,46875
+32K Single-Layer Fold,20,1,8,259200,91854
+32K Single-Layer Fold,20,2,4,128858,9279
+32K Single-Layer Fold,20,2,8,256000,17856
+32K Single-Layer Fold,24,1,4,129600,47601
+32K Single-Layer Fold,24,1,8,259200,94138
+32K Single-Layer Fold,24,2,4,128858,10431
+32K Single-Layer Fold,24,2,8,255980,20446
+8K Tight Twist,18,1,4,32018,1405
+8K Tight Twist,18,1,8,63543,3124
+8K Tight Twist,18,2,4,32011,1844
+8K Tight Twist,18,2,8,63420,3045
+8K Tight Twist,22,1,4,32128,1405
+8K Tight Twist,22,1,8,63752,3124
+8K Tight Twist,22,2,4,32123,1844
+8K Tight Twist,22,2,8,63662,3045
+8K Tight Twist,26,1,4,32184,1405
+8K Tight Twist,26,1,8,63908,3167
+8K Tight Twist,26,2,4,32180,1844
+8K Tight Twist,26,2,8,63793,3045
+8K Tight Twist,29,1,4,32216,1406
+8K Tight Twist,29,1,8,63998,3183
+8K Tight Twist,29,2,4,32212,1844
+8K Tight Twist,29,2,8,63877,3050
+8K Fast Flick,15,1,4,0,0
+8K Fast Flick,15,1,8,0,0
+8K Fast Flick,15,2,4,0,0
+8K Fast Flick,15,2,8,0,0
+8K Fast Flick,20,1,4,0,0
+8K Fast Flick,20,1,8,0,0
+8K Fast Flick,20,2,4,0,0
+8K Fast Flick,20,2,8,0,0
+8K Fast Flick,25,1,4,0,0
+8K Fast Flick,25,1,8,0,0
+8K Fast Flick,25,2,4,0,0
+8K Fast Flick,25,2,8,0,0
+8K Fast Flick,29,1,4,6796,0
+8K Fast Flick,29,1,8,11682,0
+8K Fast Flick,29,2,4,6796,0
+8K Fast Flick,29,2,8,11682,0
+Coarse X-Crossing,15,1,4,2426,0
+Coarse X-Crossing,15,1,8,2748,0
+Coarse X-Crossing,15,2,4,2426,0
+Coarse X-Crossing,15,2,8,2748,0
+Coarse X-Crossing,20,1,4,2421,0
+Coarse X-Crossing,20,1,8,2733,0
+Coarse X-Crossing,20,2,4,2421,0
+Coarse X-Crossing,20,2,8,2733,0
+Coarse X-Crossing,25,1,4,2429,0
+Coarse X-Crossing,25,1,8,2775,0
+Coarse X-Crossing,25,2,4,2429,0
+Coarse X-Crossing,25,2,8,2775,0
+Coarse X-Crossing,29,1,4,2460,0
+Coarse X-Crossing,29,1,8,2808,0
+Coarse X-Crossing,29,2,4,2460,0
+Coarse X-Crossing,29,2,8,2808,0
+10K Unstructured Fold,15,1,4,37210,5155
+10K Unstructured Fold,15,1,8,70378,8762
+10K Unstructured Fold,15,2,4,34964,926
+10K Unstructured Fold,15,2,8,65474,1288
+10K Unstructured Fold,20,1,4,36667,5435
+10K Unstructured Fold,20,1,8,68891,8631
+10K Unstructured Fold,20,2,4,34043,939
+10K Unstructured Fold,20,2,8,63878,1311
+10K Unstructured Fold,25,1,4,36533,5455
+10K Unstructured Fold,25,1,8,68460,8958
+10K Unstructured Fold,25,2,4,33859,947
+10K Unstructured Fold,25,2,8,62993,1325
+10K Unstructured Fold,29,1,4,36483,5400
+10K Unstructured Fold,29,1,8,68235,9178
+10K Unstructured Fold,29,2,4,33798,947
+10K Unstructured Fold,29,2,8,62621,1331
+12K Irregular Sleeve,15,1,4,48000,42181
+12K Irregular Sleeve,15,1,8,95949,82718
+12K Irregular Sleeve,15,2,4,33784,30285
+12K Irregular Sleeve,15,2,8,58126,51289
+12K Irregular Sleeve,20,1,4,48000,42084
+12K Irregular Sleeve,20,1,8,95968,82431
+12K Irregular Sleeve,20,2,4,34322,30747
+12K Irregular Sleeve,20,2,8,59704,52436
+12K Irregular Sleeve,25,1,4,48000,41889
+12K Irregular Sleeve,25,1,8,95976,81688
+12K Irregular Sleeve,25,2,4,34914,30402
+12K Irregular Sleeve,25,2,8,61213,50563
+12K Irregular Sleeve,29,1,4,48000,41878
+12K Irregular Sleeve,29,1,8,95980,81629
+12K Irregular Sleeve,29,2,4,34967,30423
+12K Irregular Sleeve,29,2,8,61245,50495
+Coarse-on-Fine Contact,15,1,4,27277,4526
+Coarse-on-Fine Contact,15,1,8,37780,7746
+Coarse-on-Fine Contact,15,2,4,23292,0
+Coarse-on-Fine Contact,15,2,8,29425,0
+Coarse-on-Fine Contact,20,1,4,26013,4751
+Coarse-on-Fine Contact,20,1,8,35893,7783
+Coarse-on-Fine Contact,20,2,4,21780,0
+Coarse-on-Fine Contact,20,2,8,27478,0
+Coarse-on-Fine Contact,25,1,4,25015,4899
+Coarse-on-Fine Contact,25,1,8,34286,7818
+Coarse-on-Fine Contact,25,2,4,20484,0
+Coarse-on-Fine Contact,25,2,8,25781,0
+Coarse-on-Fine Contact,29,1,4,24655,5032
+Coarse-on-Fine Contact,29,1,8,33715,7842
+Coarse-on-Fine Contact,29,2,4,19986,0
+Coarse-on-Fine Contact,29,2,8,25219,0
+8K Approaching Impact,15,1,4,32632,0
+8K Approaching Impact,15,1,8,64244,0
+8K Approaching Impact,15,2,4,32632,0
+8K Approaching Impact,15,2,8,64244,0
+8K Approaching Impact,21,1,4,32250,0
+8K Approaching Impact,21,1,8,63684,0
+8K Approaching Impact,21,2,4,32250,0
+8K Approaching Impact,21,2,8,63684,0
+8K Approaching Impact,27,1,4,32124,0
+8K Approaching Impact,27,1,8,63246,0
+8K Approaching Impact,27,2,4,32124,0
+8K Approaching Impact,27,2,8,63246,0

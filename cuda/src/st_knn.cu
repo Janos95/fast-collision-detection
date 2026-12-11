@@ -1204,6 +1204,9 @@ __device__ __forceinline__ bool evalEdgeCand(
              adjU1.contains(v0, u1, vertAdj8Raw) || adjU1.contains(v1, u1, vertAdj8Raw))) {
             return false;
         }
+#ifdef FCD_EE_REDIRECT
+        if (FCD_EE_REDIRECT(e, oe, dist2)) return false;
+#endif
         return top.insert(oe, dist2);
     }
     return false;
@@ -1637,6 +1640,9 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
                                               adjU1.contains(v0, u1, vertAdj8Raw) || adjU1.contains(v1, u1, vertAdj8Raw))) {
                                             candOe = ne;
                                             candDist = dist2;
+#ifdef FCD_EE_REDIRECT
+                                            if (FCD_EE_REDIRECT(e, ne, dist2)) candOe = INVALID_ID;
+#endif
                                         }
                                     }
                                 }
