@@ -92,11 +92,14 @@
 
 \begin{teaserfigure}
   \centering
-  \includegraphics[width=\textwidth]{figures/st_knn_fig1.png}
-  \caption{\textbf{Spatio-Temporal Neighbor Caching (\STNC{}) pipeline.}
-  \textbf{(a)}~Each query primitive $e_q$ gathers a bounded candidate pool from temporal reuse, query-mesh neighbors (Graph-JFA), amortized CFL-gated spatial discovery, bidirectional reverse feedback, and target-mesh adjacency.
-  \textbf{(b)}~Exact squared-distance ranking maintains a register-resident Top-$K$ cache ($K=4$).
-  \textbf{(c)}~Pairs within radius $r$ emit as active contacts and seed substep $t+1$.}
+  \includegraphics[width=\textwidth]{figures/st_knn_fig1.pdf}
+  \caption{\textbf{One cache update for a query edge $q$.}
+  (a)~\STNCHash{} rechecks cached targets, takes proposals from query neighbors and reverse hints, and explores edges such as $E$ that share a triangle with a cached edge $A$.
+  (b)~Spatial discovery uses a face hash or a meshlet hierarchy. A motion trigger can add a search between scheduled refreshes (stride six shown).
+  (c)~All five example targets are within radius $r$. At current distances, $E$ ranks second and displaces $D$. The four retained pairs are emitted and their IDs carry forward.}
+  \Description{Two patches of cloth show a query and a nearby edge with an adjacent wing.
+  A grid and nested boxes illustrate the two discovery structures.
+  A new target at 0.42 times the radius replaces one at 0.95 in a four-slot cache.}
   \label{fig:teaser}
 \end{teaserfigure}
 
