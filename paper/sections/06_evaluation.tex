@@ -11,9 +11,11 @@ Our Aaltonen-style flattened exact \code{grid-hash} reference runs in \textbf{17
 
 \paragraph{Optimized in-house vs.\ off-the-shelf baselines.}
 To avoid comparing \STNC{} against a strawman, both in-house baselines in Table~\ref{tab:pareto} are heavily optimized in Metal and CUDA.
-Our \code{bvh8} baseline uses an 8-wide FP16 LBVH with Morton-sorted primitives, bottom-up refit, register-resident Top-$K$ traversal, \emph{temporal Top-$K$ radius warm-start} (seeding each query's pruning threshold from the previous substep's $K$-th nearest distance, cutting exact T4 time by $\sim 17\%$), and an amortized rebuild mode (\code{amort, s=2}) with padded bounds.
+Our \code{bvh8} baseline orders primitives with component-aware spatial-median splits and refits an eight-way FP16 hierarchy bottom-up.
+During traversal, it re-evaluates cached targets at their current positions to tighten the Top-$K$ pruning radius.
+The amortized mode (\code{amort, s=2}) retains up to eight targets per query and reuses the output on skipped steps.
 Our exact \code{grid-hash} baseline uses an Aaltonen-style flattened single-loop $3\times 3\times 3$ neighbor walk for SIMD/warp coherence, compact cell-sorted primitive storage, and register Top-$K$ filtering.
-To anchor these against off-the-shelf academic and production detectors, we also benchmark stock \emph{Newton/Warp} (Section~\ref{sec:newton}) and \emph{GIPC LBVH} on the same Suite~v3 frames and frozen oracle: on its own, our tuned \code{bvh8} is already $9.7\times$ faster than overflow-free Newton/Warp (A100) and $\sim 71\times$ faster than overflow-free GIPC LBVH (T4, 401.5 vs.\ 5.66\,ms), yet \STNC{} still outperforms \code{bvh8} by $1.8$--$2.1\times$.
+We also benchmark stock Newton/Warp (Section~\ref{sec:newton}) and GIPC LBVH on Suite~v3 frames with the same scoring rules. Overflow-free Newton/Warp takes $9.7\times$ the time of exact BVH8 on A100. On T4 the corresponding ratio for overflow-free GIPC LBVH is about $71\times$ (401.5 vs.\ 5.66\,ms). These baselines return full lists within the radius, while BVH8 retains a bounded list for each query.
 
 \begin{table*}[t]
   \centering
@@ -86,7 +88,10 @@ Newton never emits an invalid pair, and every Newton row fails the scorer on blo
 
 \subsection{Wing-Lemma Ablation}
 
-Table~\ref{tab:wing_ablation} validates Corollary~1 on an RTX~5080 (12-scene Suite~v3): expanding wings $K-1 = 3$ times cuts young EE misses by \textbf{74\%} ($31{,}801 \to 8{,}335$) and saturates at $K-1$, with a 4th expansion adding $<0.01\%$ critical recall.
+Table~\ref{tab:wing_ablation} measures the effect of the expansion budget on the 12-scene version of Suite~v3 (RTX~5080).
+Compared with rotating probes, three expansions reduce misses on young EE targets (age 1--3 substeps) by \textbf{74\%} ($31{,}801 \to 8{,}335$).
+A fourth costs another $0.021$\,ms and raises EE Top-4 recall by $0.02$ percentage points, with unchanged critical recall at the reported precision.
+These are empirical results on deforming meshes, where the hypotheses of Corollary~\ref{cor:frontier} need not hold.
 
 \begin{table}[t]
   \centering
@@ -97,11 +102,11 @@ Table~\ref{tab:wing_ablation} validates Corollary~1 on an RTX~5080 (12-scene Sui
     \toprule
     \textbf{EE Step-4 Operator} & \textbf{Exp.} & \textbf{ms} & \textbf{EE Crit} & \textbf{EE Top-4} \\
     \midrule
-    Legacy 4 rotating \code{edgeAdj8} probes & --- & 0.827 & 99.72\% & 99.02\% \\
+    4 rotating probes & --- & 0.827 & 99.72\% & 99.02\% \\
     Wing frontier (1 expansion) & 1 & 0.829 & 99.64\% & 98.79\% \\
     Wing frontier (2 expansions) & 2 & 0.847 & 99.78\% & 99.12\% \\
     \textbf{Wing frontier ($K-1=3$, ours)} & \textbf{3} & \textbf{0.866} & \textbf{99.90\%} & \textbf{99.51\%} \\
-    Wing frontier ($K=4$, saturated) & 4 & 0.887 & 99.90\% & 99.53\% \\
+    Wing frontier (4 expansions) & 4 & 0.887 & 99.90\% & 99.53\% \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -262,9 +267,10 @@ configuration we recommend.
   \caption{NeDO two-layers closed loop (H100, 4{,}040 steps): independent runs with any cloth--cloth crossing,
   the worst run's maximum crossing count, and median detector time per step. $^\dagger$One further run aborted after the cloth blew up.}
   \label{tab:nedo-closedloop}
-  \begin{tabular}{lrrr}
+  \small
+  \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}
     \toprule
-    \textbf{Detector (slots)} & \textbf{Runs crossing} & \textbf{Worst run} & \textbf{Detect ms/step} \\
+    \textbf{Detector (slots)} & \textbf{Runs crossing} & \textbf{Worst} & \textbf{ms/step} \\
     \midrule
     NeDO grid (all pairs) & 0 / 60 & 0 & --- \\
     BVH8 exact (16) & 0 / 60 & 0 & 0.52 \\
@@ -272,7 +278,7 @@ configuration we recommend.
     \STNC{} (4) & 19 / 20 & 1716 & 0.22 \\
     BVH8 exact (4) & 18 / 19$^\dagger$ & 1190 & --- \\
     \bottomrule
-  \end{tabular}
+  \end{tabular*}
 \end{table}
 
 \paragraph{Closed-loop validation (Newton VBD)}
