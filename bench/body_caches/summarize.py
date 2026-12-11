@@ -38,9 +38,9 @@ def check_key(remaining, key):
     remaining.remove(key)
 
 
-def coverage(rows):
+def coverage(rows, modes=MODES, targets=TARGETS):
     remaining = set(
-        product(SCENES, range(2), BACKENDS, MODES, range(3), range(48), ("vt", "ee"))
+        product(SCENES, range(2), BACKENDS, modes, range(3), range(48), ("vt", "ee"))
     )
     reference = {}
     counts = defaultdict(lambda: [0, 0])
@@ -53,7 +53,7 @@ def coverage(rows):
         emitted, extra = int(row["emitted"]), int(row["outside"])
         require(0 <= extra <= emitted, key)
         outside += extra
-        for target in TARGETS:
+        for target in targets:
             hit, total = int(row[target + "_hit"]), int(row[target + "_total"])
             ref = (*group[:2], t, kind, target)
             require(
@@ -75,8 +75,8 @@ def coverage(rows):
     return counts, outside
 
 
-def timings(rows):
-    remaining = set(product(SCENES, range(2), BACKENDS, MODES, range(20)))
+def timings(rows, modes=MODES, repeats=20, matched=("serial", "parallel")):
+    remaining = set(product(SCENES, range(2), BACKENDS, modes, range(repeats)))
     times = defaultdict(list)
     memory = {}
     for row in rows:
@@ -89,13 +89,14 @@ def timings(rows):
     require(not remaining, f"Missing {len(remaining)} timings")
     for scene, order, b in product(SCENES, range(2), BACKENDS):
         require(
-            memory[scene, order, b, "serial"] == memory[scene, order, b, "parallel"], b
+            memory[scene, order, b, matched[0]] == memory[scene, order, b, matched[1]],
+            b,
         )
     return {k: median(v) for k, v in times.items()}, memory
 
 
-def pinch(rows):
-    remaining = set(product(SIZES, BACKENDS, MODES, range(-1, 5)))
+def pinch(rows, modes=MODES):
+    remaining = set(product(SIZES, BACKENDS, modes, range(-1, 5)))
     remaining.update((n, "analytic", "all", 0) for n in SIZES)
     slip = defaultdict(list)
     replay = {}

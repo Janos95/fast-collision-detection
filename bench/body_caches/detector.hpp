@@ -69,23 +69,42 @@ struct Library {
     }
 };
 
+enum class Filter { Global, Self, Cross };
+struct CacheSpec {
+    Filter filter;
+    unsigned k;
+    string name() const {
+        if (k != 4 && k != 8)
+            throw std::runtime_error("unsupported cache width");
+        auto prefix = filter == Filter::Global ? "global" : filter == Filter::Self ? "self" : "cross";
+        return prefix + std::to_string(k);
+    }
+};
+
+struct Mode {
+    string name;
+    CacheSpec first;
+    unsigned external = 0; // Nonzero only for split searches.
+    bool parallel = false;
+};
+
 struct Cache {
     Library lib;
-    const string variant;
+    const Filter filter;
     const unsigned k, nv, ne;
     Buffer<uint32_t> out;
     uint32_t *v, *f, *a, *b, *counts;
     decltype(&fcd_cuda_encode_detect) encode;
     decltype(&fcd_reset) reset;
     std::unique_ptr<FcdDetector, decltype(&fcd_destroy)> handle;
-    Cache(const rd::Scene &s, const Mesh &mesh, const string &backend, const string &name)
-        : lib(name), variant(name), k(name == "global8" ? 8 : 4), nv(mesh.vertexCount * k),
-          ne(mesh.edgeCount * k), out(2 * nv + 2 * ne + 2), v(out.data), f(v + nv), a(f + nv), b(a + ne),
-          counts(b + ne), encode(lib.get<decltype(encode)>("fcd_cuda_encode_detect")),
+    Cache(const rd::Scene &s, const Mesh &mesh, const string &backend, CacheSpec spec)
+        : lib(spec.name()), filter(spec.filter), k(spec.k), nv(mesh.vertexCount * k), ne(mesh.edgeCount * k),
+          out(2 * nv + 2 * ne + 2), v(out.data), f(v + nv), a(f + nv), b(a + ne), counts(b + ne),
+          encode(lib.get<decltype(encode)>("fcd_cuda_encode_detect")),
           reset(lib.get<decltype(reset)>("fcd_reset")),
           handle(nullptr, lib.get<decltype(&fcd_destroy)>("fcd_destroy")) {
         bool hash = backend == "hash";
-        if (name == "self4" || name == "cross4") {
+        if (filter != Filter::Global) {
             auto set =
                 lib.get<int (*)(unsigned, const uint32_t *)>(hash ? "set_hash_bodies" : "set_meshlet_bodies");
             if (set(mesh.vertexCount, s.body.data()))
@@ -126,11 +145,15 @@ struct Detector {
     cudaEvent_t ready, done;
     std::vector<uint32_t> v, f, a, b;
     FcdDetectStats counts{};
-    Detector(const rd::Scene &sc, const Mesh &mesh, const string &backend, const string &mode)
-        : s(sc), m(mesh), parallel(mode == "parallel"), input(s.rest.size()),
-          first(s, m, backend, (parallel || mode == "serial") ? "self4" : mode) {
-        if (first.variant == "self4")
-            second = std::make_unique<Cache>(s, m, backend, "cross4");
+    Detector(const rd::Scene &sc, const Mesh &mesh, const string &backend, const Mode &mode)
+        : s(sc), m(mesh), parallel(mode.parallel), input(s.rest.size()), first(s, m, backend, mode.first) {
+        if (mode.external) {
+            if (mode.first.filter != Filter::Self)
+                throw std::runtime_error("split searches require a self cache");
+            second = std::make_unique<Cache>(s, m, backend, CacheSpec{Filter::Cross, mode.external});
+        } else if (parallel) {
+            throw std::runtime_error("parallel update requires two caches");
+        }
         check(cudaStreamCreateWithFlags(&lane, cudaStreamNonBlocking));
         check(cudaStreamCreateWithFlags(&other, cudaStreamNonBlocking));
         check(cudaEventCreateWithFlags(&ready, cudaEventDisableTiming));
@@ -188,7 +211,7 @@ struct Detector {
                     ++used[u] > c.k)
                     throw std::runtime_error("invalid ownership or capacity");
                 bool cross = ee ? rd::crossEe(s, m, u, w) : rd::crossVt(s, m, u, w);
-                if ((c.variant == "self4" && cross) || (c.variant == "cross4" && !cross))
+                if ((c.filter == Filter::Self && cross) || (c.filter == Filter::Cross && !cross))
                     throw std::runtime_error("wrong body class");
             }
         }

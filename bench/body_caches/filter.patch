@@ -54,6 +54,20 @@
 +        if (!BODY_CROSS && dist2 >= LOCAL_CREASE_R2 &&
              (adjU0.contains(v0, u0, vertAdj8Raw) || adjU0.contains(v1, u0, vertAdj8Raw) ||
               adjU1.contains(v0, u1, vertAdj8Raw) || adjU1.contains(v1, u1, vertAdj8Raw))) {
+@@ -1623,5 +1625,5 @@
+                             const uint32_t v0 = __float_as_uint(gp0.w);
+                             const uint32_t v1 = __float_as_uint(gp1.w);
+-                            if (u0 != v0 && u0 != v1 && u1 != v0 && u1 != v1) {
++                            if (acceptBody(u0, v0) && (BODY_CROSS || (u0 != v0 && u0 != v1 && u1 != v0 && u1 != v1))) {
+                                 const float3 q0 = make_float3(gp0.x, gp0.y, gp0.z);
+                                 const float3 q1 = make_float3(gp1.x, gp1.y, gp1.z);
+@@ -1636,5 +1638,5 @@
+                                     const float dist2 = closestEdgeEdgeDistSqFast(p0, d1, aLenSq, invA, q0, d2, eLenSq, invE);
+                                     if (dist2 < top.worstDist()) {
+-                                        if (dist2 < LOCAL_CREASE_R2 ||
++                                        if (BODY_CROSS || dist2 < LOCAL_CREASE_R2 ||
+                                             !(adjU0.contains(v0, u0, vertAdj8Raw) || adjU0.contains(v1, u0, vertAdj8Raw) ||
+                                               adjU1.contains(v0, u1, vertAdj8Raw) || adjU1.contains(v1, u1, vertAdj8Raw))) {
 --- a/meshlet_knn.cu
 +++ b/meshlet_knn.cu
 @@ -7,4 +7,7 @@

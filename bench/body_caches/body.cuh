@@ -4,8 +4,8 @@
 #include <algorithm>
 #include <cstdint>
 
-#if FCD_ST_KNN_SLOTS != 4 || !defined(BODY_CROSS)
-#error The body filter only covers the K=4 candidate paths.
+#if (FCD_ST_KNN_SLOTS != 4 && FCD_ST_KNN_SLOTS != 8) || !defined(BODY_CROSS)
+#error The body filter requires a K=4 or K=8 build with BODY_CROSS.
 #endif
 
 // Benchmark only. Each loaded variant processes one fixed topology at a time.
