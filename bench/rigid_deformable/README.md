@@ -3,6 +3,8 @@
 Standalone experiments for [issue #115](https://github.com/LuckyIYI/fast-collision-detection/issues/115).
 The CUDA backends, frozen oracle, and Suite v3 scenes are unchanged.
 
+See [the cross-body budget study](BUDGET.md) for a rolling-sphere ranking sweep and a two-sided, closed-loop guided pinch with deformable pads.
+
 ## Scope
 
 Three prescribed trajectories use closed, welded triangle boundaries of 3D bodies:
