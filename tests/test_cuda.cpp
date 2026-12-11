@@ -147,13 +147,21 @@ void testCudaGraphCaptureAllBackends() {
     };
     const char* names[] = { "st-knn", "bvh8", "grid-hash", "meshlet-knn" };
 
-    for (int b = 0; b < 4; ++b) {
+    // Also capture ST-kNN and BVH8 immediately after first selecting them on a
+    // grid-only detector. A reset before selection must skip absent workspaces.
+    for (int i = 0; i < 6; ++i) {
+        const int b = i % 4;
+        const bool switched = i >= 4;
         (void)cudaGetLastError();
         FcdConfig cfg{};
-        fcd_default_config(backends[b], qR, &cfg);
+        fcd_default_config(switched ? FCD_BACKEND_GRID_HASH : backends[b], qR, &cfg);
         FcdDetector* det = fcd_create(pos.data(), nv, faces.data(), nf, &cfg);
         CHECKF(det != nullptr, "%s create failed", names[b]);
         if (!det) continue;
+        if (switched) {
+            fcd_reset(det);
+            fcd_set_backend(det, backends[b]);
+        }
 
         uint32_t maxVt = 0u, maxEe = 0u;
         fcd_get_pair_capacity(det, &maxVt, &maxEe);
