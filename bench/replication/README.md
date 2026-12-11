@@ -1,0 +1,71 @@
+# Replicating Suite v3
+
+This snapshot accompanies [#161](https://github.com/LuckyIYI/fast-collision-detection/issues/161).
+It measures the eight native configurations at **one common detector revision**.
+The M5 and Tesla T4 reference table in the paper is a historical comparison.
+Keep these new results separate, particularly for the updated fast preset.
+
+## Protocol
+
+Measure a clean checkout of `85b612a9297ec6c8bf7c4688f48cd4074d34f036` using
+the default four-slot STNC configuration. Record the compiler, OS, GPU, driver,
+timing path and revision with each group. Use a fresh directory per device.
+The following examples write outside the checkout.
+
+```sh
+# Metal
+mkdir -p ../m5
+swift build -c release
+for i in 1 2 3 4 5 6; do
+    .build/release/fcd-bench --json "../m5/m$i.json" || exit 1
+done
+
+# CUDA, device-only timing
+mkdir -p ../rtx
+bash scripts/build_cuda.sh
+for i in 1 2 3 4 5 6; do
+    .build/cuda/fcd-bench-cuda --device-only --json "../rtx/c$i.json" || exit 1
+done
+```
+
+With this PR's analysis code, run the following from the repository root
+using Python 3.9 or later. Each argument requests a separate device summary.
+
+```sh
+python3 bench/replication/test_summary.py
+python3 bench/replication/summarize.py ../m5 ../rtx
+# Without arguments the script reads the bundled runs.
+python3 bench/replication/summarize.py
+```
+
+The validator requires at least three logs per device, all 13 distinct
+scenes and all eight configurations per scene. It checks for malformed
+pairs, per-scene bloat above 2.5, missing results, non-finite values and
+inconsistent summaries. CUDA writes four decimals, so the sum check
+allows for independent rounding in each row. The logs omit commit and timing
+mode. Check these manually before grouping files. Keep raw logs even if a
+run fails validation.
+
+## Reading the [results](summary.md)
+
+- The frozen harness sums per-scene GPU times after omitting the first five
+  steps of each scene. Metal uses per-detect GPU times. CUDA device-only
+  uses resident position buffers and a timed stream interval. The reported
+  ratios compare modes within one device and run.
+- Times are medians of the complete suite totals with ranges across runs.
+  The relative time is the median of the paired BVH8 / method ratios.
+  Recall is the mean of the harness's per-run averages. Each scene receives
+  equal weight regardless of how many contacts it contains.
+- The snapshot includes two batches of three complete runs on each platform.
+  The first M5 batch was more variable, so both batches are included.
+  Small differences in time should be interpreted in light of the range.
+- The BVH8 mode called `exact` performs a full traversal at every step.
+  The displayed 100.0% hides small disagreements with the CPU reference.
+  On 32K Two-Layer Shear, for example, the first M5 run has 99.9856% critical
+  EE recall. Invalid counts measure malformed output, independently of
+  missed reference slots.
+
+| Logs | Hardware and software | Timing |
+|---|---|---|
+| [M5](results/m5) | Apple M5, macOS 26.7.1, Swift 6.3.3 | Release Metal |
+| [RTX](results/rtx) | NVIDIA RTX PRO 6000 Blackwell Server Edition, Linux, CUDA 12.8.93, driver 580.159.04 | CUDA device-only, sm_120 |
