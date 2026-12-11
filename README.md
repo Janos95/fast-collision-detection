@@ -120,6 +120,8 @@ fcd_detect(det, cur_pos, 0.0075f, vt_v, vt_f, ee_0, ee_1, &stats);
 fcd_destroy(det);
 ```
 
+For parallel simulations, the [multi-environment CUDA benchmark](bench/multi_env/) measures batch latency, throughput and device memory with one detector per world.
+
 ## Python Interface (`python/fast_collision.py`)
 
 ```bash
