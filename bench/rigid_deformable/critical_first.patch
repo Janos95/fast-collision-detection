@@ -1,0 +1,33 @@
+--- a/bvh8.cu
++++ b/bvh8.cu
+@@ -4,0 +5 @@
++#include "critical_first.cuh"
+@@ -621,0 +623 @@
++    CriticalFirst rank{0.25f * faceU.queryRadiusSq};
+@@ -674,0 +677 @@
++                    rank.mark(topCnt, rank.preferred(d2, v, a));
+@@ -684 +687 @@
+-                worstIdx = bvh8WorstIdx<TOP_K>(topD2, r2);
++                worstIdx = rank.worst(topD2, r2);
+@@ -740,0 +744,3 @@
++                            const bool priority = rank.preferred(d2, v, a);
++                            if (topCnt == TOP_K && !rank.beats(worstIdx,topD2[worstIdx],d2,priority)) continue;
++                            rank.mark(topCnt == TOP_K ? worstIdx : topCnt, priority);
+@@ -748 +754 @@
+-                                    worstIdx = bvh8WorstIdx<TOP_K>(topD2, r2);
++                                    worstIdx = rank.worst(topD2, r2);
+@@ -759 +765 @@
+-                                worstIdx = bvh8WorstIdx<TOP_K>(topD2, r2);
++                                worstIdx = rank.worst(topD2, r2);
+@@ -910,0 +917 @@
++                    rank.mark(topCnt, rank.preferred(d2, u0, v0));
+@@ -920 +927 @@
+-                worstIdx = bvh8WorstIdx<TOP_K>(topD2, r2);
++                worstIdx = rank.worst(topD2, r2);
+@@ -1035,0 +1043,3 @@
++                            const bool priority = rank.preferred(d2, u0, v0);
++                            if (topCnt == TOP_K && !rank.beats(worstIdx,topD2[worstIdx],d2,priority)) continue;
++                            rank.mark(topCnt == TOP_K ? worstIdx : topCnt, priority);
+@@ -1048 +1058 @@
+-                                worstIdx = bvh8WorstIdx<TOP_K>(topD2, r2);
++                                worstIdx = rank.worst(topD2, r2);

@@ -1,11 +1,37 @@
+#include "budget_policy.hpp"
 #include "scoring.hpp"
 #include <cstdio>
 #include <stdexcept>
 
 namespace rd=rigid_deformable;
 static void require(bool ok,const char* message) { if(!ok) throw std::runtime_error(message); }
+// Cross-body slots are a floor. Spare slots must return to global distance order.
+static void checkBudget() {
+    const std::vector<rd::Partner> ranked{
+        {1,0,false}, {2,1,false}, {3,2,false}, {4,3,false},
+        {5,4,true}, {6,5,true}, {7,6,true}, {8,7,true}, {9,8,true}
+    };
+    auto check = [&](rd::Policy rule, std::vector<unsigned> expected) {
+        std::vector<unsigned> selected;
+        rd::choose(ranked, rule, 7.f, [&](rd::Partner p) { selected.push_back(p.id); });
+        require(selected == expected, "incorrect reservation, cutoff or refill");
+    };
+    check({"global",4,0,false}, {0,1,2,3});
+    check({"wider",8,0,false}, {0,1,2,3,4,5,6,7});
+    check({"reserve",4,1,false}, {4,0,1,2});
+    check({"all",4,4,false}, {4,5,6,7});
+    check({"critical",4,4,true}, {4,5,0,1}); // d2 == 7 is outside the strict gate
+    std::vector<rd::Partner> shortList{{1,0,true},{2,1,true}};
+    unsigned count=0;
+    rd::choose(shortList, {"short",4,1,true}, 7.f, [&](rd::Partner p) {
+        require(p.id==count++, "lost or repeated cross-body partner");
+    });
+    require(count==2, "underfilled short list");
+}
+
 int main() {
     try {
+        checkBudget();
         unsigned frames=0;
         std::map<std::string,std::vector<std::array<size_t,4>>> referenceCounts;
         for(bool reversed:{false,true}) for(const auto& s:rd::makeScenes(3,8,reversed)) {
