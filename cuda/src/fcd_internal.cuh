@@ -25,7 +25,14 @@ static constexpr bool EE_BOTH_SIDES = true;
 static constexpr bool EE_BOTH_SIDES = false;
 #endif
 
+#ifdef FCD_SPLIT
+struct StCudaParams : FcdStParams {
+    const uint32_t* bodyIds;
+    bool external;
+};
+#else
 using StCudaParams = FcdStParams;
+#endif
 using StFaceGeo = FcdStFaceGeo;
 using StEdgeGeo = FcdStEdgeGeo;
 using Bvh8CudaParams = FcdBvh8Params;
