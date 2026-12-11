@@ -413,6 +413,23 @@ static void testGpuMathPrimitives() {
     const FcdF3 q2b = fcd_f3(0.5f, 0.5f, 0.003f);
     EXPECT_NEAR(fcd_edge_dist_sq_bvh(q1a, q1d, 1.0f, 1.0f, q2a, q2b), 9.0e-6f, 1e-8f);
 
+    // Fast EE cycles through every (neighbor pair, secondary slot) combination.
+    for (uint32_t slots : {4u, 8u}) {
+        uint32_t seen[3] = {};
+        for (uint32_t step = 0; step < 3u * (slots - 1u); ++step) {
+            const uint32_t slot = fcd_st_ee_secondary_slot(step, slots, true);
+            EXPECT_TRUE(slot > 0u && slot < slots);
+            if (slot < slots) seen[step % 3u] |= 1u << slot;
+            EXPECT_TRUE(fcd_st_ee_secondary_slot(step, slots, false) == 1u + step % (slots - 1u));
+        }
+        for (auto mask : seen) EXPECT_TRUE(mask == (1u << slots) - 2u);
+    }
+    EXPECT_TRUE(fcd_st_fast_wing_seed(CORE_INVALID_ID, 5u, 9u) == 5u);
+    EXPECT_TRUE(fcd_st_fast_wing_seed(8u, 5u, 9u) == 5u);
+    EXPECT_TRUE(fcd_st_fast_wing_seed(5u, 5u, 9u) == 9u);
+    EXPECT_TRUE(fcd_st_fast_wing_seed(5u, 5u, CORE_INVALID_ID) == 5u);
+    EXPECT_TRUE(fcd_st_fast_wing_seed(5u, CORE_INVALID_ID, CORE_INVALID_ID) == CORE_INVALID_ID);
+
     // PR #17 reservoir slot stays in [0, slot]
     for (uint32_t s = 8u; s < 64u; ++s) {
         const uint32_t r = fcd_st_reservoir_slot(123u + s, 7u, s);

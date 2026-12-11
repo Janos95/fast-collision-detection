@@ -1064,7 +1064,7 @@ kernel void st_prop_ee(
                     evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.w, edgeGeo, edgePerm, top);
                 }
 
-                uint secondarySlot = 1u + u.edgeProbePhase % 3u;
+                uint secondarySlot = fcd_st_ee_secondary_slot(u.edgeProbePhase, 4u, kFastMode);
                 if (kFastMode) {
                     uint r = u.edgeProbePhase % 3u;
                     for (uint nbrOff = 0u; nbrOff < 2u; nbrOff++) {
@@ -1165,11 +1165,10 @@ kernel void st_prop_ee(
                     }
                 }
 
-                // Wing frontier (see st_knn.cu): expand the four wings (edgeAdj8 slots 0..3) of the
-                // closest entry not yet expanded, once for each of the first three entries the list
-                // holds here (K-1 expansions, paper Sec. 3); in Tier-3 kFastMode, expand top.id0's 4 wings.
+                // Expand four wings per seed. Standard runs up to three best-first
+                // expansions. Fast selects a single seed using the previous cache.
                 if (kFastMode) {
-                    uint seed = top.id0;
+                    uint seed = fcd_st_fast_wing_seed(own.x, top.id0, top.id1);
                     if (seed != INVALID_ID) {
                         for (uint k = 0u; k < 4u; k++) {
                             uint ne = loadAdj8Elem(edgeAdj8, seed, k);

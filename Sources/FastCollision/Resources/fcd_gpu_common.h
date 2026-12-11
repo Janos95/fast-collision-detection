@@ -160,6 +160,19 @@ FCD_GPU_FN int32_t fcd_floor_i32(float x) { return static_cast<int32_t>(FCD_FLOO
 #undef FCD_FLOOR
 #endif
 
+/* Fast EE visits one of three neighbor pairs per step. Advance the secondary
+ * slot only after a complete sweep. Using phase % 3 for both choices would
+ * permanently couple each pair to just one secondary slot at K=4. */
+FCD_GPU_FN uint32_t fcd_st_ee_secondary_slot(uint32_t phase, uint32_t slots, bool fast) {
+    return 1u + (fast ? phase / 3u : phase) % (slots - 1u);
+}
+
+/* One wing expansion per fast step. Give a new nearest target priority. If
+ * the same target still leads, spend this step on the runner-up when present. */
+FCD_GPU_FN uint32_t fcd_st_fast_wing_seed(uint32_t previous, uint32_t first, uint32_t second) {
+    return first == previous && second != FCD_INVALID_ID ? second : first;
+}
+
 /* ---------- Shared Spatial Hashing & Reservoir Sampling ---------- */
 
 FCD_GPU_FN uint32_t fcd_hash_cell3(int32_t cx, int32_t cy, int32_t cz, uint32_t mask) {
