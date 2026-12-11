@@ -67,6 +67,30 @@ Thus improving discovery alone could close the latter gap while leaving the rank
   \label{fig:contact-audit}
 \end{figure}
 
+\paragraph{Can local pairs use a separate list?}
+We define the hop distance between two edges as the shortest path on the mesh between any two of their endpoints.
+For this experiment a \emph{distant} pair has distance greater than two hops, independently of rest separation.
+At each scored step we rank the nearest four eligible distant targets per owner from scratch. This tests whether the detector can find targets that a global Top-4 may never select.
+We also score the original Top-4 at that same step. Both references remain fixed as we vary $K$ and the exclusion rule.
+
+On CUDA we compare a wider filter with a separate local pass (Figure~\ref{fig:ring-split}).
+The filter rejects pairs within two hops unless closer than 2.4\,mm.
+The split moves pairs within one or two hops out of the EE cache and checks them directly at every step.
+One-hop pairs retain the 2.4\,mm cutoff. For second-hop pairs we test either that same cutoff or the full query radius.
+We keep VT discovery unchanged. A coarser rule that discarded every meshlet containing any face within two hops of a query vertex would block 121,857 of 137,987 distant VT Top-4 slots on the sleeve, even allowing for ties.
+
+On the sleeve the full two-ring split raises distant EE recall from $4.4\%$ to $94.0\%$ for \STNCHash{} and from $2.6\%$ to $42.4\%$ for \STNCMeshlet{} ($3.5\%$ to $72.3\%$ for high recall).
+The split emits over six times as many EE pairs as the four-slot baseline and more than doubles detector time.
+On the coarser \emph{8K Single-Layer Fold}, all three baselines already recover over $97\%$ of distant slots.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/ring_split.pdf}
+  \caption{\textbf{Exclusion and separate local checks on 12K Irregular Sleeve.} Current-step EE recall pooled over four observations against the distant and original Top-4 references, and median GPU time per step on RTX PRO 6000 Blackwell (\code{bench/ring\_split}). All variants use four slots unless marked otherwise. Time includes VT, EE and any extra local checks.}
+  \Description{Both two-ring splits raise distant recall. Only the full split also maintains high original recall. Hash finds more distant targets than either meshlet variant.}
+  \label{fig:ring-split}
+\end{figure*}
+
 \subsection{Newton/Warp on Suite~v3 (NVIDIA~A100)}
 \label{sec:newton}
 
@@ -329,6 +353,17 @@ Each search also resets VBD's bound on vertex motion, so part of the benefit may
   \Description{Four plots show frame time versus the number of runs with any penetration. With four slots, increasing search frequency drops the count from 11 to 0 for BVH8, 12 to 1 for Hash, 12 to 3 for Meshlet and 12 to 0 for the high-recall Meshlet.}
   \label{fig:vbd-tradeoff}
 \end{figure*}
+
+\emph{Local checks in the solver.}
+We repeat the fine crumple on RTX PRO 6000 Blackwell with the policies in Figure~\ref{fig:ring-split}.
+In five 60-frame trials per configuration, four-slot \STNCHash{} shows penetrations in all five standard trials and two with the full two-ring split.
+Median frame time from three separate timing runs rises from 17.0 to 40.4\,ms.
+Both four-slot meshlet variants still penetrate in all five trials.
+Standard eight-slot \STNCHash{} has one run with penetrations at 22.5\,ms per frame.
+We selected two eight-slot comparisons for ten additional trials per configuration.
+Standard and one-ring split \STNCHash{} each show penetrations in one of ten trials.
+High-recall \STNCMeshlet{} shows penetrations in ten of ten standard trials and six of ten with the full two-ring split. The corresponding frame times in the original timing sweep are 23.2 and 44.5\,ms.
+These small samples show the cost of supplying additional pairs and the variation across runs.
 
 \emph{Triangle shape.}
 The sheets above are grids of right triangles.
