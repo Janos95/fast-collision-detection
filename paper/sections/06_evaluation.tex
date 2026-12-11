@@ -240,7 +240,6 @@ Raw counts, both timing batches, source revisions and the BVH8 pair audit accomp
 \subsection{Unified Ablations, Closed-Loop Simulation \& Scaling}
 % TODO (Coalition, Paper RFC #114):
 % - Full operator ablation table on M5 & T4 (13 scenes; claimed by @Frank-ZY-Dou)
-% - Table 8 K=8 rows for STNC-Hash / STNC-Meshlet (pending A10 run)
 % - Refresh tab:pareto & pareto_frontier.pdf after final Metal/CUDA tuning settles
 
 \paragraph{Closed-loop validation (NeDO)}
@@ -286,18 +285,26 @@ NeDO's scene is contact-dense throughout.
 To find where four slots suffice, we repeat the test in Newton's Vertex Block Descent (VBD) cloth solver~\cite{chen2024vbd} on four scenes of about 32{,}000 vertices: a sheet dropped on its edge (\emph{crumple}), five sheets dropped on a ball (\emph{stack}), the crumple on a finer mesh with a wider search radius (\emph{fine crumple}), and a sheet wrung by two ends (\emph{twist}).
 The solver is unmodified (10 substeps per frame, 4 iterations); only its contact list changes, and it searches twice per substep by default.
 After every frame a separate double-precision test counts penetrations, cloth edges that pass through a triangle they share no vertex with.
-Newton's own detector, which keeps every pair in range, never penetrates.
+For the Newton reference we disable its one-ring filter and allocate room for all in-range pairs. We observe no penetrations in those runs.
 
 Table~\ref{tab:vbd-closedloop} separates two regimes.
 On crumple and stack, where the search radius $r$ is below the mean edge length, \STNCHash{} and exact BVH8 with four slots stay penetration-free; \STNCMeshlet{} leaves a few penetrations in crumple.
 On fine crumple, where $r$ is about twice the mean edge length, and on twist, every four-slot detector penetrates in nearly every run, exact BVH8 included, so the slot budget is too small there.
-Twelve slots never penetrate in our runs. With eight, exact BVH8 and \STNCHash{} stay penetration-free on fine crumple, while \STNCMeshlet{} still penetrates in 8 of 12 runs (11 of 12 with high recall); in twist each eight-slot detector penetrates in at least one of two runs, with at most 5 penetrations.
+Exact BVH8 with twelve slots has no penetrations in the fine-crumple and twist trials. With eight, exact BVH8 and \STNCHash{} stay penetration-free on fine crumple, while \STNCMeshlet{} still penetrates in 8 of 12 runs (11 of 12 with high recall); in twist each eight-slot detector penetrates in at least one of two runs, with at most 5 penetrations.
 
-\emph{Searching more often} is a second remedy.
+\emph{Searching more often} is a second remedy (Figure~\ref{fig:vbd-tradeoff}).
 Searching before every solver iteration (five times per substep) cuts fine crumple from 47 of 48 four-slot runs penetrating to 4 of 48, for 14--27\% more time per frame; exact BVH8 with 16 slots costs $2.2\times$ its four-slot time.
 Searching more often reduces twist penetrations by more than an order of magnitude but does not remove them.
 Repeating the \STNCHash{} search four times at the same positions still penetrates in 7 of 12 fine-crumple runs, so most of the benefit needs the cloth to move between searches.
 Each search also resets VBD's bound on vertex motion, so part of the benefit may come from the solver rather than from the fresher list.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/vbd_tradeoff.pdf}
+  \caption{\textbf{More searches or more slots?} On fine crumple, five searches per substep with four slots cost less per frame than two searches with eight slots for all four detectors. For \STNCHash{} the former has one run with penetration and the latter has none. The meshlet variants favor more searches on both axes. Each point combines twelve 60-frame penetration trials with separate end-to-end timing runs after 100 frames on NVIDIA~A10 (Table~\ref{tab:vbd-closedloop}).}
+  \Description{Four plots show frame time versus the number of runs with any penetration. With four slots, increasing search frequency drops the count from 11 to 0 for BVH8, 12 to 1 for Hash, 12 to 3 for Meshlet and 12 to 0 for the high-recall Meshlet.}
+  \label{fig:vbd-tradeoff}
+\end{figure*}
 
 \emph{Triangle shape.}
 The sheets above are grids of right triangles.
@@ -313,7 +320,7 @@ The scoreboard's oracle applies the same filter, so its recall cannot show this 
 
 \begin{table*}[t]
   \centering
-  \caption{\textbf{Newton VBD closed loop (NVIDIA~A10, about 32{,}000 vertices).} Runs with any penetration out of all runs, with the worst run's peak count in parentheses; $r/h$ is the search radius over the mean edge length at rest. Crumple and stack run for 300 frames, fine crumple for 60 and twist for 1{,}000. ``Every iteration'' searches before each solver iteration instead of twice per substep. The last column is the fine-crumple frame time; Newton's is omitted because its contact buffers had to be enlarged for that scene (on crumple it takes 304\,ms, against 60--68\,ms with four slots). The eight-slot \STNC{} rows were measured later, at commit c842bc3; on that build the four-slot frame times are within 1.5\,ms of the ones shown.}
+  \caption{\textbf{Newton VBD closed loop (NVIDIA~A10, about 32{,}000 vertices).} Runs with any penetration out of all runs, with the worst run's peak count in parentheses; $r/h$ is the search radius over the mean edge length at rest. Crumple and stack run for 300 frames, fine crumple for 60 and twist for 1{,}000. ``Every iteration'' searches before each solver iteration instead of twice per substep. The last column is the fine-crumple frame time; Newton's is omitted because its contact buffers had to be enlarged for that scene (on crumple it takes 304\,ms, against 60--68\,ms with four slots). Eight-slot \STNC{} timings are medians of two later measurements at commit \code{c842bc3}. The corresponding four-slot controls are within 1.5\,ms of the values shown.}
   \label{tab:vbd-closedloop}
   \small
   \begin{tabular}{@{}lrrrrr@{}}
