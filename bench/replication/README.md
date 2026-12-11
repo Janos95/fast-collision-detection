@@ -59,6 +59,9 @@ run fails validation.
 - The snapshot includes two batches of three complete runs on each platform.
   The first M5 batch was more variable, so both batches are included.
   Small differences in time should be interpreted in light of the range.
+- The M4 Pro group is an independent replication with one batch of three runs.
+  Ordinary desktop applications were open during the runs, at a few percent
+  CPU each, so treat its ranges as an upper bound on an idle machine.
 - The BVH8 mode called `exact` performs a full traversal at every step.
   The displayed 100.0% hides small disagreements with the CPU reference.
   On 32K Two-Layer Shear, for example, the first M5 run has 99.9856% critical
@@ -69,3 +72,4 @@ run fails validation.
 |---|---|---|
 | [M5](results/m5) | Apple M5, macOS 26.7.1, Swift 6.3.3 | Release Metal |
 | [RTX](results/rtx) | NVIDIA RTX PRO 6000 Blackwell Server Edition, Linux, CUDA 12.8.93, driver 580.159.04 | CUDA device-only, sm_120 |
+| [M4 Pro](results/m4pro) | Apple M4 Pro (14 CPU / 20 GPU cores), macOS 27.2, Swift 6.4.2 | Release Metal |
