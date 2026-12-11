@@ -1,12 +1,15 @@
 """Python + NumPy bindings for FastCollision (st-knn, bvh8 & grid-hash on Apple Metal and NVIDIA CUDA)."""
 
 from __future__ import annotations
+
 import ctypes
 import os
-from pathlib import Path
 import sys
 import warnings
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal, Optional, Tuple
+
 import numpy as np
 
 
@@ -284,4 +287,137 @@ class CollisionDetector:
             self._handle = None
 
     def __del__(self) -> None:
+        self.close()
+
+
+class _Search(ctypes.Structure):
+    _fields_ = [
+        ("backend", ctypes.c_int32),
+        ("k", ctypes.c_uint32),
+        ("stride", ctypes.c_uint32),
+        ("query_radius", ctypes.c_float),
+        ("meshlet_high_recall", ctypes.c_uint32),
+    ]
+
+
+@dataclass(frozen=True)
+class SearchConfig:
+    """One independent CUDA candidate cache. Stride controls periodic discovery."""
+
+    backend: Literal["hash", "meshlet", "st-knn", "meshlet-knn"] = "hash"
+    k: int = 4
+    stride: int = 2
+    query_radius: float = 0.0075
+    meshlet_high_recall: bool = False
+
+    def _native(self):
+        backend = {"hash": 0, "st-knn": 0, "meshlet": 3, "meshlet-knn": 3}.get(self.backend)
+        if backend is None:
+            raise ValueError("Expected hash or meshlet backend")
+        if not isinstance(self.k, int) or self.k not in (4, 8):
+            raise ValueError("k must be 4 or 8")
+        if not isinstance(self.stride, int) or not 1 <= self.stride <= 0xFFFFFFFF:
+            raise ValueError("stride must be a positive uint32")
+        if self.meshlet_high_recall and backend != 3:
+            raise ValueError("High recall requires the meshlet backend")
+        spec = _Search(backend, self.k, self.stride, self.query_radius, bool(self.meshlet_high_recall))
+        if not np.isfinite(spec.query_radius) or spec.query_radius <= 0:
+            raise ValueError("query_radius must be positive and finite in float32")
+        return spec
+
+
+class _Pairs(ctypes.Structure):
+    _fields_ = [(name, ctypes.c_void_p) for name in ("v", "f", "e0", "e1", "counts")]
+
+    def __init__(self, nv, ne):
+        self.arrays = [np.empty(n, np.uint32) for n in (nv, nv, ne, ne, 2)]
+        super().__init__(*(a.ctypes.data for a in self.arrays))
+
+    def result(self):
+        v, f, e0, e1, (nv, ne) = self.arrays
+        return np.column_stack((v[:nv], f[:nv])), np.column_stack((e0[:ne], e1[:ne]))
+
+
+def _split_library():
+    path = Path(__file__).resolve().parents[1] / ".build/cuda-split/libFastCollisionSplitCUDA.so"
+    if not path.exists():
+        raise FileNotFoundError("Run bash scripts/build_cuda_split.sh on Linux with CUDA")
+    lib = ctypes.CDLL(str(path))
+    ptr, size = ctypes.c_void_p, ctypes.c_uint32
+    spec, out = ctypes.POINTER(_Search), ctypes.POINTER(_Pairs)
+    lib.fcd_cuda_split_create.argtypes = [ptr, size, ptr, size, ptr, spec, spec]
+    lib.fcd_cuda_split_create.restype = ptr
+    lib.fcd_cuda_split_edges.argtypes = [ptr, ptr]
+    lib.fcd_cuda_split_edges.restype = size
+    lib.fcd_cuda_split_detect.argtypes = [ptr, ptr, out, out]
+    lib.fcd_cuda_split_reset.argtypes = [ptr]
+    lib.fcd_cuda_split_destroy.argtypes = [ptr]
+    lib.fcd_cuda_split_destroy.restype = None
+    return lib
+
+
+def _indices(values, name):
+    a = np.asarray(values)
+    if a.dtype.kind not in "iu" or np.any(a < 0) or np.any(a > 0xFFFFFFFF):
+        raise ValueError(f"{name} must contain uint32-compatible integers")
+    return np.ascontiguousarray(a, dtype=np.uint32)
+
+
+class SplitCollisionDetector:
+    """Separate same-body and cross-body CUDA searches. Omit either to disable it."""
+
+    def __init__(
+        self,
+        rest_positions,
+        faces,
+        body_ids,
+        *,
+        self_contact: SearchConfig | None = None,
+        external_contact: SearchConfig | None = None,
+    ):
+        if self_contact is None and external_contact is None:
+            raise ValueError("Enable at least one search")
+        specs = [c._native() if c is not None else None for c in (self_contact, external_contact)]
+        pos = np.ascontiguousarray(rest_positions, dtype=np.float32).reshape(-1, 3)
+        tris = _indices(faces, "faces").reshape(-1, 3)
+        ids = _indices(body_ids, "body_ids")
+        self.vertex_count = len(pos)
+        if ids.shape != (len(pos),):
+            raise ValueError("Expected one body ID per vertex")
+        if not len(pos) or not np.isfinite(pos).all() or not len(tris) or tris.max() >= len(pos):
+            raise ValueError("Expected a nonempty finite mesh with valid triangle indices")
+        if np.any(ids[tris] != ids[tris[:, :1]]):
+            raise ValueError("A triangle cannot span multiple bodies")
+        self._lib = _split_library()
+        self._handle = self._lib.fcd_cuda_split_create(
+            pos.ctypes.data, len(pos), tris.ctypes.data, len(tris), ids.ctypes.data, *specs
+        )
+        if not self._handle:
+            raise RuntimeError("CUDA split detector creation failed")
+        self.edge_count = self._lib.fcd_cuda_split_edges(self._handle, None)
+        self.edges = np.empty((self.edge_count, 2), np.uint32)
+        self._lib.fcd_cuda_split_edges(self._handle, self.edges.ctypes.data)
+        self._outputs = tuple(
+            _Pairs(len(pos) * s.k, self.edge_count * s.k) if s is not None else None for s in specs
+        )
+
+    def detect(self, positions):
+        """Return (self, external), each a (VT, EE) array pair or None if disabled."""
+        pos = np.ascontiguousarray(positions, dtype=np.float32).reshape(-1, 3)
+        if len(pos) != self.vertex_count:
+            raise ValueError(f"Expected {self.vertex_count} vertices")
+        if self._lib.fcd_cuda_split_detect(self._handle, pos.ctypes.data, *self._outputs):
+            raise RuntimeError("CUDA split detection failed")
+        return tuple(o.result() if o is not None else None for o in self._outputs)
+
+    def reset(self):
+        if self._lib.fcd_cuda_split_reset(self._handle):
+            raise RuntimeError("CUDA split reset failed")
+
+    def close(self):
+        if getattr(self, "_handle", None):
+            self._lib.fcd_cuda_split_destroy(self._handle)
+            self._handle = None
+
+    def __del__(self):
         self.close()

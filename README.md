@@ -142,6 +142,27 @@ det = CollisionDetector(rest_positions, faces, backend="st-knn", query_radius=0.
 vt_pairs, ee_pairs, gpu_ms = det.detect(positions)
 ```
 
+### Independent self and external searches (optional Linux CUDA)
+
+Run `bash scripts/build_cuda_split.sh --test` with nvcc and NumPy installed.
+Supply one integer body label per vertex. Each triangle must belong to one body.
+
+```python
+from fast_collision import SearchConfig, SplitCollisionDetector
+
+det = SplitCollisionDetector(
+    rest_positions, faces, body_ids,
+    self_contact=SearchConfig("meshlet", k=4, stride=2),
+    external_contact=SearchConfig("hash", k=8, stride=1),
+)
+(self_vt, self_ee), (external_vt, external_ee) = det.detect(positions)
+det.close()
+```
+
+Each search reserves its own four or eight slots per query. Omit either search
+to disable it. See [split search usage](docs/split.md) for the CUDA stream API,
+output sizes, and how labels affect exclusions.
+
 ## Pure Warp backend
 
 `python/fast_collision_warp.py` implements spatio-temporal top-four collision detection with Warp kernels. It supports device arrays, CUDA Graph replay, and compact device output without a custom C++ extension. Python 3.11+ and Warp 1.20+ are required.

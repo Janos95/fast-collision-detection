@@ -91,7 +91,14 @@ static T* allocZeroDevice(size_t count) {
 
 class FastCollisionCudaEngine {
 public:
+#ifdef FCD_SPLIT
+    const CollisionMesh& mesh;
+    const std::vector<uint32_t>& bodyIds;
+    bool external;
+    uint32_t* d_bodyIds = nullptr;
+#else
     CollisionMesh mesh;
+#endif
     FcdConfig config{};
     bool stFastBudget = false;
     int bvhTopK = 4;
@@ -205,6 +212,19 @@ public:
     bool valid = false;
     bool backendReady = false;
 
+    std::unique_ptr<MeshletKnnCuda> makeMeshlet(float radius, bool high, cudaStream_t target) {
+#ifdef FCD_SPLIT
+        return std::make_unique<MeshletKnnCuda>(mesh, radius, high, target, bodyIds.data(), external, config.hash_stride);
+#else
+        return std::make_unique<MeshletKnnCuda>(mesh, radius, high, target);
+#endif
+    }
+
+#ifdef FCD_SPLIT
+    FastCollisionCudaEngine(const CollisionMesh& input, const std::vector<uint32_t>& ids,
+                            bool cross, const FcdConfig& cfg)
+        : mesh(input), bodyIds(ids), external(cross), config(cfg) {
+#else
     FastCollisionCudaEngine(
         const float* restPos,
         uint32_t vCount,
@@ -212,6 +232,7 @@ public:
         uint32_t fCount,
         const FcdConfig& cfg
     ) : mesh(restPos, vCount, facesPtr, fCount), config(cfg) {
+#endif
         config.query_radius = fcd_core_resolve_query_radius(config.query_radius);
         if (config.bvh_stride == 0u) config.bvh_stride = 1u;
 
@@ -235,6 +256,12 @@ public:
         if (cudaEventCreate(&evStart) != cudaSuccess) return;
         if (cudaEventCreate(&evStop) != cudaSuccess) return;
 
+#ifdef FCD_SPLIT
+        if (config.backend == FCD_BACKEND_ST_KNN) {
+            d_bodyIds = uploadDevice(bodyIds);
+            if (!d_bodyIds) return;
+        }
+#endif
         // Upload static mesh topology
         d_faces      = uploadDevice(mesh.faces);
         d_edges      = uploadDevice(mesh.edges);
@@ -272,7 +299,7 @@ public:
         }
         if (config.backend == FCD_BACKEND_MESHLET_KNN) {
             const bool wantHigh = (config.meshlet_high_recall != 0u);
-            meshletKnn = std::make_unique<MeshletKnnCuda>(mesh, config.query_radius, wantHigh, stream);
+            meshletKnn = makeMeshlet(config.query_radius, wantHigh, stream);
             if (!meshletKnn->valid || !cudaOk(cudaStreamSynchronize(stream))) {
                 meshletKnn.reset();
                 return;
@@ -286,6 +313,9 @@ public:
         ScopedCudaDevice guard(deviceId);
         if (stream) (void)cudaStreamSynchronize(stream);
         meshletKnn.reset();
+#ifdef FCD_SPLIT
+        cudaFree(d_bodyIds);
+#endif
         cudaFree(d_faces);
         cudaFree(d_edges);
         cudaFree(d_vertAdj8);
@@ -699,7 +729,7 @@ public:
                 if (meshletKnn) {
                     (void)cudaStreamSynchronize(stream);
                 }
-                meshletKnn = std::make_unique<MeshletKnnCuda>(mesh, config.query_radius, wantHigh, stream);
+                meshletKnn = makeMeshlet(config.query_radius, wantHigh, stream);
                 if (meshletKnn && !meshletKnn->valid) {
                     meshletKnn.reset();
                 } else if (meshletKnn) {
@@ -804,7 +834,7 @@ public:
                 if (meshletKnn) {
                     if (!cudaOk(cudaStreamSynchronize(targetStream))) return -1;
                 }
-                meshletKnn = std::make_unique<MeshletKnnCuda>(mesh, qR, wantHigh, targetStream);
+                meshletKnn = makeMeshlet(qR, wantHigh, targetStream);
                 if (!meshletKnn || !meshletKnn->valid) {
                     meshletKnn.reset();
                     return -1;
@@ -872,6 +902,10 @@ public:
         // ST-kNN backend
         ++stepCounter;
         StCudaParams stU{};
+#ifdef FCD_SPLIT
+        stU.bodyIds = d_bodyIds;
+        stU.external = external;
+#endif
         uint32_t pingIdx = 0u;
         int32_t cflCheckInt = 0;
         fcd_core_prepare_st_step(
@@ -997,6 +1031,9 @@ public:
 
 } // namespace fcd
 
+#ifdef FCD_SPLIT
+#include "split_factory.cuh"
+#else
 struct FcdDetector {
     std::unique_ptr<fcd::FastCollisionCudaEngine> engine;
 };
@@ -1134,3 +1171,5 @@ FCD_API int32_t fcd_cuda_set_device(int32_t device_id) {
 }
 
 } // extern "C"
+
+#endif // FCD_SPLIT

@@ -9,15 +9,11 @@ flags=(-std=c++17 -O3 --use_fast_math -arch="${FCD_CUDA_ARCH:-native}" --cudart 
        -ISources/FastCollision/Resources -Icuda/src -I"$src")
 mkdir -p "$out"
 build() {
-    local variant=$1 dir=cuda/src k=${1: -1}
+    local variant=$1 k=${1: -1}
     local opts=()
     case "$variant" in
         global[48]) ;;
         self[48]|cross[48])
-            dir="$out/$variant"
-            mkdir -p "$dir"
-            cp cuda/src/{st_knn,meshlet_knn}.cu "$dir/"
-            patch --batch --fuzz=0 -s -d "$dir" -p1 < "$src/filter.patch"
             if [[ $variant == cross* ]]; then opts+=(-DBODY_CROSS=1); else opts+=(-DBODY_CROSS=0); fi
             ;;
         *) echo "Unknown variant $variant" >&2; exit 2;;
@@ -25,7 +21,7 @@ build() {
     echo "Building $variant"
     nvcc "${flags[@]}" -DFCD_ST_KNN_SLOTS="$k" "${opts[@]}" -shared \
         core/src/{collision_mesh,fcd_core,meshlet_build}.cpp cuda/src/{bvh8,grid_hash,fast_collision_engine}.cu \
-        "$dir"/{st_knn,meshlet_knn}.cu -o "$out/$variant.so"
+        cuda/src/{st_knn,meshlet_knn}.cu -o "$out/$variant.so"
 }
 if [[ $# == 0 ]]; then set -- global4 global8 self4 cross4; fi
 if [[ $# == 1 && $1 == widths ]]; then set -- global4 global8 self4 cross4 self8 cross8; fi
