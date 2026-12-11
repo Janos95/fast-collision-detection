@@ -1392,6 +1392,9 @@ __device__ __forceinline__ void msReverifyOwnEdges(
         const float3 q0 = make_float3(q04.x, q04.y, q04.z);
         const float3 q1 = make_float3(q14.x, q14.y, q14.z);
         const float dist2 = fcd_edge_dist_sq_branchless(qe.p0, qe.d1, qe.aLenSq, qe.invA, q0, f3_sub(q1, q0));
+#ifdef FCD_EE_REDIRECT
+        if (FCD_EE_REDIRECT(qe.origE, oInfo.z, dist2)) continue;
+#endif
         if (dist2 < thresh) msTop4Insert(top, packed, dist2);
     }
 }
@@ -1439,6 +1442,9 @@ __device__ __forceinline__ void msTestEeCand(
         isLoc = msIsDirectNeighbor(v0, a1) || msIsDirectNeighbor(v1, a1);
     }
     if (isLoc && dist2 >= MS_CREASE_R2) return;
+#ifdef FCD_EE_REDIRECT
+    if (FCD_EE_REDIRECT(qe.origE, oInfo.z, dist2)) return;
+#endif
     msTop4Insert(top, oe | (isLoc ? MS_LOCAL_BIT : 0u), dist2);
 }
 
@@ -1477,6 +1483,9 @@ __device__ __forceinline__ void msTestEeCreaseQuad(
         if (fcd_box_dist_sq(qe.loP, qe.hiP, f3_min(q0, q1), f3_max(q0, q1)) >= thresh) continue;
         const float dist2 = fcd_edge_dist_sq_branchless(qe.p0, qe.d1, qe.aLenSq, qe.invA, q0, f3_sub(q1, q0));
         if (dist2 < thresh) {
+#ifdef FCD_EE_REDIRECT
+            if (FCD_EE_REDIRECT(qe.origE, oInfo.z, dist2)) continue;
+#endif
             msTop4Insert(top, oe | MS_LOCAL_BIT, dist2);
             thresh = fminf(top.worst, MS_CREASE_R2);
         }
