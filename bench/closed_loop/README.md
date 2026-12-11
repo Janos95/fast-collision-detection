@@ -36,3 +36,17 @@ Each run adds a line to `closed_loop_out/results.jsonl`. Runs differ even with t
 - **A penetration** is an edge that passes through a triangle it shares no vertex with, after any frame. One crossing fold can count as several. On a `sliver` crumple, ignore the one counted on the first frame: the sheet is still flat there, and it comes from roundoff.
 
 Results behind the paper's tables, measured on an NVIDIA A10, are in [`results/a10.jsonl`](results/a10.jsonl) (detectors at 1b3d1d3, or at the commit a line names) and, for triangle shapes, [`results/a10_shapes.jsonl`](results/a10_shapes.jsonl) (each line names its detectors' commit, slots and whether the 1-ring filter was on).
+
+## Reproduce the frame-time comparison
+
+From the repository root with Matplotlib installed, run
+`python3 paper/figures/src/plot_vbd.py`. It checks all rows of the Newton VBD
+table against `results/a10.jsonl` before writing the vector PDF and PNG.
+
+Each point compares the number of 60-frame fine-crumple trials with at least
+one penetration (12 trials) with separately measured end-to-end milliseconds
+per frame. Timing uses ten substeps per frame and starts at frame 100. Search
+counts in the legend are per substep. The two K=8 STNC timing records per
+configuration are combined by taking their median. K=4 timings use the original
+build, excluding the later control measurements. The higher-capacity BVH8 and
+native Newton comparisons remain in the table.
