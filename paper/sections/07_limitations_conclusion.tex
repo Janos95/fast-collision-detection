@@ -1,28 +1,22 @@
 \section{Limitations \& Conclusion}
 \label{sec:conclusion}
 
-\paragraph{Limitations \& Failure Boundary.}
-Several mechanisms can delay discovery or limit coverage in \STNC{}:
-(i)~high vertex degree $\Delta \gg 8$ or long edges with $\rho=\ell_{\max}/(2r)>4$, which can exceed fixed neighbor or spatial sampling budgets;
-(ii)~new-sheet births when all $K$ endpoint VT slots are saturated by structural same-surface faces;
-(iii)~topology-changing meshes (tearing/fracture) requiring rest-adjacency updates or topology-free fallback;
-(iv)~dense 3D granular piles where $>K$ contacts are simultaneously active (requiring larger $K$, analyzed in \code{bench/topk}); and
-(v)~discrete proximity vs.\ exact continuous collision detection (CCD), where replacing discrete distance $d_t$ with swept-interval distance is a natural direction for future work.
+\paragraph{Limits of the model.}
+We evaluate discrete proximity at sampled positions. A pair can cross between samples, so these tests give no continuous collision detection (CCD) guarantee.
+The search can miss newly arriving sheets if the endpoint lists are full, and fixed sampling budgets can limit coverage on long edges or at high valence. Even exact ranking omits neighbors in dense regions with more than $K$ active contacts (see the density sweep in \code{bench/particles}).
 
 \paragraph{Measured failure boundary.}
-We probe three of these modes directly (\code{bench/failure\_modes}, NVIDIA GB10, frozen oracle, single-step recall).
+We test abrupt motion, mesh quality and topology changes (\code{bench/failure\_modes}, NVIDIA GB10, frozen oracle, single-step recall).
 \emph{Teleportation.} On two closing sheets, a discontinuous jump of one layer by $10r$ ($7.3h$) costs \STNCHash{} exactly one substep of Top-4 recall (97.4\%, at every hash stride and with or without \code{fcd\_reset}) and nothing afterwards; critical recall stays at 100\%, and a $2r$ jump or a flip to the far side of the other sheet costs nothing measurable. The dip is a discovery-budget limit rather than a stale cache: clearing the temporal state on the jump step does not remove it.
 \emph{Poles and slivers.} Valence, aspect ratio and minimum angle are computable at setup, but on fan sheets (center valence $6$--$48$) and anisotropic sheets (aspect $1$--$16$) they do not predict recall. At the Suite~v3 ratio $r/h=0.73$ every backend stays within $0.4\%$ of exact; at $r/h=2$ the loss follows partner density instead of mesh quality, with EE Top-4 falling to $89.9\%$ for the Tier-3 fast budget, $96.7\%$ for \STNCMeshlet{} and $99.3\%$ for \STNCHash{} at stride~2, while critical recall stays at $99.7\%$ or above and exact BVH8 at $99.9\%$ or above.
 \emph{Topology change.} Adjacency lives in the detector, so tearing or remeshing has no in-place path: the fallback is a fresh \code{fcd\_create}, $8$\,ms at 8K and $31$\,ms at 32K vertices, against $0.1$--$0.3$\,ms per detect, i.e.\ tens to a few hundred substeps of detection.
 \emph{Emitted set.} No backend emits a pair farther than $r$ from its query and no malformed pair appears in any run; \code{bvh8} alone also reports pairs at exactly $d=r$ once $r/h=2$, because its radius test is inclusive where the oracle's $d<r$ is strict.
 % TODO (Coalition, Paper RFC #115): Expand with non-cloth dynamic proximity generalization (SPH particles / point clouds / volumetric meshes).
 
-\paragraph{Boundary-query generalization.}
-The rigid--deformable experiments in Section~\ref{sec:rigid-deformable} extend the measured domain to closed solid boundaries, but retain triangle adjacency.
-They do not establish topology-free propagation, tetrahedral-interior coverage, dynamic unsigned-distance fields, closed-loop stability or CCD.
-A global Top-$K$ budget also mixes same-body and cross-body candidates: high global recall need not imply high inter-body coverage, even for exact BVH8 with the same finite budget.
-The public API has no inter-body-only query mask, so the benchmark reports that gap instead of removing same-body work from the timing.
+\paragraph{Boundary queries.}
+The closed solid boundaries in Section~\ref{sec:rigid-deformable} retain triangle adjacency. The experiments establish neither interior coverage nor solver stability.
+Since the public API has no inter-body-only mask, same-body candidates can occupy all $K$ slots even with exact search. The benchmark therefore reports cross-body coverage separately.
 
 \paragraph{Conclusion.}
-\emph{Spatio-Temporal Neighbor Caching} (\STNC{}) reframes dynamic proximity detection from a stateless per-substep spatial rebuild into a fixed-budget temporal cache refreshed by graph propagation, reverse feedback, and CFL-gated spatial discovery.
+\emph{Spatio-Temporal Neighbor Caching} (\STNC{}) maintains a bounded set of proximity candidates using graph propagation, reverse feedback, and CFL-gated spatial discovery.
 On 13 scenes, \STNCHash{} at stride two reaches $99.9\%$ mean critical recall for VT and EE with zero invalid pairs. Relative to exact BVH8, the speedup is $1.34\times$ on M5 and $1.25\times$ on T4 (Table~\ref{tab:pareto}). In dense contact, even exact search can omit relevant pairs when $K$ is small. The closed-loop results motivate choosing the slot budget alongside the discovery method.

@@ -3,22 +3,24 @@
 
 Let $Q$ be the set of query primitives (vertices for VT, or edges for EE) and $T$ be the set of target primitives (triangles for VT, or edges for EE) on a deforming mesh with positions $\mathbf{x}_t$ at substep $t$.
 We model each query $q \in Q$ by a persistent cache $C_t(q) \subseteq T$ of at most $K$ admissible targets ranked by distance $d_t(q,p)$ (compared in squared form).
-We exclude incident pairs and apply the local crease and EE ownership rules before ranking. A cache may store its entries in a different order for propagation.
-At each substep $t$, every query forms a bounded candidate pool $P_t(q)$ and updates its cache in parallel (Figure~\ref{fig:teaser}):
+Let $D_t(q)$ denote the admissible targets after excluding incident pairs, applying the local crease rule and, for EE, keeping only partners with higher IDs.
+The cache can keep an admissible target beyond the emission radius and may reorder entries for propagation.
+At each substep the query combines four sources into a seed pool $B_t(q)$ and refines it to form $P_t(q)$ (Figure~\ref{fig:teaser}).
 \begin{align}
-  P_t(q) &= C_{t-1}(q) \cup R_{t-1}(q) \cup \!\bigcup_{n \in N_Q(q)}\! C_{t-1}^{(m)}(n) \nonumber \\
-         &\quad \cup S_t(q) \cup N_T\!\big(\tilde{C}_t(q)\big), \label{eq:pool} \\
-  C_t(q) &= \operatorname{TopK}_{p \in P_t(q)}\!\big(d_t(q, p)\big), \label{eq:topk} \\
+  B_t(q) &= C_{t-1}(q) \cup R_{t-1}(q) \cup S_t(q) \nonumber \\
+         &\quad \cup \!\bigcup_{n \in N_Q(q)}\! C_{t-1}^{(m)}(n), \nonumber \\
+  P_t(q) &= B_t(q) \cup F_t(q,B_t(q)), \label{eq:pool} \\
+  C_t(q) &= \operatorname{TopK}_{p \in P_t(q)\cap D_t(q)}\!\big(d_t(q, p)\big), \label{eq:topk} \\
   A_t(q) &= \big\{(q, p) : p \in C_t(q),\; d_t(q, p) < r\big\}. \label{eq:active}
 \end{align}
 
 The five operators play complementary roles:
 \begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{Temporal reuse} $C_{t-1}(q)$ re-evaluates persistent hits at $O(1)$ cost with zero discovery overhead.
-  \item \textbf{Reverse feedback} $R_{t-1}(q)$ symmetrizes proximity across substeps so one-sided discoveries propagate to canonical owners.
-  \item \textbf{Query-mesh propagation} $N_Q(q)$ floods discoveries across adjacent queries (Graph-JFA) using $m$ sampled entries of each selected neighbor, denoted by $C^{(m)}$.
+  \item \textbf{Temporal reuse} $C_{t-1}(q)$ rechecks up to $K$ old targets at their current positions.
+  \item \textbf{Reverse feedback} $R_{t-1}(q)$ passes hints to other queries, including the canonical owner of an EE pair. Concurrent writes can overwrite a hint.
+  \item \textbf{Query-mesh propagation} $N_Q(q)$ shares discoveries across adjacent queries (Graph-JFA) using up to $m$ sampled entries of each selected neighbor, denoted by $C^{(m)}$.
   \item \textbf{Amortized spatial discovery} $S_t(q)$ seeds newly arriving sheets on scheduled substeps (stride $s$) or immediately on GPU CFL triggers.
-  \item \textbf{Target-mesh refinement} $N_T$ expands local neighbors of cached hits best-first to track sliding contacts, where $\tilde{C}_t(q)$ is the Top-$K$ of the first four sources.
+  \item \textbf{Target-mesh refinement} $F_t$ collects the neighbors visited during a bounded best-first search. Each expansion can introduce a seed for the next one.
 \end{enumerate}
 
-By adjusting the sampling budget (stride $s$, probe count, and frontier depth), the same formulation spans three recall-target Pareto tiers: \textbf{Tier~1 Exact} ($100.0\%$), \textbf{Tier~2 High-Recall} ($\ge 99.5\%$ VT \& EE crit), and \textbf{Tier~3 Fast} ($\ge 95.0\%$ VT \& EE crit).
+The benchmark compares three critical-recall targets for both VT and EE. Tier~1 targets full recall, Tier~2 at least $99.5\%$, and Tier~3 at least $95.0\%$. Stride, probe count and frontier depth control search effort. The achieved recall depends on the trajectory.

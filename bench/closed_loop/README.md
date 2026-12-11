@@ -50,3 +50,37 @@ counts in the legend are per substep. The two K=8 STNC timing records per
 configuration are combined by taking their median. K=4 timings use the original
 build, excluding the later control measurements. The higher-capacity BVH8 and
 native Newton comparisons remain in the table.
+
+## Native Newton contact capacity on the sliver crumple
+
+The A10 shape log reports 7,877 excess entries and no penetrations for the
+native Newton sliver crumple at r/h = 1.2. It omits row capacity. The separate
+[capacity sweep](results/sliver_capacity_rtx.jsonl) varies this setting on an
+RTX PRO 6000 Blackwell Server Edition, driver 580.159.04, Python 3.11.18,
+Newton 1.8.0, Warp 1.20.0 and NumPy 2.4.6, at revision `85b612a`.
+The original runs store the capacity in `tag`. New runs also record `rows`.
+
+```sh
+# Start with an empty output directory. Each invocation appends three trials.
+for cap in 128 512 256; do
+    python3 bench/closed_loop/closed_loop.py --arm newton newton newton \
+        --scene crumple --mesh sliver --ratio 1.2 --n 180 --size 1.25 \
+        --frames 120 --rows "$cap" --tag "rows$cap" --device cuda:0 \
+        --out sliver_capacity || exit 1
+done
+```
+
+| Slots per vertex / edge | Runs with observed overflow | Sum of excess entries per trial, range | Runs with a crossing after frame 0 | Peak crossings after frame 0, range |
+|---|---:|---:|---:|---:|
+| 128 / 256 | 3/3 | 867,925,710–942,017,451 | 3/3 | 11,740–17,943 |
+| 256 / 512 | 3/3 | 9,734,708–11,184,418 | 0/3 | 0 |
+| 512 / 1024 | 0/3 | 0 | 0/3 | 0 |
+
+All nine raw traces retain the single frame-zero count described above.
+At 128 slots all three runs first show subsequent crossings at frame 22.
+The other six have zero counts in frames 1–119. The overflow counter
+(`dropped_contacts`) sums excess vertex and edge row entries from **the last
+detection of each frame**. It can count a pair repeatedly and misses any
+overflow confined to earlier detections. A zero crossing count alone cannot
+verify adequate buffer capacity. These three trials per setting characterize
+this scene and software stack only.

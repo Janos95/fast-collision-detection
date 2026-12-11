@@ -23,7 +23,39 @@ Every PR touching `paper/` also automatically compiles `main.pdf` in GitHub Acti
 - `main.tex` — ACM `acmtog` preamble, title, teaser figure, section includes
 - `references.bib` — BibTeX bibliography (see [#96](https://github.com/LuckyIYI/fast-collision-detection/issues/96))
 - `sections/00_abstract.tex` through `sections/07_limitations_conclusion.tex` — modular paper sections
-- `figures/` — rendered figures (`st_knn_fig1.png`, `wing_frontier.pdf`)
+- `figures/` — vector figures, previews and generation scripts
+
+## Checking results and rebuilding figures
+
+Start at the repository root. The table checks and benchmark summaries use
+only Python 3.9+ and the standard library. Use a clean checkout for the
+plotting steps, which overwrite tracked figure files.
+
+```sh
+python3 paper/check_tables.py
+python3 bench/contact_audit/summarize.py
+python3 bench/multi_env/summarize.py bench/multi_env/results.csv
+# With Matplotlib and NumPy installed
+for name in pipeline wings pareto contact_audit kscaling vbd multi_env; do
+    python3 "paper/figures/src/plot_${name}.py" || exit 1
+done
+python3 paper/figures/plot_rigid_deformable.py
+make -C paper
+```
+
+| Result | What can be checked offline |
+|---|---|
+| Method and Wing Lemma | The pipeline is a schematic. The wing generator checks distances and adjacency on its example. |
+| Suite v3 frontier | The plot reads six historical M5/T4 rows from the manuscript. Ranges use their midpoints. Regenerating this plot checks the transcription into the plot only. [#164](https://github.com/LuckyIYI/fast-collision-detection/pull/164) provides separate repeated runs on a common revision. |
+| Sleeve | [Contact audit](../bench/contact_audit) checks the partition, slot counts, window and traced proposals. The plot uses the uninstrumented CUDA CSV. |
+| Cache size | The plot aggregates two [replay passes](../bench/topk/results) per device. It measures list maintenance in isolation. |
+| Newton VBD | The frame-time plot checks the closed-loop table. The table checker reads [shape runs and the sliver capacity sweep](../bench/closed_loop/results) separately. |
+| Mesh scale | The checker compares shear times with the [RTX 3090 and V100 summaries](../bench/scale_sweep/results) and checks the scaling and shuffle ratios allowing for rounding in both inputs. |
+| Multiple worlds | The [sweep](../bench/multi_env) measures concurrent detector submissions. It excludes uploads, readback and solver work. |
+
+The original hardware runs, external baselines and ablations have different
+provenance. The checks above cover the specified data and plots. They do
+not independently reproduce every historical measurement.
 
 ## Wing Lemma figure
 

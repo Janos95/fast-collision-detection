@@ -2,15 +2,17 @@
 \label{sec:intro}
 
 Interactive simulation of deformable meshes, cloth, and particle systems spends a large fraction of its GPU budget on broad-phase proximity and self-collision detection.
-Conventional pipelines rebuild or refit a global spatial index---such as a bounding volume hierarchy (BVH)~\cite{ylitie2017cwbvh,huang2024gipc} or uniform spatial hash---and re-traverse it from scratch on every substep.
-At high substep rates ($\Delta t \le 1/300\,\text{s}$), however, primitive motion per substep is small and the active contact set changes slowly.
+A global spatial index such as a bounding volume hierarchy (BVH)~\cite{ylitie2017cwbvh,huang2024gipc} or a uniform grid can find all pairs within a given radius.
+A solver with a fixed contact budget may consume only a few of these pairs.
+When motion per substep is small relative to the search radius, many of the nearest targets persist.
+Can we exploit this persistence to reduce the work of discovering new targets while keeping a bounded list useful to the solver?
 
 Inspired by fixed-budget Top-$K$ proximity formulations~\cite{iinbor2025sad} and GPU graph-based approximate nearest-neighbor search~\cite{dong2011nndescent,ootomo2024cagra}, we introduce \emph{Spatio-Temporal Neighbor Caching} (\STNC{}).
 Each query carries a bounded set of targets across substeps. We combine temporal reuse with reverse-neighbor feedback, query-mesh propagation (Graph-JFA), CFL-gated spatial discovery and best-first target-mesh refinement.
 
 \paragraph{Contributions.}
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Unified \STNC{} Paradigm (\S\ref{sec:method}):} A discovery-agnostic spatio-temporal Top-$K$ proximity formulation supporting multiple seeding structures (\STNCHash{} and \STNCMeshlet{}) and spanning three recall-target Pareto tiers (Tier~1 Exact, Tier~2 $\ge 99.5\%$, Tier~3 $\ge 95.0\%$).
-  \item \textbf{Theoretical Analysis (\S\ref{sec:theory}):} We separate target turnover from discovery delay using monotone persistence (Lemma~\ref{lem:persistence}). The Wing Lemma (Lemma~\ref{lem:wing}) gives a sufficient condition for $K-1$ best-first expansions to recover a Top-$K$ from a nearest seed on a convex planar sheet, including distance ties.
-  \item \textbf{Cross-Platform GPU Architectures \& Open Benchmark (\S\ref{sec:impl}--\ref{sec:eval}):} Production Metal, CUDA, Warp, and Vulkan implementations evaluated against an independent frozen exact CPU oracle across 13 dynamic trajectories (Suite~v3).
+  \item \textbf{Method (\S\ref{sec:method}).} We decouple the Top-$K$ cache update from the spatial search that supplies new candidates. We implement both a face hash (\STNCHash{}) and a meshlet hierarchy (\STNCMeshlet{}).
+  \item \textbf{Analysis (\S\ref{sec:theory}).} We separate target turnover from discovery delay using monotone persistence (Lemma~\ref{lem:persistence}). The Wing Lemma (Lemma~\ref{lem:wing}) gives a sufficient condition for $K-1$ best-first expansions to recover a Top-$K$ from a nearest seed on a convex planar sheet, including distance ties.
+  \item \textbf{Evaluation (\S\ref{sec:impl}--\ref{sec:eval}).} We time GPU queries on 13 dynamic trajectories and measure recall against a CPU oracle. We then measure which contacts fill the cache and test how search frequency and slot count affect penetrations in a cloth solver.
 \end{itemize}

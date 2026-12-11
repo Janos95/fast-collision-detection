@@ -489,7 +489,7 @@ def main():
         opt.gap = opt.ratio * edge - MARGIN
         if opt.gap <= 0:
             p.error("--ratio makes the search radius smaller than the contact distance")
-    setup = {k: getattr(opt, k) for k in ("mesh", "n", "size", "gap", "rounds", "per_iteration", "tag")}
+    setup = {k: getattr(opt, k) for k in ("mesh", "n", "size", "gap", "rounds", "per_iteration", "rows", "tag")}
     setup |= dict(mean_edge=edge, radius=MARGIN + opt.gap)
     for scene in opt.scene:
         for arm in opt.arm:
