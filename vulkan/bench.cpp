@@ -125,7 +125,7 @@ struct Vulkan {
     uint32_t querySize = 64;
     VkQueryPool timestamps{};
     uint32_t timestampBits{};
-    bool subgroupEmit{}, subgroupVote{};
+    bool subgroupEmit{}, subgroupVote{}, forceWave32{}, fullSubgroups{};
 
     ~Vulkan() {
         if (device) {
@@ -165,6 +165,13 @@ struct Vulkan {
         info.stage.module = module;
         info.stage.pName = "main";
         info.stage.pSpecializationInfo = constants;
+        VkPipelineShaderStageRequiredSubgroupSizeCreateInfo reqSubgroup{
+            VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_REQUIRED_SUBGROUP_SIZE_CREATE_INFO};
+        if (forceWave32 && constants) {
+            reqSubgroup.requiredSubgroupSize = 32;
+            if (fullSubgroups) info.stage.flags |= VK_PIPELINE_SHADER_STAGE_CREATE_REQUIRE_FULL_SUBGROUPS_BIT;
+            info.stage.pNext = &reqSubgroup;
+        }
         VkPipeline pipeline{};
         const VkResult result = vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &info, nullptr, &pipeline);
         vkDestroyShaderModule(device, module, nullptr);
@@ -175,7 +182,10 @@ struct Vulkan {
     void init(const std::string& shaderDir, const std::string& deviceFilter, bool nativeHalf, bool splitQuery, uint32_t groupSize, bool profileWork, bool specializeHalf) {
         VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
         app.pApplicationName = "FastCollision Vulkan benchmark";
-        app.apiVersion = VK_API_VERSION_1_1;
+        uint32_t loaderVersion = VK_API_VERSION_1_1;
+        if (auto enumVer = reinterpret_cast<PFN_vkEnumerateInstanceVersion>(vkGetInstanceProcAddr(nullptr, "vkEnumerateInstanceVersion")))
+            enumVer(&loaderVersion);
+        app.apiVersion = loaderVersion >= VK_API_VERSION_1_3 ? VK_API_VERSION_1_3 : VK_API_VERSION_1_1;
         VkInstanceCreateInfo instanceInfo{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
         instanceInfo.pApplicationInfo = &app;
         check(vkCreateInstance(&instanceInfo, nullptr, &instance), "create Vulkan instance");
@@ -209,10 +219,25 @@ struct Vulkan {
             }
         }
         if (!physical) throw std::runtime_error("no matching Vulkan 1.1 compute device with timestamps");
+        VkPhysicalDeviceSubgroupSizeControlProperties subgroupCtrl{
+            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_PROPERTIES};
         VkPhysicalDeviceSubgroupProperties subgroup{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES};
         VkPhysicalDeviceProperties2 deviceProperties{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
         deviceProperties.pNext = &subgroup;
+        const bool hasVulkan13 = app.apiVersion >= VK_API_VERSION_1_3 && properties.apiVersion >= VK_API_VERSION_1_3;
+        if (hasVulkan13) subgroup.pNext = &subgroupCtrl;
         vkGetPhysicalDeviceProperties2(physical, &deviceProperties);
+        if (hasVulkan13 && subgroup.subgroupSize > 32 &&
+            (subgroupCtrl.requiredSubgroupSizeStages & VK_SHADER_STAGE_COMPUTE_BIT) &&
+            subgroupCtrl.minSubgroupSize <= 32 && subgroupCtrl.maxSubgroupSize >= 32) {
+            VkPhysicalDeviceSubgroupSizeControlFeatures subgroupCtrlFeat{
+                VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_FEATURES};
+            VkPhysicalDeviceFeatures2 checkFeat{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
+            checkFeat.pNext = &subgroupCtrlFeat;
+            vkGetPhysicalDeviceFeatures2(physical, &checkFeat);
+            forceWave32 = subgroupCtrlFeat.subgroupSizeControl == VK_TRUE;
+            fullSubgroups = forceWave32 && subgroupCtrlFeat.computeFullSubgroups == VK_TRUE;
+        }
         const auto required = VK_SUBGROUP_FEATURE_BASIC_BIT | VK_SUBGROUP_FEATURE_ARITHMETIC_BIT |
                               VK_SUBGROUP_FEATURE_BALLOT_BIT;
         subgroupEmit = (subgroup.supportedStages & VK_SHADER_STAGE_COMPUTE_BIT) &&
@@ -229,6 +254,11 @@ struct Vulkan {
         deviceInfo.pQueueCreateInfos = &queueInfo;
         const char* float16Extension = VK_KHR_SHADER_FLOAT16_INT8_EXTENSION_NAME;
         VkPhysicalDeviceShaderFloat16Int8Features float16Features{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FLOAT16_INT8_FEATURES};
+        VkPhysicalDeviceSubgroupSizeControlFeatures enableSubgroupCtrl{
+            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_FEATURES};
+        enableSubgroupCtrl.subgroupSizeControl = VK_TRUE;
+        enableSubgroupCtrl.computeFullSubgroups = fullSubgroups ? VK_TRUE : VK_FALSE;
+        if (forceWave32) deviceInfo.pNext = &enableSubgroupCtrl;
         if (nativeHalf) {
             uint32_t count{};
             check(vkEnumerateDeviceExtensionProperties(physical, nullptr, &count, nullptr), "count extensions");
@@ -243,6 +273,7 @@ struct Vulkan {
             vkGetPhysicalDeviceFeatures2(physical, &features);
             if (!float16Features.shaderFloat16) throw std::runtime_error("device does not support shaderFloat16");
             float16Features.shaderInt8 = VK_FALSE;
+            float16Features.pNext = forceWave32 ? &enableSubgroupCtrl : nullptr;
             deviceInfo.pNext = &float16Features;
             deviceInfo.enabledExtensionCount = 1;
             deviceInfo.ppEnabledExtensionNames = &float16Extension;
@@ -295,7 +326,7 @@ struct Vulkan {
         refit = makePipeline(shaderDir + "/refit.spv");
         std::string queryName = nativeHalf ? "/query_fp16" : "/query_fp32";
         if (subgroupEmit) queryName += "_subgroup";
-        querySize = groupSize;
+        querySize = (forceWave32 && groupSize == 64u) ? 32u : groupSize;
         if (querySize > properties.limits.maxComputeWorkGroupSize[0] ||
             querySize > properties.limits.maxComputeWorkGroupInvocations)
             throw std::runtime_error("query size exceeds device limits");
