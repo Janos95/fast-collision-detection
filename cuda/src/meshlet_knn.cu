@@ -712,8 +712,9 @@ __device__ __forceinline__ void msTestMeshletVt(
             else if (isLoc1) { passMask &= ~myLoc.inc1; passMask &= ~(myLoc.ring1 & ~creaseMask); }
         }
 #if FCD_ST_KNN_SLOTS == 8
+        // Temporal and neighbor seeds can already occupy either half of the list.
         #pragma unroll
-        for (uint32_t k = 0u; k < 4u; ++k) {
+        for (uint32_t k = 0u; k < FCD_ST_KNN_SLOTS; ++k) {
             const uint32_t id = top.id(k);
             if ((id ^ fBaseSlot) < 32u) passMask &= ~(1u << (id & 31u));
         }
