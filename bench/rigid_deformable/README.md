@@ -25,10 +25,12 @@ solve contact response, query tetrahedral interiors, measure CCD, or demonstrate
 closed-loop stability. The surfaces retain triangle adjacency, so this experiment
 does not replace the Wing Lemma with a topology-free argument.
 
-The public API accepts one combined mesh and has no inter-body-only query mask.
-Every backend therefore also searches for same-body contacts, including on rigid
-surfaces. The report isolates cross-body recall without removing that work from
-performance measurements.
+These runs use one global search on the combined mesh. Every backend also
+searches for same-body contacts, including on rigid surfaces. The report
+isolates cross-body recall while retaining that work in the timings.
+For external-only queries, enable just `external_contact` in the
+[optional CUDA interface](../../docs/split.md). It filters before ranking,
+so it can return a different set of contacts.
 
 ## What is measured
 

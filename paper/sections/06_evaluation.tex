@@ -331,7 +331,7 @@ The analytic reference reaches $0.532$\,mm. At 12 subdivisions global $K=8$ is s
 
 On an RTX PRO 6000 Blackwell, using two CUDA streams reduces split detection time by $37$--$44\%$ relative to one stream across the three larger scenes, both body orders and three presets.
 Relative to global $K=8$, throughput is $1.18$--$1.26\times$ for the two \STNCMeshlet{} presets and $0.94$--$1.07\times$ for \STNCHash{} at stride two.
-These are medians over 20 warmed replays, excluding transfers and the solver.
+These medians cover 20 warmed replays of the fixed-label benchmark builds, excluding transfers and the solver.
 Duplicating detector state increases requested device allocations by $38$--$46\%$.
 
 \begin{figure*}[t]
@@ -534,7 +534,7 @@ Finally, \code{fcd\_create} time grows linearly, reaching 1.8--2.2\,s for \code{
 
 \begin{table*}[t]
   \centering
-  \caption{\textbf{Mesh-scale sweep on the shear family (\code{bench/scale\_sweep}; RTX~3090 and V100, contributor-measured).} GPU ms per step with $h = 4.72$\,mm and $r = 7.5$\,mm fixed ($r/h = 1.59$); the 32K column is the Suite's \emph{32K Two-Layer Shear}. $\times 4$ is the 512K time over the 128K time, for four times the elements. Shuffled is the 512K time with randomly permuted vertex and face IDs over the time with row-major IDs. No cell has an invalid or a dropped pair.}
+  \caption{\textbf{Mesh-scale sweep on the shear family (\code{bench/scale\_sweep}; RTX~3090 and V100, contributor-measured).} GPU ms per step (median of three runs, each averaging five repetitions of steps 5--24 after six warm-up trajectories) with $h = 4.72$\,mm and $r = 7.5$\,mm fixed ($r/h = 1.59$); the 32K column is the Suite's \emph{32K Two-Layer Shear}. $\times 4$ is the 512K time over the 128K time, for four times the elements. Shuffled is the 512K time with randomly permuted vertex and face IDs over the time with row-major IDs. No cell has an invalid or a dropped pair.}
   \label{tab:scale}
   \small
   \setlength{\tabcolsep}{3.5pt}
