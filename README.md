@@ -177,6 +177,8 @@ bash scripts/score_cuda.sh --device-only   # zero-copy device stream (mirrors en
 powershell -ExecutionPolicy Bypass -File scripts/score_cuda.ps1 --device-only
 ```
 
+CUDA allocates ST-kNN and BVH8 workspaces at creation for the selected backend or on the first switch to that backend. Call `fcd_set_backend` outside CUDA Graph capture. Switching can allocate and synchronize, but previously selected workspaces stay allocated until `fcd_destroy`. If the first ST-kNN or BVH8 switch fails to allocate, detection returns an error. Call `fcd_set_backend` again to retry or return to the previous backend.
+
 Zero-copy solver integration directly into an existing `cudaStream_t` (CUDA Graph capturable, zero host copies/sync):
 
 ```c
