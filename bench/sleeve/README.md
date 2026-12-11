@@ -25,6 +25,8 @@ K=8 supplied many more of the nearby pairs on the same inputs. That extra covera
 
 [Per-run outcomes](results/runs.csv) · [Raw frames and telemetry](results/sleeve-3080ti.zip). Windows, RTX 3080 Ti Laptop GPU, CUDA 12.4, driver 610.60, sm_86, detector revision `66606d6`. All 225 samples across the accepted timing trials passed the monitor checks. Peak sampled temperature was 58 °C. Ten attempts saw another compute process and were excluded before looking at outcomes. There were no output truncations. Both K=4 detectors peaked at 3,152/6,104 VT and 4,816/18,064 EE outputs per search. For K=8 the counts were 6,186/12,208 and 9,632/36,128. The per-query K limits were reached even with this headroom.
 
+The manifest hashes the original Windows build inputs byte for byte. Those six text files had LF line endings except for a final CRLF. To match a source digest, normalize the checkout to LF and replace only the last LF with CRLF before hashing. The numeric results reproduce from the archive independently of checkout line endings.
+
 Check the archive with Python alone from the repository root.
 
 ```sh
