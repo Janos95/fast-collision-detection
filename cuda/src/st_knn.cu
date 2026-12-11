@@ -1421,7 +1421,7 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
     // 2) Graph-JFA (default: 6 neighbors x 2 seeds in 3 rounds; fast: rotating 2 neighbors x 2 seeds in 1 round)
     dirty = false;
     if (active) {
-        const uint32_t secondarySlot = 1u + (u.edgeProbePhase % (CAND_STRIDE - 1u));
+        const uint32_t secondarySlot = fcd_st_ee_secondary_slot(u.edgeProbePhase, CAND_STRIDE, kFastMode);
         const uint32_t gBase = e * 8u;
         const uint32_t nbrOffset = sub >> 1u;
         const bool isSec = (sub & 1u) != 0u;
@@ -1560,14 +1560,14 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
         }
     }
 
-    // 4) Wing frontier (with canonical reverse scatter for ne < e). On a triangulated sheet every
-    //    Top-K edge except the nearest shares a triangle with a strictly closer one (paper Sec. 3),
-    //    so an edge entering the Top-4 is a wing (edgeAdj8 slots 0..3) of an entry closer than it.
-    //    In Tier-3 kFastMode, run a straight-line 1-expansion pass on top.slotId(0u) (4 wings across 4 lanes).
+    // 4) Wing frontier, one wing per lane. Standard runs up to three best-first
+    //    expansions. Fast selects a single seed using the previous cache.
     if constexpr (kFastMode) {
         dirty = false;
-        if (active && top.slotId(0u) != INVALID_ID) {
-            const uint32_t ne = __ldg(edgeAdj8 + top.slotId(0u) * 8u + sub);
+        const uint32_t previous = __shfl_sync(0xFFFFFFFFu, myOwn[0], quadShift);
+        const uint32_t seed = fcd_st_fast_wing_seed(previous, top.slotId(0u), top.slotId(1u));
+        if (active && seed != INVALID_ID) {
+            const uint32_t ne = __ldg(edgeAdj8 + seed * 8u + sub);
             if (ne != INVALID_ID) {
                 if (ne < e) {
                     atomicExch(&eeRevOut[ne * CAND_STRIDE + ((eeRevSlot + sub) & (CAND_STRIDE - 1u))], e);
