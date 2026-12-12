@@ -63,3 +63,17 @@ def test_distance_primitives(device):
     np.testing.assert_allclose(edges.numpy(), expected_edges, rtol=3e-5, atol=2e-6)
     np.testing.assert_allclose(triangles.numpy()[-len(special):], expected_triangles[-len(special):], rtol=3e-5, atol=1e-12)
     np.testing.assert_allclose(edges.numpy()[-len(special):], expected_edges[-len(special):], rtol=3e-5, atol=1e-12)
+
+
+@pytest.mark.parametrize("device", ["cpu", "cuda"])
+def test_edge_distance_under_translation(device):
+    # Closest projection lies halfway between two representable world
+    # coordinates, even though all four input endpoints are representable.
+    shift = np.float32(1024)
+    gap = np.spacing(shift)
+    edges = np.array([[0, 0, 0], [1, 1, 0], [gap, 0, 0], [gap, 0, 1]], np.float32)
+    points = wp.array(np.stack([edges, edges + shift]), dtype=wp.vec3, device=device)
+    triangles = wp.empty(2, dtype=float, device=device)
+    distances = wp.empty_like(triangles)
+    wp.launch(distance_kernel, 2, [points, triangles, distances], device=device)
+    np.testing.assert_allclose(distances.numpy(), gap * gap / 2, rtol=1e-6, atol=0)
