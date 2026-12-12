@@ -163,14 +163,21 @@ Each search reserves its own four or eight slots per query. Omit either search
 to disable it. See [split search usage](docs/split.md) for the CUDA stream API,
 output sizes, and how labels affect exclusions.
 
-### Indexed segments (optional Linux CUDA)
+### Indexed segments (optional CUDA & Metal)
 
-Use the standalone [segment API](cuda/include/fast_collision_segments.h) for
-polylines or arbitrary indexed edges. It takes two vertex indices and one
-radius per segment. No faces are required.
+For polylines, cables, or arbitrary indexed edges (no triangles required), standalone overlap detectors are available on both **Linux CUDA** ([`cuda/include/fast_collision_segments.h`](cuda/include/fast_collision_segments.h)) and **macOS Metal** (`SegmentCollisionEngine` in `FastCollision`). Both take two vertex indices and one radius per segment, rebuild a Morton-ordered 4-ary BVH on the GPU, exclude shared endpoints, support optional per-segment body labels, and use an exact division-free narrow phase.
 
 ```bash
+# Linux CUDA
 bash scripts/build_cuda_segments.sh --test
+```
+
+```swift
+// macOS Metal (Swift)
+let segs = try SegmentCollisionEngine(
+    device: device, vertexCount: vCount, endpoints: edges, radii: radii, bodyIds: cableIds
+)
+let result = segs.detect(positions: positions, capacity: maxPairs)
 ```
 
 Link against `.build/cuda-segments/libFastCollisionSegmentsCUDA.so`. The

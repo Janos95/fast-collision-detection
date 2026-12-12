@@ -29,6 +29,7 @@ let package = Package(
                 .copy("Resources/Bvh8.metal"),
                 .copy("Resources/GridHash.metal"),
                 .copy("Resources/MeshletKnn.metal"),
+                .copy("Resources/Segments.metal"),
             ]
         ),
         .target(
