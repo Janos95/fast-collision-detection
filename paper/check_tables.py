@@ -93,7 +93,8 @@ def scale(tex):
         log = (BENCH / f'scale_sweep/results/{gpu}.md').read_text()
         data = {}
         for family in ('shear', 'shuffled'):
-            block = log.split(f'### Summary — {family}: GPU ms/step', 1)[1].split('###', 1)[0]
+            block = log.split(f'### Summary — {family}: GPU ms/step', 1)[1]
+            block = re.split(r'\n##+ ', block, maxsplit=1)[0]
             values = {}
             for line in block.splitlines():
                 if not line.startswith('| '):
@@ -109,6 +110,18 @@ def scale(tex):
             if values.keys() != rows.keys() or len(values) != 8:
                 raise ValueError(f'Unexpected configurations in {gpu}/{family}')
             data[family] = values
+        remap_hdr = '## Shuffled `st-knn` with the Morton re-index'
+        if remap_hdr in log:
+            rblock = re.split(r'\n##+ ', log.split(remap_hdr, 1)[1], maxsplit=1)[0]
+            for line in rblock.splitlines():
+                if not line.startswith('| '):
+                    continue
+                fields = [x.strip() for x in line.strip('|').split('|')]
+                if fields[0] == 'Backend':
+                    continue
+                backend, config = fields[0][:-1].split(' (')
+                key = names[backend] + r' \code{' + config + '}'
+                data['shuffled'][key] = list(map(float, fields[1:6]))
         for name, cells in rows.items():
             vals = cells[offset:offset+6]
             small, _, medium, large, largest = data['shear'][name]

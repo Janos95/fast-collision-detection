@@ -570,17 +570,20 @@ At 512K the shear's faces fall into 109K hash cells, and 56\% of the faces overf
 With the cap lifted, the fast budget keeps 98.5\% on the RTX~3090 and runs up to 2\% faster (the shared cap in \code{core/} was subsequently raised to $2^{22}$, recovering 98.6\% EE Top-4 and 2--13\% lower time at 512K on Tesla~T4 without affecting Suite~v3).
 On the fold, the partner density rises from 176 to 241 pairs per vertex as the sheet grows, most likely because more of the two folded halves overlap on a larger sheet; its recall shifts between 8K and 32K and then stays within 0.25 points up to 512K.
 
-Vertex order matters more than scale.
-With shuffled IDs, \STNCHash{} on CUDA is 1.1--1.7$\times$ slower up to 32K, 2.5--4.0$\times$ at 128K and 4.0--7.0$\times$ at 512K, and from 128K on it falls behind exact \code{bvh8} on the same shuffled mesh.
+Re-indexing removes most of the cost of vertex order.
+Both backends of \STNCHash{} renumber an ID-shuffled mesh into rest-pose Morton order at setup.
+Without that, \STNCHash{} on CUDA ran 1.1--1.7$\times$ slower with shuffled IDs up to 32K, 2.5--4.0$\times$ at 128K and 4.0--7.0$\times$ at 512K, and from 128K on it fell behind exact \code{bvh8} on the same shuffled mesh.
+With it, the shuffled mesh is at most 1.3$\times$ slower up to 32K, 1.2--1.4$\times$ at 128K and 1.2--1.9$\times$ at 512K.
+The rest is not the memory layout: forcing the re-index on the row-major shear changes its time by $-$12\% to +6\%.
+It comes from the EE side test, which still compares the caller's IDs.
 \code{bvh8} and \STNCMeshlet{} lay out their own spatial order at setup and stay within 1.9$\times$ and 1.4$\times$.
-The Metal backend re-indexes such meshes into Morton order at setup; the CUDA backend does not yet.
 Shuffled IDs also cost some EE recall, by about the same amount at every size.
 EE critical recall drops from 100\% to 99.4--99.7\% for \STNCHash{} at stride 1 and 2, and to 98.2--99.0\% for its fast budget and for \STNCMeshlet{}, while exact \code{bvh8} is unaffected.
-Finally, \code{fcd\_create} time grows linearly, reaching 1.8--2.2\,s for \code{bvh8} and \STNCHash{} and 4.6--5.6\,s for \STNCMeshlet{} at 512K; with shuffled IDs these setup times are 2.4--2.8$\times$ longer.
+Finally, \code{fcd\_create} time grows linearly, reaching 1.8--2.2\,s for \code{bvh8} and \STNCHash{} and 4.6--5.6\,s for \STNCMeshlet{} at 512K, and 2.4--2.8$\times$ that with shuffled IDs; \STNCHash{}'s re-index adds about 1\,s more at 512K.
 
 \begin{table*}[t]
   \centering
-  \caption{\textbf{Shear sweep (RTX~3090 and V100, contributor-measured).} After six warm-ups we report median GPU ms/step over three runs, each averaging five repeats of steps 5--24. At fixed $h=4.72$\,mm and $r=7.5$\,mm, 32K matches Suite shear. $\times 4$ compares 512K to 128K. Shuffled compares permuted to row-major IDs at 512K. No invalid or dropped pairs.}
+  \caption{\textbf{Shear sweep (RTX~3090 and V100, contributor-measured).} After six warm-ups we report median GPU ms/step over three runs, each averaging five repeats of steps 5--24. At fixed $h=4.72$\,mm and $r=7.5$\,mm, 32K matches Suite shear. $\times 4$ compares 512K to 128K. Shuffled compares permuted to row-major IDs at 512K; for \STNCHash{} it includes the Morton re-index (4.0--7.0$\times$ without it). No invalid or dropped pairs.}
   \label{tab:scale}
   \small
   \setlength{\tabcolsep}{3.5pt}
@@ -592,9 +595,9 @@ Finally, \code{fcd\_create} time grows linearly, reaching 1.8--2.2\,s for \code{
     \midrule
     BVH8 \code{exact, s=1} & 0.116 & 0.344 & 1.286 & 5.456 & 4.24$\times$ & 1.72$\times$ & 0.193 & 0.639 & 1.992 & 7.990 & 4.01$\times$ & 1.76$\times$ \\
     BVH8 \code{amort, s=2} & 0.093 & 0.245 & 0.923 & 3.946 & 4.27$\times$ & 1.76$\times$ & 0.118 & 0.405 & 1.409 & 5.667 & 4.02$\times$ & 1.85$\times$ \\
-    \STNCHash{} \code{hash s=2} & 0.059 & 0.238 & 0.782 & 3.044 & 3.89$\times$ & 6.50$\times$ & 0.075 & 0.449 & 1.736 & 7.152 & 4.12$\times$ & 4.00$\times$ \\
-    \STNCHash{} \code{fast, s=6} & 0.048 & 0.180 & 0.562 & 2.248 & 4.00$\times$ & 6.70$\times$ & 0.056 & 0.302 & 1.136 & 4.728 & 4.16$\times$ & 4.66$\times$ \\
-    \STNCHash{} \code{hash s=1} & 0.067 & 0.272 & 0.890 & 3.606 & 4.05$\times$ & 7.00$\times$ & 0.087 & 0.536 & 2.093 & 8.847 & 4.23$\times$ & 4.10$\times$ \\
+    \STNCHash{} \code{hash s=2} & 0.059 & 0.238 & 0.782 & 3.044 & 3.89$\times$ & 1.34$\times$ & 0.075 & 0.449 & 1.736 & 7.152 & 4.12$\times$ & 1.65$\times$ \\
+    \STNCHash{} \code{fast, s=6} & 0.048 & 0.180 & 0.562 & 2.248 & 4.00$\times$ & 1.20$\times$ & 0.056 & 0.302 & 1.136 & 4.728 & 4.16$\times$ & 1.22$\times$ \\
+    \STNCHash{} \code{hash s=1} & 0.067 & 0.272 & 0.890 & 3.606 & 4.05$\times$ & 1.43$\times$ & 0.087 & 0.536 & 2.093 & 8.847 & 4.23$\times$ & 1.87$\times$ \\
     \STNCMeshlet{} \code{s=6} & 0.074 & 0.138 & 0.413 & 1.538 & 3.72$\times$ & 1.33$\times$ & 0.089 & 0.203 & 0.708 & 2.801 & 3.96$\times$ & 1.37$\times$ \\
     \STNCMeshlet{} \code{s=6, high} & 0.082 & 0.165 & 0.526 & 1.944 & 3.70$\times$ & 1.31$\times$ & 0.098 & 0.253 & 0.971 & 3.966 & 4.08$\times$ & 1.36$\times$ \\
     Grid hash \code{exact} & 0.274 & 0.949 & 4.899 & 41.393 & 8.45$\times$ & 1.20$\times$ & 0.303 & 1.429 & 7.093 & 45.472 & 6.41$\times$ & 1.22$\times$ \\

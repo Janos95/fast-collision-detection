@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <utility>
 
 namespace fcd {
 
@@ -805,6 +806,138 @@ CollisionMesh::CollisionMesh(
 
     // 6) Edge adjacency (up to 6 vertex-sharing edges + 2 2-hop edges), ordered by rest geometry
     buildEdgeAdj8(explicitEdgesPtr != nullptr);
+}
+
+// ST-kNN Morton re-index. Mirrors the stRemap block of FastCollisionEngine.swift's init, in the same
+// float arithmetic, so both backends make the same choice and the same order.
+bool CollisionMesh::wantsStRemap() const {
+    const float* rp = restPositions.data();
+    const float longEdgeThresh = avgEdgeLen * 2.5f;
+    const float longEdgeThreshSq = longEdgeThresh * longEdgeThresh;
+    double edgeSpanSum = 0.0;
+    size_t longEdgeCount = 0;
+    for (uint32_t i = 0; i < edgeCount; ++i) {
+        const uint32_t u0 = edges[static_cast<size_t>(i) * 2], u1 = edges[static_cast<size_t>(i) * 2 + 1];
+        edgeSpanSum += static_cast<double>(u0 > u1 ? u0 - u1 : u1 - u0);
+        const float dx = rp[static_cast<size_t>(u0) * 3] - rp[static_cast<size_t>(u1) * 3];
+        const float dy = rp[static_cast<size_t>(u0) * 3 + 1] - rp[static_cast<size_t>(u1) * 3 + 1];
+        const float dz = rp[static_cast<size_t>(u0) * 3 + 2] - rp[static_cast<size_t>(u1) * 3 + 2];
+        if (dx * dx + dy * dy + dz * dz > longEdgeThreshSq) ++longEdgeCount;
+    }
+    const double avgEdgeSpan = edgeCount > 0 ? edgeSpanSum / static_cast<double>(edgeCount) : 0.0;
+    // Multi-scale meshes keep their order so wide faces stay spread across warps.
+    const bool multiScale = edgeCount > 0 && longEdgeCount * 100 >= edgeCount;
+    return vertexCount >= 1024 && !multiScale && avgEdgeSpan > 4.0 * std::sqrt(static_cast<double>(vertexCount));
+}
+
+StRemap CollisionMesh::buildStRemap() const {
+    const float* rp = restPositions.data();
+    float minX = std::numeric_limits<float>::max(), minY = minX, minZ = minX;
+    float maxX = -std::numeric_limits<float>::max(), maxY = maxX, maxZ = maxX;
+    for (uint32_t i = 0; i < vertexCount; ++i) {
+        const float x = rp[static_cast<size_t>(i) * 3], y = rp[static_cast<size_t>(i) * 3 + 1], z = rp[static_cast<size_t>(i) * 3 + 2];
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+    }
+    const float invX = 1.0f / std::max(maxX - minX, 1.0e-6f);
+    const float invY = 1.0f / std::max(maxY - minY, 1.0e-6f);
+    const float invZ = 1.0f / std::max(maxZ - minZ, 1.0e-6f);
+    auto expandBits = [](uint32_t x) -> uint32_t {
+        x &= 0x3FFu;
+        x = (x | (x << 16)) & 0x030000FFu;
+        x = (x | (x << 8)) & 0x0300F00Fu;
+        x = (x | (x << 4)) & 0x030C30C3u;
+        x = (x | (x << 2)) & 0x09249249u;
+        return x;
+    };
+    auto quantize = [](float t) -> uint32_t {
+        return static_cast<uint32_t>(std::min(std::max(t * 1023.0f, 0.0f), 1023.0f));
+    };
+    auto key = [&](uint32_t comp, float x, float y, float z) -> uint64_t {
+        const uint32_t code = (expandBits(quantize((x - minX) * invX)) << 2)
+                            | (expandBits(quantize((y - minY) * invY)) << 1)
+                            | expandBits(quantize((z - minZ) * invZ));
+        return (static_cast<uint64_t>(comp) << 32) | code;
+    };
+    // Equal keys keep their input order, as Swift's sort does.
+    auto order = [](std::vector<std::pair<uint64_t, uint32_t>>& keys, std::vector<uint32_t>& perm,
+                    std::vector<uint32_t>& inv) {
+        std::sort(keys.begin(), keys.end());
+        perm.resize(keys.size());
+        inv.assign(keys.size(), 0u);
+        for (size_t n = 0; n < keys.size(); ++n) {
+            perm[n] = keys[n].second;
+            inv[keys[n].second] = static_cast<uint32_t>(n);
+        }
+    };
+
+    StRemap r;
+    std::vector<uint32_t> vInv, fInv, eInv;
+    std::vector<std::pair<uint64_t, uint32_t>> keys(vertexCount);
+    for (uint32_t i = 0; i < vertexCount; ++i) {
+        const size_t o = static_cast<size_t>(i) * 3;
+        keys[i] = { key(compIds[i], rp[o], rp[o + 1], rp[o + 2]), i };
+    }
+    order(keys, r.vertPerm, vInv);
+
+    keys.resize(faceCount);
+    for (uint32_t i = 0; i < faceCount; ++i) {
+        const size_t a = static_cast<size_t>(faces[static_cast<size_t>(i) * 3]) * 3;
+        const size_t b = static_cast<size_t>(faces[static_cast<size_t>(i) * 3 + 1]) * 3;
+        const size_t c = static_cast<size_t>(faces[static_cast<size_t>(i) * 3 + 2]) * 3;
+        const float third = 1.0f / 3.0f;
+        keys[i] = { key(compIds[a / 3], (rp[a] + rp[b] + rp[c]) * third, (rp[a + 1] + rp[b + 1] + rp[c + 1]) * third,
+                        (rp[a + 2] + rp[b + 2] + rp[c + 2]) * third), i };
+    }
+    order(keys, r.facePerm, fInv);
+
+    keys.resize(edgeCount);
+    for (uint32_t i = 0; i < edgeCount; ++i) {
+        const size_t a = static_cast<size_t>(edges[static_cast<size_t>(i) * 2]) * 3;
+        const size_t b = static_cast<size_t>(edges[static_cast<size_t>(i) * 2 + 1]) * 3;
+        keys[i] = { key(compIds[a / 3], 0.5f * (rp[a] + rp[b]), 0.5f * (rp[a + 1] + rp[b + 1]),
+                        0.5f * (rp[a + 2] + rp[b + 2])), i };
+    }
+    order(keys, r.edgePerm, eInv);
+
+    // Row newI of the result is row perm[newI] of src, its IDs renumbered by valInv.
+    auto remap = [](const std::vector<uint32_t>& src, const std::vector<uint32_t>& perm,
+                    const std::vector<uint32_t>& valInv, size_t stride) {
+        std::vector<uint32_t> dst(perm.size() * stride, UINT32_MAX);
+        for (size_t n = 0; n < perm.size(); ++n) {
+            for (size_t k = 0; k < stride; ++k) {
+                const uint32_t val = src[static_cast<size_t>(perm[n]) * stride + k];
+                if (val != UINT32_MAX) dst[n * stride + k] = valInv[val];
+            }
+        }
+        return dst;
+    };
+    r.faces      = remap(faces, r.facePerm, vInv, 3);
+    r.edges      = remap(edges, r.edgePerm, vInv, 2);
+    r.faceEdges  = remap(faceEdges, r.facePerm, eInv, 3);
+    r.vertFace2  = remap(vertFace2, r.vertPerm, fInv, 2);
+    r.vertGraph8 = remap(vertGraph8, r.vertPerm, vInv, 8);
+    r.vertAdj8   = remap(vertAdj8, r.vertPerm, vInv, 8);
+    r.faceAdj4   = remap(faceAdj4, r.facePerm, fInv, 4);
+    r.edgeAdj8   = remap(edgeAdj8, r.edgePerm, eInv, 8);
+
+    // vertAdjFull: the 8-slot rows, then each overflow list (count, rest of the ring) rebuilt in new order.
+    r.vertAdjFull = r.vertAdj8;
+    for (uint32_t n = 0; n < vertexCount; ++n) {
+        const uint32_t marker = vertAdjFull[static_cast<size_t>(r.vertPerm[n]) * 8 + 7];
+        if (marker == UINT32_MAX || (marker & 0x80000000u) == 0u) continue;
+        const size_t off = marker & 0x7fffffffu;
+        const uint32_t count = vertAdjFull[off];
+        r.vertAdjFull[static_cast<size_t>(n) * 8 + 7] = 0x80000000u | static_cast<uint32_t>(r.vertAdjFull.size());
+        r.vertAdjFull.push_back(count);
+        for (uint32_t k = 1; k <= count; ++k) r.vertAdjFull.push_back(vInv[vertAdjFull[off + k]]);
+    }
+    r.vertAdjFull.resize((r.vertAdjFull.size() + 3) / 4 * 4, UINT32_MAX);
+    return r;
 }
 
 std::vector<uint32_t> CollisionMesh::buildBvh8Order(

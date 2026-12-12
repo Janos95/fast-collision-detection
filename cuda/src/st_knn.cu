@@ -7,6 +7,25 @@ namespace fcd {
 static constexpr uint32_t LOCAL_BIT = 0x80000000u;
 static constexpr uint32_t ID_MASK = 0x7fffffffu;
 
+// Morton re-index (kRemap, as in StKnn.metal): on an ID-shuffled mesh the engine hands ST-kNN tables
+// renumbered in rest-pose Morton order (CollisionMesh::buildStRemap) plus perms back to the caller's IDs.
+// Hash filing, candidate lists and reverse slots use the new IDs; the EE side test (the other edge has
+// the higher ID), the probe-cell rotation and every emitted pair use the caller's IDs.
+template <bool kRemap>
+__device__ __forceinline__ uint32_t callerId(const uint32_t* __restrict__ perm, uint32_t id) {
+    if constexpr (kRemap) {
+        return (id == INVALID_ID) ? INVALID_ID : __ldg(perm + id);
+    } else {
+        return id;
+    }
+}
+
+__device__ __forceinline__ void writeV3(float* __restrict__ arr, uint32_t idx, float3 p) {
+    arr[idx * 3u] = p.x;
+    arr[idx * 3u + 1u] = p.y;
+    arr[idx * 3u + 2u] = p.z;
+}
+
 __device__ __forceinline__ uint32_t hashCell3(int32_t cx, int32_t cy, int32_t cz, uint32_t mask) {
     return fcd_hash_cell3(cx, cy, cz, mask);
 }
@@ -41,13 +60,17 @@ __device__ __forceinline__ float closestEdgeEdgeDistSqFast(
 }
 
 // ---------- Kernel 0: Fused Ping-Pong CFL Motion Check ----------
+// kRemap: also gathers this step's positions into Morton order (stPos[v] = pos[vertPerm[v]]).
+template <bool kRemap>
 __global__ void st_cfl_check_kernel(
     StCudaParams u,
     const float* __restrict__ pos,
     const float4* __restrict__ prevPos4,
     uint32_t* __restrict__ doHashFlag,
     uint32_t* __restrict__ pairCounts,
-    uint32_t* __restrict__ longState
+    uint32_t* __restrict__ longState,
+    const uint32_t* __restrict__ vertPerm,
+    float* __restrict__ stPos
 ) {
     const uint32_t v = blockIdx.x * blockDim.x + threadIdx.x;
     const uint32_t lane = threadIdx.x & 31u;
@@ -64,7 +87,8 @@ __global__ void st_cfl_check_kernel(
     }
     bool moved = false;
     if (v < u.vertexCount) {
-        const float3 p = readV3(pos, v);
+        const float3 p = readV3(pos, callerId<kRemap>(vertPerm, v));
+        if constexpr (kRemap) writeV3(stPos, v, p);
         const float4 prev4 = __ldg(prevPos4 + v);
         const float3 prev = make_float3(prev4.x, prev4.y, prev4.z);
         const float3 dp = f3_sub(p, prev);
@@ -104,6 +128,9 @@ __device__ __forceinline__ void fileFaceInBucket(
 // ---------- Kernel 1: Double-Buffered Hash Clear + Geometry Pack + Wide-Face Filing + Long-Edge Queue ----------
 // Eliminates the separate st_clear_hash_kernel launch by ping-ponging faceHashCount across 2 buffers:
 // while inserting faces into curBuf, threads clear prevBuf so it is ready for the next refresh.
+// kGather (Morton re-index on a step without the CFL check): pos is the caller's array, read through
+// vertPerm, and the kernel also gathers it into stPos for the propagation kernels.
+template <bool kGather>
 __global__ void st_pack_insert_hash_kernel(
     StCudaParams u,
     uint32_t forgetBuild,
@@ -117,9 +144,14 @@ __global__ void st_pack_insert_hash_kernel(
     uint32_t* __restrict__ hashState,   // [0..1] CFL flags, [2] last build step, [3] invCell, [4] prevBuf, [5] curBuf
     uint32_t* __restrict__ pairCounts,
     uint32_t* __restrict__ longState,   // [0..1] slot 0 (count, cursor), [2..3] slot 1 (count, cursor)
-    uint32_t* __restrict__ longEdgeQueue
+    uint32_t* __restrict__ longEdgeQueue,
+    const uint32_t* __restrict__ vertPerm,
+    float* __restrict__ stPos
 ) {
     const uint32_t gid = blockIdx.x * blockDim.x + threadIdx.x;
+    if constexpr (kGather) {
+        if (gid < u.vertexCount) writeV3(stPos, gid, readV3(pos, __ldg(vertPerm + gid)));
+    }
     const uint32_t stride = gridDim.x * blockDim.x;
     const uint32_t lane = threadIdx.x & 31u;
     const uint32_t cflSlot = u.detectCount & 1u;
@@ -177,8 +209,8 @@ __global__ void st_pack_insert_hash_kernel(
         const uint32_t eo = gid * 2u;
         const uint32_t v0 = __ldg(edges + eo);
         const uint32_t v1 = __ldg(edges + eo + 1u);
-        const float3 q0 = readV3(pos, v0);
-        const float3 q1 = readV3(pos, v1);
+        const float3 q0 = readV3(pos, callerId<kGather>(vertPerm, v0));
+        const float3 q1 = readV3(pos, callerId<kGather>(vertPerm, v1));
         edgeGeo[gid].p0 = make_float4(q0.x, q0.y, q0.z, __uint_as_float(v0));
         edgeGeo[gid].p1 = make_float4(q1.x, q1.y, q1.z, __uint_as_float(v1));
         const float3 d1 = f3_sub(q1, q0);
@@ -212,9 +244,9 @@ __global__ void st_pack_insert_hash_kernel(
         const uint32_t la = __ldg(faces + fo);
         const uint32_t lb = __ldg(faces + fo + 1u);
         const uint32_t lc = __ldg(faces + fo + 2u);
-        const float3 a = readV3(pos, la);
-        const float3 b = readV3(pos, lb);
-        const float3 c = readV3(pos, lc);
+        const float3 a = readV3(pos, callerId<kGather>(vertPerm, la));
+        const float3 b = readV3(pos, callerId<kGather>(vertPerm, lb));
+        const float3 c = readV3(pos, callerId<kGather>(vertPerm, lc));
         faceGeo[f].a = make_float4(a.x, a.y, a.z, __uint_as_float(la));
         faceGeo[f].b = make_float4(b.x, b.y, b.z, __uint_as_float(lb));
         faceGeo[f].c = make_float4(c.x, c.y, c.z, __uint_as_float(lc));
@@ -262,9 +294,9 @@ __global__ void st_pack_insert_hash_kernel(
         const int32_t wcell[3] = { __shfl_sync(0xFFFFFFFFu, ix, src), __shfl_sync(0xFFFFFFFFu, iy, src),
                                    __shfl_sync(0xFFFFFFFFu, iz, src) };
         // Work in cell units.
-        const float3 pa = f3_mul(readV3(pos, __ldg(faces + wf * 3u)), u.invHashCell);
-        const float3 pb = f3_mul(readV3(pos, __ldg(faces + wf * 3u + 1u)), u.invHashCell);
-        const float3 pc3 = f3_mul(readV3(pos, __ldg(faces + wf * 3u + 2u)), u.invHashCell);
+        const float3 pa = f3_mul(readV3(pos, callerId<kGather>(vertPerm, __ldg(faces + wf * 3u))), u.invHashCell);
+        const float3 pb = f3_mul(readV3(pos, callerId<kGather>(vertPerm, __ldg(faces + wf * 3u + 1u))), u.invHashCell);
+        const float3 pc3 = f3_mul(readV3(pos, callerId<kGather>(vertPerm, __ldg(faces + wf * 3u + 2u))), u.invHashCell);
         const float3 nv = f3_cross(f3_sub(pb, pa), f3_sub(pc3, pa));
         const float ta[3] = { pa.x, pa.y, pa.z }, tb[3] = { pb.x, pb.y, pb.z }, tc[3] = { pc3.x, pc3.y, pc3.z };
         const float n[3] = { nv.x, nv.y, nv.z };
@@ -788,7 +820,7 @@ __device__ __forceinline__ bool evalFaceCand(
 }
 
 // ---------- Kernel 2: Adjacent 4-Lane Sub-Warp Cooperative VT Propagation ----------
-template <int kAdj, bool kAlwaysHash, bool kFastMode>
+template <int kAdj, bool kAlwaysHash, bool kFastMode, bool kRemap>
 __global__ void __launch_bounds__(128) st_prop_vt_kernel(
     StCudaParams u,
     const float* __restrict__ pos,
@@ -807,7 +839,9 @@ __global__ void __launch_bounds__(128) st_prop_vt_kernel(
     uint32_t* __restrict__ doHashFlag,
     const uint32_t* __restrict__ vertFace2,
     uint32_t* __restrict__ vtRevIn,
-    uint32_t* __restrict__ vtRevOut
+    uint32_t* __restrict__ vtRevOut,
+    const uint32_t* __restrict__ vertPerm,
+    const uint32_t* __restrict__ facePerm
 ) {
     const uint32_t tid = blockIdx.x * blockDim.x + threadIdx.x;
     const uint32_t lane = threadIdx.x & 31u;
@@ -1164,27 +1198,28 @@ __global__ void __launch_bounds__(128) st_prop_vt_kernel(
         uint32_t dst = 0u;
         warpReserveSlots(emitCnt, pairCounts + 0, dst);
         if (emitCnt != 0u && dst < u.maxVtPairs) {
-            vtPairV[dst] = v;
-            vtPairF[dst] = outRaw;
+            vtPairV[dst] = callerId<kRemap>(vertPerm, v);
+            vtPairF[dst] = callerId<kRemap>(facePerm, outRaw);
         }
     }
 
 }
 
-template <int kAdj>
+template <int kAdj, bool kRemap>
 __device__ __forceinline__ bool evalEdgeCand(
     const StCudaParams& u,
-    uint32_t e, uint32_t u0, uint32_t u1,
+    uint32_t e, uint32_t extE, uint32_t u0, uint32_t u1,
     float3 p0, float3 d1, float aLenSq, float invA, float3 loP, float3 hiP,
     const RingCache<kAdj>& adjU0, const RingCache<kAdj>& adjU1,
     const void* __restrict__ vertAdj8Raw,
-    uint32_t oe, const StEdgeGeo* __restrict__ edgeGeo,
+    uint32_t oe, const StEdgeGeo* __restrict__ edgeGeo, const uint32_t* __restrict__ edgePerm,
     StEeTop& top
 ) {
 #ifdef FCD_EE_OBSERVE
     FCD_EE_OBSERVE(e, oe);
 #endif
-    if (top.worstDist() == 0.0f || oe == INVALID_ID || oe == e || (!EE_BOTH_SIDES && oe < e) || top.contains(oe)) return false;
+    if (top.worstDist() == 0.0f || oe == INVALID_ID || oe == e ||
+        (!EE_BOTH_SIDES && (kRemap ? callerId<true>(edgePerm, oe) < extE : oe < e)) || top.contains(oe)) return false;
     const float4 g0 = __ldg(&edgeGeo[oe].p0);
     const float4 g1 = __ldg(&edgeGeo[oe].p1);
     const uint32_t v0 = __float_as_uint(g0.w);
@@ -1225,12 +1260,12 @@ static constexpr uint32_t ST_WIDE_SCAN_MIN_FILL = 16u;
 // midpoint block other than this step's rotation cell (4 lanes per cell, slots s and s+4), seeded
 // with the edge's current list `t`. The merge runs only if some lane inserted a candidate.
 // On return every lane holds the merged list.
-template <int kAdj>
+template <int kAdj, bool kRemap>
 __device__ __forceinline__ void wideCellScan(
-    uint32_t we, const StCudaParams& u, const StEdgeGeo* __restrict__ edgeGeo,
+    uint32_t we, uint32_t extWe, const StCudaParams& u, const StEdgeGeo* __restrict__ edgeGeo,
     const void* __restrict__ vertAdj8Raw, const uint32_t* __restrict__ faceHashCount,
     const uint32_t* __restrict__ faceHashSlots, const uint32_t* __restrict__ faceEdges,
-    uint32_t lane, StEeTop& t
+    const uint32_t* __restrict__ edgePerm, uint32_t lane, StEeTop& t
 ) {
     bool dirty = false;
     if (lane < 28u) {
@@ -1248,7 +1283,7 @@ __device__ __forceinline__ void wideCellScan(
         RingCache<kAdj> adjU0, adjU1;
         adjU0.load(vertAdj8Raw, u0);
         adjU1.load(vertAdj8Raw, u1);
-        const uint32_t rot = ((u.detectCount * 2654435761u) >> 29) ^ (we & 7u);
+        const uint32_t rot = ((u.detectCount * 2654435761u) >> 29) ^ (extWe & 7u);
         const uint32_t cc = rot ^ (1u + (lane >> 2u));
         float3 cellPos = f3_mul(f3_fma(d1, 0.5f, p0), u.invHashCell);
         cellPos.x += static_cast<float>(cc & 1u) - 0.5f;
@@ -1264,8 +1299,8 @@ __device__ __forceinline__ void wideCellScan(
             const uint32_t feBase = __ldg(faceHashSlots + h * 8u + s) * 3u;
             #pragma unroll
             for (uint32_t k = 0u; k < 3u; ++k) {
-                dirty |= evalEdgeCand<kAdj>(u, we, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw,
-                                                   __ldg(faceEdges + feBase + k), edgeGeo, t);
+                dirty |= evalEdgeCand<kAdj, kRemap>(u, we, extWe, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw,
+                                                   __ldg(faceEdges + feBase + k), edgeGeo, edgePerm, t);
             }
         }
     }
@@ -1287,7 +1322,7 @@ __device__ __forceinline__ bool matchesVtRow(const uint32_t* row, uint32_t f) {
 // ---------- Kernel 3: Adjacent 4-Lane Sub-Warp Cooperative EE Propagation (Short Edges Only) ----------
 // Non-fast mode (!kFastMode) runs the crowded-bucket wide scan (4b) and asks for 7 resident blocks
 // (28 warps/SM, the same as without the scan); kFastMode = true compiles it out with 0 min blocks.
-template <int kAdj, bool kAlwaysHash, bool kFastMode>
+template <int kAdj, bool kAlwaysHash, bool kFastMode, bool kRemap>
 __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7 : 0) st_prop_ee_kernel(
     StCudaParams u,
     const StEdgeGeo* __restrict__ edgeGeo,
@@ -1305,7 +1340,8 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
     uint32_t* __restrict__ doHashFlag,
     uint32_t* __restrict__ eeRevIn,
     uint32_t* __restrict__ eeRevOut,
-    uint32_t* __restrict__ longState
+    uint32_t* __restrict__ longState,
+    const uint32_t* __restrict__ edgePerm
 ) {
     const uint32_t tid = blockIdx.x * blockDim.x + threadIdx.x;
     // Idempotent prevBuf commit (also done in st_prop_vt_kernel) + post-consumption reset of
@@ -1323,6 +1359,7 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
     const uint32_t quadShift = lane & ~3u;
     const uint32_t e = tid >> 2u;
     const bool inBounds = (e < u.edgeCount);
+    const uint32_t extE = inBounds ? callerId<kRemap>(edgePerm, e) : e;
     const uint32_t effDoHash = kAlwaysHash ? 1u : (doHashFlag ? doHashFlag[u.detectCount & 1u] : 0u);
     const float trackR2 = u.queryRadius * u.queryRadius;
 
@@ -1416,10 +1453,10 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
     if (active) {
         #pragma unroll
         for (uint32_t k = 0u; k < CAND_STRIDE / 4u; ++k) {
-            dirty |= evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, myOwn[k], edgeGeo, top);
+            dirty |= evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, myOwn[k], edgeGeo, edgePerm, top);
             if constexpr (!kAlwaysHash) {
                 if (effDoHash == 0u && hasRevE) {
-                    dirty |= evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, myRev[k], edgeGeo, top);
+                    dirty |= evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, myRev[k], edgeGeo, edgePerm, top);
                 }
             }
         }
@@ -1448,7 +1485,7 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
                         cand = __ldg(eeCandIn + neBase + secondarySlot);
                         if (cand == INVALID_ID) cand = __ldg(eeCandIn + neBase + 1u);
                     }
-                    dirty |= evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, cand, edgeGeo, top);
+                    dirty |= evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, cand, edgeGeo, edgePerm, top);
                 }
             }
         } else {
@@ -1464,7 +1501,7 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
                     cand = __ldg(eeCandIn + neBase + secondarySlot);
                     if (cand == INVALID_ID) cand = __ldg(eeCandIn + neBase + 1u);
                 }
-                dirty |= evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, cand, edgeGeo, top);
+                dirty |= evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, cand, edgeGeo, edgePerm, top);
             }
         }
     }
@@ -1494,12 +1531,13 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
                 #pragma unroll
                 for (uint32_t k = 0u; k < 3u; ++k) {
                     const uint32_t fe = __ldg(faceEdges + feBase + k);
-                    if (fe < e) {
+                    const uint32_t extFe = callerId<kRemap>(edgePerm, fe);
+                    if (extFe < extE) {
                         laneSentRev = true;
                         atomicExch(&eeRevOut[fe * CAND_STRIDE + ((eeRevSlot + sub + k) & (CAND_STRIDE - 1u))], e);
                     }
-                    if (EE_BOTH_SIDES || fe >= e) {
-                        dirty |= evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, fe, edgeGeo, top);
+                    if (EE_BOTH_SIDES || extFe >= extE) {
+                        dirty |= evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, fe, edgeGeo, edgePerm, top);
                     }
                 }
             }
@@ -1526,7 +1564,7 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
                         static_cast<int32_t>(floorf(cellPos.z)), u.hashMask)) > ST_WIDE_SCAN_MIN_FILL;
                 }
                 if (openSlot) {
-                    const uint32_t rot = ((u.detectCount * 2654435761u) >> 29) ^ (e & 7u);
+                    const uint32_t rot = ((u.detectCount * 2654435761u) >> 29) ^ (extE & 7u);
                     cellPos.x += static_cast<float>(rot & 1u) - 0.5f;
                     cellPos.y += static_cast<float>((rot >> 1) & 1u) - 0.5f;
                     cellPos.z += static_cast<float>(rot >> 2) - 0.5f;
@@ -1542,13 +1580,14 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
                     const uint32_t s = idx / 3u;
                     const uint32_t k = idx - s * 3u;
                     const uint32_t fe = __ldg(faceEdges + __ldg(faceHashSlots + h * 8u + s) * 3u + k);
-                    if (fe < e) {
+                    const uint32_t extFe = callerId<kRemap>(edgePerm, fe);
+                    if (extFe < extE) {
                         if (openSlot) {
                             atomicExch(&eeRevOut[fe * CAND_STRIDE + ((eeRevSlot + s + k) & (CAND_STRIDE - 1u))], e);
                         }
                     }
-                    if (EE_BOTH_SIDES || fe >= e) {
-                        dirty |= evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, fe, edgeGeo, top);
+                    if (EE_BOTH_SIDES || extFe >= extE) {
+                        dirty |= evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, fe, edgeGeo, edgePerm, top);
                     }
                 }
             }
@@ -1562,7 +1601,7 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
         if (active && hasRevE) {
             #pragma unroll
             for (uint32_t k = 0u; k < CAND_STRIDE / 4u; ++k) {
-                dirty |= evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, myRev[k], edgeGeo, top);
+                dirty |= evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, myRev[k], edgeGeo, edgePerm, top);
             }
         }
         if (__any_sync(0xFFFFFFFFu, dirty)) {
@@ -1579,11 +1618,12 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
         if (active && seed != INVALID_ID) {
             const uint32_t ne = __ldg(edgeAdj8 + seed * 8u + sub);
             if (ne != INVALID_ID) {
-                if (ne < e) {
+                const uint32_t extNe = callerId<kRemap>(edgePerm, ne);
+                if (extNe < extE) {
                     atomicExch(&eeRevOut[ne * CAND_STRIDE + ((eeRevSlot + sub) & (CAND_STRIDE - 1u))], e);
                 }
-                if (EE_BOTH_SIDES || ne >= e) {
-                    dirty = evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, ne, edgeGeo, top);
+                if (EE_BOTH_SIDES || extNe >= extE) {
+                    dirty = evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, ne, edgeGeo, edgePerm, top);
                 }
             }
         }
@@ -1618,10 +1658,11 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
                     const uint32_t ne = (seed == seed1) ? wing1
                                       : ((seed == seed2) ? wing2 : __ldg(edgeAdj8 + seed * 8u + sub));
                     if (ne != INVALID_ID) {
-                        if (ne < e) {
+                        const uint32_t extNe = callerId<kRemap>(edgePerm, ne);
+                        if (extNe < extE) {
                             atomicExch(&eeRevOut[ne * CAND_STRIDE + ((eeRevSlot + j + sub) & (CAND_STRIDE - 1u))], e);
                         }
-                        if ((EE_BOTH_SIDES || ne >= e) && top.worstDist() > 0.0f && (EE_BOTH_SIDES ? (ne != e) : (ne > e)) && !top.contains(ne)) {
+                        if ((EE_BOTH_SIDES || extNe >= extE) && top.worstDist() > 0.0f && (EE_BOTH_SIDES ? (ne != e) : (extNe > extE)) && !top.contains(ne)) {
                             const float4 gp0 = __ldg(&edgeGeo[ne].p0);
                             const float4 gp1 = __ldg(&edgeGeo[ne].p1);
                             const uint32_t v0 = __float_as_uint(gp0.w);
@@ -1680,11 +1721,12 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
                     const uint32_t ne = (seed == seed1) ? wing1
                                       : ((seed == seed2) ? wing2 : __ldg(edgeAdj8 + seed * 8u + sub));
                     if (ne != INVALID_ID) {
-                        if (ne < e) {
+                        const uint32_t extNe = callerId<kRemap>(edgePerm, ne);
+                        if (extNe < extE) {
                             atomicExch(&eeRevOut[ne * CAND_STRIDE + ((eeRevSlot + j + sub) & (CAND_STRIDE - 1u))], e);
                         }
-                        if (EE_BOTH_SIDES || ne >= e) {
-                            dirty = evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, ne, edgeGeo, top);
+                        if (EE_BOTH_SIDES || extNe >= extE) {
+                            dirty = evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, ne, edgeGeo, edgePerm, top);
                         }
                     }
                 }
@@ -1719,8 +1761,11 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
             t.id6 = __shfl_sync(0xFFFFFFFFu, top.id6, src); t.d6 = __shfl_sync(0xFFFFFFFFu, top.d6, src);
             t.id7 = __shfl_sync(0xFFFFFFFFu, top.id7, src); t.d7 = __shfl_sync(0xFFFFFFFFu, top.d7, src);
 #endif
-            wideCellScan<kAdj>(__shfl_sync(0xFFFFFFFFu, e, src), u, edgeGeo, vertAdj8Raw,
-                                      faceHashCount + hashBase, faceHashSlots, faceEdges, lane, t);
+            const uint32_t we = __shfl_sync(0xFFFFFFFFu, e, src);
+            uint32_t extWe = we;
+            if constexpr (kRemap) extWe = __shfl_sync(0xFFFFFFFFu, extE, src);
+            wideCellScan<kAdj, kRemap>(we, extWe, u, edgeGeo, vertAdj8Raw, faceHashCount + hashBase,
+                                       faceHashSlots, faceEdges, edgePerm, lane, t);
             if (quadShift == static_cast<uint32_t>(src)) top = t;
         }
     }
@@ -1735,19 +1780,20 @@ __global__ void __launch_bounds__(128, (!kFastMode && FCD_ST_KNN_SLOTS == 4) ? 7
             eeCandOut[e * CAND_STRIDE + slot] = outE;
         }
 
-        const uint32_t emitCnt = (active && outE != INVALID_ID && (EE_BOTH_SIDES || outE > e)) ? 1u : 0u;
+        const uint32_t extOut = callerId<kRemap>(edgePerm, outE);
+        const uint32_t emitCnt = (active && outE != INVALID_ID && (EE_BOTH_SIDES || extOut > extE)) ? 1u : 0u;
         uint32_t dst = 0u;
         warpReserveSlots(emitCnt, pairCounts + 1, dst);
         if (emitCnt != 0u && dst < u.maxEePairs) {
-            eePair0[dst] = e;
-            eePair1[dst] = outE;
+            eePair0[dst] = extE;
+            eePair1[dst] = extOut;
         }
     }
 
 }
 
 // ---------- Kernel 5: Fixed-Grid Warp-Stealing Cooperative Long-Edge EE Tail (CUDA-Graph-Safe) ----------
-template <int kAdj>
+template <int kAdj, bool kRemap>
 __global__ void __launch_bounds__(128) st_prop_ee_long_kernel(
     StCudaParams u,
     const StEdgeGeo* __restrict__ edgeGeo,
@@ -1766,7 +1812,8 @@ __global__ void __launch_bounds__(128) st_prop_ee_long_kernel(
     uint32_t* __restrict__ eeRevIn,
     uint32_t* __restrict__ eeRevOut,
     uint32_t* __restrict__ longState,
-    const uint32_t* __restrict__ longEdgeQueue
+    const uint32_t* __restrict__ longEdgeQueue,
+    const uint32_t* __restrict__ edgePerm
 ) {
     const uint32_t cflSlot = u.detectCount & 1u;
     const uint32_t totalLong = min(longState[cflSlot * 2u + 0u], u.edgeCount);
@@ -1789,6 +1836,7 @@ __global__ void __launch_bounds__(128) st_prop_ee_long_kernel(
         if (qIdx >= totalLong) break;
 
         const uint32_t e = __ldg(longEdgeQueue + qIdx);
+        const uint32_t extE = callerId<kRemap>(edgePerm, e);
         const float4 selfP0 = __ldg(&edgeGeo[e].p0);
         const float4 selfP1 = __ldg(&edgeGeo[e].p1);
         const uint32_t u0 = __float_as_uint(selfP0.w);
@@ -1838,7 +1886,7 @@ __global__ void __launch_bounds__(128) st_prop_ee_long_kernel(
         // 1) Own history + Graph-JFA 6 neighbors x 2 seeds (8..19) in parallel
         bool dirty = false;
         if (lane < CAND_STRIDE) {
-            dirty = evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, myOwn, edgeGeo, top);
+            dirty = evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, myOwn, edgeGeo, edgePerm, top);
         } else if (lane >= 8u && lane < 20u) {
             const uint32_t idx = lane - 8u;
             const uint32_t k = idx >> 1u;
@@ -1854,7 +1902,7 @@ __global__ void __launch_bounds__(128) st_prop_ee_long_kernel(
                         cand = __ldg(eeCandIn + neBase + secSlot);
                         if (cand == INVALID_ID) cand = __ldg(eeCandIn + neBase + 1u);
                     }
-                    dirty = evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, cand, edgeGeo, top);
+                    dirty = evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, cand, edgeGeo, edgePerm, top);
                 }
             }
         }
@@ -1873,11 +1921,12 @@ __global__ void __launch_bounds__(128) st_prop_ee_long_kernel(
                 const uint32_t f = __ldg(row + (fi & (CAND_STRIDE - 1u)));
                 if (f != INVALID_ID && !(second && matchesVtRow(vt0, f))) {
                     const uint32_t fe = __ldg(faceEdges + f * 3u + ek);
-                    if (fe < e) {
+                    const uint32_t extFe = callerId<kRemap>(edgePerm, fe);
+                    if (extFe < extE) {
                         atomicExch(&eeRevOut[fe * CAND_STRIDE + ((eeRevSlot + fi + ek) & (CAND_STRIDE - 1u))], e);
                     }
-                    if (EE_BOTH_SIDES || fe >= e) {
-                        dirty |= evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, fe, edgeGeo, top);
+                    if (EE_BOTH_SIDES || extFe >= extE) {
+                        dirty |= evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, fe, edgeGeo, edgePerm, top);
                     }
                 }
             }
@@ -1895,7 +1944,7 @@ __global__ void __launch_bounds__(128) st_prop_ee_long_kernel(
             const int32_t mz = static_cast<int32_t>(floorf(midpoint.z));
             float3 probePos = midpoint;
             if (openSlot) {
-                const uint32_t rot = ((u.detectCount * 2654435761u) >> 29) ^ (e & 7u);
+                const uint32_t rot = ((u.detectCount * 2654435761u) >> 29) ^ (extE & 7u);
                 probePos.x += static_cast<float>(rot & 1u) - 0.5f;
                 probePos.y += static_cast<float>((rot >> 1) & 1u) - 0.5f;
                 probePos.z += static_cast<float>(rot >> 2) - 0.5f;
@@ -1912,13 +1961,14 @@ __global__ void __launch_bounds__(128) st_prop_ee_long_kernel(
                 const uint32_t s = lane / 3u;
                 const uint32_t k = lane - s * 3u;
                 const uint32_t fe = __ldg(faceEdges + __ldg(faceHashSlots + h * 8u + s) * 3u + k);
-                if (fe < e) {
+                const uint32_t extFe = callerId<kRemap>(edgePerm, fe);
+                if (extFe < extE) {
                     if (openSlot) {
                         atomicExch(&eeRevOut[fe * CAND_STRIDE + ((eeRevSlot + s + k) & (CAND_STRIDE - 1u))], e);
                     }
                 }
-                if (EE_BOTH_SIDES || fe >= e) {
-                    dirty = evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, fe, edgeGeo, top);
+                if (EE_BOTH_SIDES || extFe >= extE) {
+                    dirty = evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, fe, edgeGeo, edgePerm, top);
                 }
             }
             if (__any_sync(0xFFFFFFFFu, dirty)) {
@@ -1943,7 +1993,7 @@ __global__ void __launch_bounds__(128) st_prop_ee_long_kernel(
                         #pragma unroll
                         for (uint32_t k = 0u; k < 3u; ++k) {
                             const uint32_t fe = __ldg(faceEdges + base + k);
-                            dirty |= evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, fe, edgeGeo, top);
+                            dirty |= evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, fe, edgeGeo, edgePerm, top);
                         }
                     }
                 }
@@ -1971,8 +2021,8 @@ __global__ void __launch_bounds__(128) st_prop_ee_long_kernel(
                 const uint32_t s = lane / 3u;
                 const uint32_t k = lane - s * 3u;
                 const uint32_t fe = __ldg(faceEdges + __ldg(faceHashSlots + h0 * 8u + s) * 3u + k);
-                if (EE_BOTH_SIDES || fe > e) {
-                    dirty |= evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, fe, edgeGeo, top);
+                if (EE_BOTH_SIDES || callerId<kRemap>(edgePerm, fe) > extE) {
+                    dirty |= evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, fe, edgeGeo, edgePerm, top);
                 }
             }
             if (h1 != h0) {
@@ -1982,8 +2032,8 @@ __global__ void __launch_bounds__(128) st_prop_ee_long_kernel(
                     const uint32_t s = lane / 3u;
                     const uint32_t k = lane - s * 3u;
                     const uint32_t fe = __ldg(faceEdges + __ldg(faceHashSlots + h1 * 8u + s) * 3u + k);
-                    if (EE_BOTH_SIDES || fe > e) {
-                        dirty |= evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, fe, edgeGeo, top);
+                    if (EE_BOTH_SIDES || callerId<kRemap>(edgePerm, fe) > extE) {
+                        dirty |= evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, fe, edgeGeo, edgePerm, top);
                     }
                 }
             }
@@ -1996,7 +2046,7 @@ __global__ void __launch_bounds__(128) st_prop_ee_long_kernel(
         if (hasRevE) {
             dirty = false;
             if (lane < CAND_STRIDE) {
-                dirty = evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, myRev, edgeGeo, top);
+                dirty = evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, myRev, edgeGeo, edgePerm, top);
             }
             if (__any_sync(0xFFFFFFFFu, dirty)) {
                 mergeWarpEeTop(top, trackR2);
@@ -2021,11 +2071,12 @@ __global__ void __launch_bounds__(128) st_prop_ee_long_kernel(
             if (lane < 4u) {
                 const uint32_t ne = __ldg(edgeAdj8 + seed * 8u + lane);
                 if (ne != INVALID_ID) {
-                    if (ne < e) {
+                    const uint32_t extNe = callerId<kRemap>(edgePerm, ne);
+                    if (extNe < extE) {
                         atomicExch(&eeRevOut[ne * CAND_STRIDE + ((eeRevSlot + j + lane) & (CAND_STRIDE - 1u))], e);
                     }
-                    if (EE_BOTH_SIDES || ne >= e) {
-                        dirty = evalEdgeCand<kAdj>(u, e, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, ne, edgeGeo, top);
+                    if (EE_BOTH_SIDES || extNe >= extE) {
+                        dirty = evalEdgeCand<kAdj, kRemap>(u, e, extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, vertAdj8Raw, ne, edgeGeo, edgePerm, top);
                     }
                 }
             }
@@ -2039,17 +2090,18 @@ __global__ void __launch_bounds__(128) st_prop_ee_long_kernel(
         if (lane < CAND_STRIDE) {
             eeCandOut[e * CAND_STRIDE + lane] = outE;
         }
-        const uint32_t emitCnt = (lane < CAND_STRIDE && outE != INVALID_ID && (EE_BOTH_SIDES || outE > e)) ? 1u : 0u;
+        const uint32_t extOut = callerId<kRemap>(edgePerm, outE);
+        const uint32_t emitCnt = (lane < CAND_STRIDE && outE != INVALID_ID && (EE_BOTH_SIDES || extOut > extE)) ? 1u : 0u;
         uint32_t dst = 0u;
         warpReserveSlots(emitCnt, pairCounts + 1, dst);
         if (emitCnt != 0u && dst < u.maxEePairs) {
-            eePair0[dst] = e;
-            eePair1[dst] = outE;
+            eePair0[dst] = extE;
+            eePair1[dst] = extOut;
         }
     }
 }
 
-template <int kAdj, bool kFastMode>
+template <int kAdj, bool kFastMode, bool kRemap>
 static void dispatchStProp(
     const StCudaParams& params,
     const float* d_pos,
@@ -2080,28 +2132,31 @@ static void dispatchStProp(
     uint32_t* d_vtPairF,
     uint32_t* d_eePair0,
     uint32_t* d_eePair1,
+    const uint32_t* d_vertPerm,
+    const uint32_t* d_facePerm,
+    const uint32_t* d_edgePerm,
     cudaStream_t stream
 ) {
     const bool alwaysHash = ((params.doHash & FCD_ST_DO_HASH_MASK) != 0u);
     const uint32_t vtBlocks = (params.vertexCount * 4u + 127u) / 128u;
     if (vtBlocks > 0u) {
         if (alwaysHash) {
-            st_prop_vt_kernel<kAdj, true, kFastMode><<<vtBlocks, 128, 0, stream>>>(
+            st_prop_vt_kernel<kAdj, true, kFastMode, kRemap><<<vtBlocks, 128, 0, stream>>>(
                 params, d_pos, d_stFaceGeo, d_vertGraph8, d_vertAdj8, d_faceAdj4,
                 d_faceHashCount, d_faceHashSlots,
                 d_vtCandIn, d_vtCandOut,
                 d_pairCounts, d_vtPairV, d_vtPairF,
                 d_stPrevPos4, d_stDoHashFlag,
-                d_vertFace2, d_vtRevIn, d_vtRevOut
+                d_vertFace2, d_vtRevIn, d_vtRevOut, d_vertPerm, d_facePerm
             );
         } else {
-            st_prop_vt_kernel<kAdj, false, kFastMode><<<vtBlocks, 128, 0, stream>>>(
+            st_prop_vt_kernel<kAdj, false, kFastMode, kRemap><<<vtBlocks, 128, 0, stream>>>(
                 params, d_pos, d_stFaceGeo, d_vertGraph8, d_vertAdj8, d_faceAdj4,
                 d_faceHashCount, d_faceHashSlots,
                 d_vtCandIn, d_vtCandOut,
                 d_pairCounts, d_vtPairV, d_vtPairF,
                 d_stPrevPos4, d_stDoHashFlag,
-                d_vertFace2, d_vtRevIn, d_vtRevOut
+                d_vertFace2, d_vtRevIn, d_vtRevOut, d_vertPerm, d_facePerm
             );
         }
     }
@@ -2112,7 +2167,7 @@ static void dispatchStProp(
         // canonical reverse-hint priority when colliding on the same destination slot.
         const uint32_t longRaw = (params.edgeCount + 3u) / 4u;
         const uint32_t longBlocks = (longRaw < 256u) ? longRaw : 256u;
-        st_prop_ee_long_kernel<kAdj><<<longBlocks, 128, 0, stream>>>(
+        st_prop_ee_long_kernel<kAdj, kRemap><<<longBlocks, 128, 0, stream>>>(
             params, d_stEdgeGeo, d_edgeAdj8,
             d_vtCandOut, d_faceEdges,
             d_eeCandIn, d_eeCandOut,
@@ -2120,28 +2175,28 @@ static void dispatchStProp(
             d_vertAdj8, d_faceHashCount, d_faceHashSlots,
             d_stDoHashFlag,
             d_eeRevIn, d_eeRevOut,
-            d_stLongState, d_stLongEdgeQueue
+            d_stLongState, d_stLongEdgeQueue, d_edgePerm
         );
 
         if (alwaysHash) {
-            st_prop_ee_kernel<kAdj, true, kFastMode><<<eeBlocks, 128, 0, stream>>>(
+            st_prop_ee_kernel<kAdj, true, kFastMode, kRemap><<<eeBlocks, 128, 0, stream>>>(
                 params, d_stEdgeGeo, d_edgeAdj8,
                 d_vtCandOut, d_faceEdges,
                 d_eeCandIn, d_eeCandOut,
                 d_pairCounts, d_eePair0, d_eePair1,
                 d_vertAdj8, d_faceHashCount, d_faceHashSlots,
                 d_stDoHashFlag,
-                d_eeRevIn, d_eeRevOut, d_stLongState
+                d_eeRevIn, d_eeRevOut, d_stLongState, d_edgePerm
             );
         } else {
-            st_prop_ee_kernel<kAdj, false, kFastMode><<<eeBlocks, 128, 0, stream>>>(
+            st_prop_ee_kernel<kAdj, false, kFastMode, kRemap><<<eeBlocks, 128, 0, stream>>>(
                 params, d_stEdgeGeo, d_edgeAdj8,
                 d_vtCandOut, d_faceEdges,
                 d_eeCandIn, d_eeCandOut,
                 d_pairCounts, d_eePair0, d_eePair1,
                 d_vertAdj8, d_faceHashCount, d_faceHashSlots,
                 d_stDoHashFlag,
-                d_eeRevIn, d_eeRevOut, d_stLongState
+                d_eeRevIn, d_eeRevOut, d_stLongState, d_edgePerm
             );
         }
     }
@@ -2184,40 +2239,64 @@ cudaError_t launchStKnn(
     uint32_t* d_vtPairF,
     uint32_t* d_eePair0,
     uint32_t* d_eePair1,
+    const StRemapBuffers& remap,
     cudaStream_t stream
 ) {
     const bool doHashActive = ((params.doHash & FCD_ST_DO_HASH_MASK) != 0u);
+    const bool cflRuns = !doHashActive && cflCheck && params.vertexCount > 0u;
+    // Morton re-index: the CFL check gathers this step's positions into remap.pos when it runs,
+    // otherwise the pack kernel does (one thread per vertex as well).
+    const bool remapOn = remap.vertPerm != nullptr;
+    const bool gather = remapOn && !cflRuns;
+    const float* stPos = remapOn ? remap.pos : d_pos;
     const uint32_t clearWork = (doHashActive || cflCheck) ? ((params.hashBuckets + 3u) >> 2u) : 0u;
-    const uint32_t packWork = max(max(params.faceCount, params.edgeCount), clearWork);
+    const uint32_t packWork = max(max(max(params.faceCount, params.edgeCount), clearWork),
+                                  gather ? params.vertexCount : 0u);
     const uint32_t packBlocks = max(1u, (packWork + 255u) / 256u);
 
-    if (!doHashActive && cflCheck) {
+    if (cflRuns) {
         const uint32_t cflBlocks = (params.vertexCount + 255u) / 256u;
-        if (cflBlocks > 0u) {
-            st_cfl_check_kernel<<<cflBlocks, 256, 0, stream>>>(
-                params, d_pos, d_stPrevPos4, d_stDoHashFlag, d_pairCounts, d_stLongState);
+        if (remapOn) {
+            st_cfl_check_kernel<true><<<cflBlocks, 256, 0, stream>>>(
+                params, d_pos, d_stPrevPos4, d_stDoHashFlag, d_pairCounts, d_stLongState, remap.vertPerm, remap.pos);
+        } else {
+            st_cfl_check_kernel<false><<<cflBlocks, 256, 0, stream>>>(
+                params, d_pos, d_stPrevPos4, d_stDoHashFlag, d_pairCounts, d_stLongState, nullptr, nullptr);
         }
     }
 
-    st_pack_insert_hash_kernel<<<packBlocks, 256, 0, stream>>>(
-        params, forgetBuild ? 1u : 0u,
-        d_pos, d_faces, d_faceHashCount, d_faceHashSlots,
-        d_edges, d_stFaceGeo, d_stEdgeGeo, d_stDoHashFlag, d_pairCounts, d_stLongState, d_stLongEdgeQueue);
+    if (gather) {
+        st_pack_insert_hash_kernel<true><<<packBlocks, 256, 0, stream>>>(
+            params, forgetBuild ? 1u : 0u,
+            d_pos, d_faces, d_faceHashCount, d_faceHashSlots,
+            d_edges, d_stFaceGeo, d_stEdgeGeo, d_stDoHashFlag, d_pairCounts, d_stLongState, d_stLongEdgeQueue,
+            remap.vertPerm, remap.pos);
+    } else {
+        st_pack_insert_hash_kernel<false><<<packBlocks, 256, 0, stream>>>(
+            params, forgetBuild ? 1u : 0u,
+            stPos, d_faces, d_faceHashCount, d_faceHashSlots,
+            d_edges, d_stFaceGeo, d_stEdgeGeo, d_stDoHashFlag, d_pairCounts, d_stLongState, d_stLongEdgeQueue,
+            nullptr, nullptr);
+    }
 
-    #define DISPATCH_ST(COMP, FAST) dispatchStProp<COMP, FAST>( \
-        params, d_pos, d_stPrevPos4, d_stDoHashFlag, d_stLongState, d_stLongEdgeQueue, \
+    #define DISPATCH_ST(COMP, FAST, REMAP) dispatchStProp<COMP, FAST, REMAP>( \
+        params, stPos, d_stPrevPos4, d_stDoHashFlag, d_stLongState, d_stLongEdgeQueue, \
         d_vertGraph8, d_vertAdj8, d_faceAdj4, d_faceEdges, d_edgeAdj8, d_vertFace2, \
         d_faceHashCount, d_faceHashSlots, d_stFaceGeo, d_stEdgeGeo, \
         d_vtCandIn, d_vtCandOut, d_eeCandIn, d_eeCandOut, \
         d_vtRevIn, d_vtRevOut, d_eeRevIn, d_eeRevOut, \
-        d_pairCounts, d_vtPairV, d_vtPairF, d_eePair0, d_eePair1, stream)
-    if (compactAdj) {
-        if (fastMode) { DISPATCH_ST(kAdjCompact, true); } else { DISPATCH_ST(kAdjCompact, false); }
-    } else if (ringMore) {
-        if (fastMode) { DISPATCH_ST(kAdjRowMore, true); } else { DISPATCH_ST(kAdjRowMore, false); }
+        d_pairCounts, d_vtPairV, d_vtPairF, d_eePair0, d_eePair1, \
+        remap.vertPerm, remap.facePerm, remap.edgePerm, stream)
+    #define DISPATCH_ST_ADJ(FAST, REMAP) \
+        if (compactAdj) { DISPATCH_ST(kAdjCompact, FAST, REMAP); } \
+        else if (ringMore) { DISPATCH_ST(kAdjRowMore, FAST, REMAP); } \
+        else { DISPATCH_ST(kAdjRow, FAST, REMAP); }
+    if (remapOn) {
+        if (fastMode) { DISPATCH_ST_ADJ(true, true) } else { DISPATCH_ST_ADJ(false, true) }
     } else {
-        if (fastMode) { DISPATCH_ST(kAdjRow, true); } else { DISPATCH_ST(kAdjRow, false); }
+        if (fastMode) { DISPATCH_ST_ADJ(true, false) } else { DISPATCH_ST_ADJ(false, false) }
     }
+    #undef DISPATCH_ST_ADJ
     #undef DISPATCH_ST
     return cudaGetLastError();
 }
