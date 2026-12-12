@@ -6,9 +6,11 @@
 #include <cstdlib>
 #include <limits>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include "fcd_core.h"
+#include "fcd_mesh.hpp"
 #include "fcd_params.h"
 #include "../cuda/src/meshlet_hint_priority.h"
 
@@ -627,6 +629,126 @@ static void testMeshletBuild() {
     fcd_core_mesh_destroy(mesh);
 }
 
+// N x N sheet, rows of vertices in order or randomly renumbered (Fisher-Yates, fixed LCG).
+static void makeSheet(int n, bool shuffle, std::vector<float>& pos, std::vector<uint32_t>& faces) {
+    const uint32_t vCount = static_cast<uint32_t>(n * n);
+    std::vector<uint32_t> id(vCount);
+    for (uint32_t i = 0; i < vCount; ++i) id[i] = i;
+    uint32_t state = 12345u;
+    for (uint32_t i = vCount - 1; shuffle && i > 0; --i) {
+        state = state * 1664525u + 1013904223u;
+        std::swap(id[i], id[state % (i + 1)]);
+    }
+    pos.assign(static_cast<size_t>(vCount) * 3, 0.0f);
+    for (int j = 0; j < n; ++j) {
+        for (int i = 0; i < n; ++i) {
+            const size_t o = static_cast<size_t>(id[static_cast<size_t>(j * n + i)]) * 3;
+            pos[o] = 0.01f * static_cast<float>(i);
+            pos[o + 2] = 0.01f * static_cast<float>(j);
+        }
+    }
+    faces.clear();
+    for (int j = 0; j + 1 < n; ++j) {
+        for (int i = 0; i + 1 < n; ++i) {
+            const uint32_t a = id[static_cast<size_t>(j * n + i)], b = id[static_cast<size_t>(j * n + i + 1)];
+            const uint32_t c = id[static_cast<size_t>((j + 1) * n + i)], d = id[static_cast<size_t>((j + 1) * n + i + 1)];
+            faces.insert(faces.end(), { a, c, b, b, c, d });
+        }
+    }
+}
+
+// Every table of the renumbered copy, mapped back through the perms, equals the mesh's own.
+static void expectStRemapMatches(const fcd::CollisionMesh& m, const fcd::StRemap& r) {
+    auto isPerm = [](const std::vector<uint32_t>& p, uint32_t n) {
+        std::vector<bool> seen(n, false);
+        if (p.size() != n) return false;
+        for (uint32_t x : p) {
+            if (x >= n || seen[x]) return false;
+            seen[x] = true;
+        }
+        return true;
+    };
+    EXPECT_TRUE(isPerm(r.vertPerm, m.vertexCount));
+    EXPECT_TRUE(isPerm(r.facePerm, m.faceCount));
+    EXPECT_TRUE(isPerm(r.edgePerm, m.edgeCount));
+    auto back = [](const std::vector<uint32_t>& perm, uint32_t id) { return id == UINT32_MAX ? id : perm[id]; };
+    auto sameTable = [&](const std::vector<uint32_t>& mine, const std::vector<uint32_t>& rowPerm,
+                         const std::vector<uint32_t>& valPerm, const std::vector<uint32_t>& theirs, size_t stride) {
+        if (mine.size() != theirs.size()) return false;
+        for (size_t n = 0; n < rowPerm.size(); ++n) {
+            for (size_t k = 0; k < stride; ++k) {
+                if (back(valPerm, mine[n * stride + k]) != theirs[rowPerm[n] * stride + k]) return false;
+            }
+        }
+        return true;
+    };
+    EXPECT_TRUE(sameTable(r.faces, r.facePerm, r.vertPerm, m.faces, 3));
+    EXPECT_TRUE(sameTable(r.edges, r.edgePerm, r.vertPerm, m.edges, 2));
+    EXPECT_TRUE(sameTable(r.faceEdges, r.facePerm, r.edgePerm, m.faceEdges, 3));
+    EXPECT_TRUE(sameTable(r.vertFace2, r.vertPerm, r.facePerm, m.vertFace2, 2));
+    EXPECT_TRUE(sameTable(r.vertGraph8, r.vertPerm, r.vertPerm, m.vertGraph8, 8));
+    EXPECT_TRUE(sameTable(r.vertAdj8, r.vertPerm, r.vertPerm, m.vertAdj8, 8));
+    EXPECT_TRUE(sameTable(r.faceAdj4, r.facePerm, r.facePerm, m.faceAdj4, 4));
+    EXPECT_TRUE(sameTable(r.edgeAdj8, r.edgePerm, r.edgePerm, m.edgeAdj8, 8));
+    // vertAdjFull: same 1-ring per vertex, overflow lists included.
+    EXPECT_TRUE(r.vertAdjFull.size() == m.vertAdjFull.size());
+    auto ring = [](const std::vector<uint32_t>& t, uint32_t v) {
+        std::vector<uint32_t> out;
+        for (size_t k = 0; k < 8; ++k) {
+            const uint32_t x = t[static_cast<size_t>(v) * 8 + k];
+            if (x == UINT32_MAX) continue;
+            if (k == 7 && (x & 0x80000000u) != 0u) {
+                const size_t off = x & 0x7fffffffu;
+                for (uint32_t i = 1; i <= t[off]; ++i) out.push_back(t[off + i]);
+            } else {
+                out.push_back(x);
+            }
+        }
+        return out;
+    };
+    bool ringsMatch = true;
+    for (uint32_t n = 0; n < m.vertexCount; ++n) {
+        std::vector<uint32_t> mine = ring(r.vertAdjFull, n);
+        for (uint32_t& x : mine) x = r.vertPerm[x];
+        ringsMatch = ringsMatch && mine == ring(m.vertAdjFull, r.vertPerm[n]);
+    }
+    EXPECT_TRUE(ringsMatch);
+}
+
+static void testStRemap() {
+    std::vector<float> pos;
+    std::vector<uint32_t> faces;
+    makeSheet(40, false, pos, faces);
+    const fcd::CollisionMesh ordered(pos.data(), 1600u, faces.data(), static_cast<uint32_t>(faces.size() / 3));
+    EXPECT_TRUE(!ordered.wantsStRemap());
+
+    makeSheet(40, true, pos, faces);
+    const fcd::CollisionMesh shuffled(pos.data(), 1600u, faces.data(), static_cast<uint32_t>(faces.size() / 3));
+    EXPECT_TRUE(shuffled.wantsStRemap());
+    const fcd::StRemap r = shuffled.buildStRemap();
+    expectStRemapMatches(shuffled, r);
+    // The new order is spatially coherent: the edges join vertices close in ID again.
+    double span = 0.0;
+    for (size_t i = 0; i < r.edges.size(); i += 2) span += std::fabs(double(r.edges[i]) - double(r.edges[i + 1]));
+    EXPECT_TRUE(span / double(r.edges.size() / 2) < 4.0 * std::sqrt(1600.0));
+
+    makeSheet(31, true, pos, faces);   // 961 vertices: below the 1024-vertex floor
+    const fcd::CollisionMesh small(pos.data(), 961u, faces.data(), static_cast<uint32_t>(faces.size() / 3));
+    EXPECT_TRUE(!small.wantsStRemap());
+
+    // A 12-triangle fan: the hub has 12 neighbors, so its vertAdjFull row spills into an overflow list.
+    std::vector<float> fanPos = { 0.0f, 0.0f, 0.0f };
+    std::vector<uint32_t> fanFaces;
+    for (uint32_t i = 0; i < 12; ++i) {
+        const float a = 6.2831853f * static_cast<float>(i) / 12.0f;
+        fanPos.insert(fanPos.end(), { 0.01f * std::cos(a), 0.0f, 0.01f * std::sin(a) });
+        fanFaces.insert(fanFaces.end(), { 0u, 1u + (i + 1) % 12, 1u + i });
+    }
+    const fcd::CollisionMesh fan(fanPos.data(), 13u, fanFaces.data(), 12u);
+    EXPECT_TRUE(fan.vertAdjFull.size() > 13u * 8u);
+    expectStRemapMatches(fan, fan.buildStRemap());
+}
+
 int main() {
     testConfigAndScheduling();
     testMeshAndBvh8Geometry();
@@ -634,6 +756,7 @@ int main() {
     testGpuMathPrimitives();
     testBvhWorstDistanceSelection();
     testMeshletHintPriorities();
+    testStRemap();
     if (g_failures > 0) {
         std::fprintf(stderr, "FAILED with %d errors\n", g_failures);
         return 1;

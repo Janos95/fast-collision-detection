@@ -10,6 +10,14 @@ struct Vec3f {
     float x, y, z;
 };
 
+/// ST-kNN tables renumbered in rest-pose Morton order (the Metal backend's adaptive re-index).
+/// Each perm maps a new ID to the caller's ID; every table holds new IDs.
+struct StRemap {
+    std::vector<uint32_t> vertPerm, facePerm, edgePerm;
+    std::vector<uint32_t> faces, edges, faceEdges, vertFace2;
+    std::vector<uint32_t> vertGraph8, vertAdj8, vertAdjFull, faceAdj4, edgeAdj8;
+};
+
 /// Pure triangle-mesh topology & spatial ordering shared by both Metal and CUDA backends.
 struct CollisionMesh {
     uint32_t vertexCount = 0;
@@ -51,6 +59,14 @@ struct CollisionMesh {
     /// from the caller (and may repeat an edge).
     void buildVertFace2();
     void buildEdgeAdj8(bool edgesMayRepeat, size_t wideDegree = 32);
+
+    /// Whether ST-kNN should run on a Morton-renumbered copy: a single-scale mesh of at least 1024
+    /// vertices whose edges join vertices far apart in ID order (ID-shuffled or unstructured).
+    /// Same test as the Metal engine's `stRemap` (FastCollisionEngine.swift).
+    bool wantsStRemap() const;
+    /// The renumbered copy: vertices, faces and edges sorted by (component, Morton code of the vertex,
+    /// face centroid or edge midpoint in the rest pose), as the Metal engine sorts them.
+    StRemap buildStRemap() const;
 
     /// Build component-aware spatial-median 8-way BVH8 primitive ordering.
     static std::vector<uint32_t> buildBvh8Order(

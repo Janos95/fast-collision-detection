@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <utility>
 #include <vector>
 
 #include <cuda_runtime_api.h>
@@ -696,6 +697,116 @@ void testFoundCountsExceedASmallPairCapacity() {
     }
 }
 
+float pointTriDistSq(const float* p, const float* a, const float* b, const float* c) {
+    // Closest point on triangle abc to p (Ericson, Real-Time Collision Detection 5.1.5).
+    float ab[3], ac[3], ap[3];
+    for (int k = 0; k < 3; ++k) { ab[k] = b[k] - a[k]; ac[k] = c[k] - a[k]; ap[k] = p[k] - a[k]; }
+    auto dot = [](const float* x, const float* y) { return x[0] * y[0] + x[1] * y[1] + x[2] * y[2]; };
+    const float d1 = dot(ab, ap), d2 = dot(ac, ap);
+    float q[3];
+    auto at = [&](float v, float w) { for (int k = 0; k < 3; ++k) q[k] = a[k] + v * ab[k] + w * ac[k]; };
+    if (d1 <= 0.0f && d2 <= 0.0f) { at(0.0f, 0.0f); }
+    else {
+        float bp[3], cp[3];
+        for (int k = 0; k < 3; ++k) { bp[k] = p[k] - b[k]; cp[k] = p[k] - c[k]; }
+        const float d3 = dot(ab, bp), d4 = dot(ac, bp), d5 = dot(ab, cp), d6 = dot(ac, cp);
+        const float vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4;
+        if (d3 >= 0.0f && d4 <= d3) at(1.0f, 0.0f);
+        else if (vc <= 0.0f && d1 >= 0.0f && d3 <= 0.0f) at(d1 / (d1 - d3), 0.0f);
+        else if (d6 >= 0.0f && d5 <= d6) at(0.0f, 1.0f);
+        else if (vb <= 0.0f && d2 >= 0.0f && d6 <= 0.0f) at(0.0f, d2 / (d2 - d6));
+        else if (va <= 0.0f && (d4 - d3) >= 0.0f && (d5 - d6) >= 0.0f) {
+            const float w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+            at(1.0f - w, w);
+        } else {
+            const float denom = 1.0f / (va + vb + vc);
+            at(vb * denom, vc * denom);
+        }
+    }
+    const float d[3] = { p[0] - q[0], p[1] - q[1], p[2] - q[2] };
+    return dot(d, d);
+}
+
+// ST-kNN renumbers a mesh with shuffled vertex IDs into Morton order (CollisionMesh::wantsStRemap:
+// at least 1024 vertices, edges far apart in ID order). Its pairs must still come back in the
+// caller's IDs: every VT pair lies within the radius of the caller's geometry, and the counts
+// match the same mesh with ordered IDs.
+void testStKnnShuffledIds() {
+    std::printf("[test] st-knn on shuffled vertex IDs returns the caller's IDs\n");
+    CHECK(fcd_cuda_set_device(0) == 0, "fcd_cuda_set_device(0) failed");
+    std::vector<float> pos;
+    std::vector<uint32_t> faces;
+    makeTwoSheets(32, 0.005f, 0.004f, pos, faces);
+    const uint32_t vCount = static_cast<uint32_t>(pos.size() / 3);
+    const uint32_t fCount = static_cast<uint32_t>(faces.size() / 3);
+
+    std::vector<uint32_t> vNew(vCount), fOld(fCount);
+    for (uint32_t i = 0; i < vCount; ++i) vNew[i] = i;
+    for (uint32_t i = 0; i < fCount; ++i) fOld[i] = i;
+    uint32_t state = 2024u;
+    auto shuffle = [&](std::vector<uint32_t>& ids) {
+        for (size_t i = ids.size() - 1; i > 0; --i) {
+            state = state * 1664525u + 1013904223u;
+            std::swap(ids[i], ids[state % (i + 1)]);
+        }
+    };
+    shuffle(vNew);
+    shuffle(fOld);
+    std::vector<float> sPos(pos.size());
+    std::vector<uint32_t> sFaces(faces.size());
+    for (uint32_t i = 0; i < vCount; ++i) {
+        for (int k = 0; k < 3; ++k) sPos[vNew[i] * 3 + k] = pos[i * 3 + k];
+    }
+    for (uint32_t n = 0; n < fCount; ++n) {
+        for (int k = 0; k < 3; ++k) sFaces[n * 3 + k] = vNew[faces[fOld[n] * 3 + k]];
+    }
+
+    const float qR = 0.0075f;
+    struct Run { FcdDetectStats stats{}; std::vector<uint32_t> vtV, vtF, ee0, ee1; };
+    auto run = [&](const std::vector<float>& p, const std::vector<uint32_t>& f, Run& out) {
+        FcdConfig cfg;
+        fcd_default_config(FCD_BACKEND_ST_KNN, qR, &cfg);
+        FcdDetector* det = fcd_create(p.data(), vCount, f.data(), fCount, &cfg);
+        CHECK(det != nullptr, "st-knn create failed");
+        if (!det) return;
+        uint32_t maxVt = 0, maxEe = 0;
+        fcd_get_pair_capacity(det, &maxVt, &maxEe);
+        out.vtV.resize(maxVt); out.vtF.resize(maxVt); out.ee0.resize(maxEe); out.ee1.resize(maxEe);
+        for (int step = 0; step < 4; ++step) {
+            CHECK(fcd_detect(det, p.data(), qR, out.vtV.data(), out.vtF.data(), out.ee0.data(), out.ee1.data(),
+                             &out.stats) == 0, "st-knn detect failed");
+        }
+        fcd_destroy(det);
+    };
+    Run ordered, shuffled;
+    run(pos, faces, ordered);
+    run(sPos, sFaces, shuffled);
+
+    uint32_t bad = 0;
+    for (uint32_t i = 0; i < shuffled.stats.vt_count; ++i) {
+        const uint32_t v = shuffled.vtV[i], f = shuffled.vtF[i];
+        if (v >= vCount || f >= fCount) { ++bad; continue; }
+        const uint32_t* tri = &sFaces[f * 3];
+        if (tri[0] == v || tri[1] == v || tri[2] == v ||
+            pointTriDistSq(&sPos[v * 3], &sPos[tri[0] * 3], &sPos[tri[1] * 3], &sPos[tri[2] * 3]) > 1.0001f * qR * qR) {
+            ++bad;
+        }
+    }
+    CHECKF(bad == 0u, "%u of %u shuffled-mesh VT pairs are not in-radius pairs of the caller's mesh",
+           bad, shuffled.stats.vt_count);
+    uint32_t selfEe = 0;
+    for (uint32_t i = 0; i < shuffled.stats.ee_count; ++i) {
+        if (shuffled.ee0[i] == shuffled.ee1[i]) { ++selfEe; }
+    }
+    CHECKF(selfEe == 0u, "%u shuffled-mesh EE pairs pair an edge with itself", selfEe);
+    const FcdDetectStats& a = ordered.stats;
+    const FcdDetectStats& b = shuffled.stats;
+    CHECKF(a.vt_count > 0u && a.ee_count > 0u, "ordered mesh found (%u, %u) pairs", a.vt_count, a.ee_count);
+    CHECKF(10u * b.vt_count >= 9u * a.vt_count && 9u * b.vt_count <= 10u * a.vt_count &&
+           10u * b.ee_count >= 9u * a.ee_count && 9u * b.ee_count <= 10u * a.ee_count,
+           "shuffled (%u, %u) pairs far from ordered (%u, %u)", b.vt_count, b.ee_count, a.vt_count, a.ee_count);
+}
+
 } // namespace
 
 int main() {
@@ -713,6 +824,7 @@ int main() {
     testMeshletVtUniqueAfterRediscovery();
     testMultiGpuDeviceIsolation();
     testFoundCountsExceedASmallPairCapacity();
+    testStKnnShuffledIds();
 
     if (g_failures == 0) {
         std::printf("ALL CUDA REGRESSION TESTS PASSED\n");
