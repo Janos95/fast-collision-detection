@@ -22,12 +22,22 @@ constant uint ST_WIDE_SCAN_MIN_FILL = 16u;
 //   1: kRemap       — buffers are physically re-indexed in Morton order
 //   2: kCompactTopo — vertAdj8/vertGraph8/faceAdj4/edgeAdj8 are stored as Int16 signed deltas from self
 //   3: kFastMode    — Tier-3 fast propagation budget (1:1 algorithmic parity with CUDA kFastMode)
-//   5: kWideScan    — st_prop_ee runs the crowded-bucket wide scan (false in Tier-3 kFastMode)
-constant bool kAlwaysHash  [[function_constant(0)]];
-constant bool kRemap       [[function_constant(1)]];
-constant bool kCompactTopo [[function_constant(2)]];
-constant bool kFastMode    [[function_constant(3)]];
-constant bool kWideScan    [[function_constant(5)]];
+//   5: kWideScan      — st_prop_ee runs the crowded-bucket wide scan (false in Tier-3 kFastMode)
+//   6: kHasBodyFilter — filter candidates by per-vertex bodyIds (false = unfiltered, zero overhead)
+//   7: kExternalBody  — when kHasBodyFilter is true: false = same-body only, true = cross-body only
+constant bool kAlwaysHash    [[function_constant(0)]];
+constant bool kRemap         [[function_constant(1)]];
+constant bool kCompactTopo   [[function_constant(2)]];
+constant bool kFastMode      [[function_constant(3)]];
+constant bool kWideScan      [[function_constant(5)]];
+constant bool kHasBodyFilter [[function_constant(6)]];
+constant bool kExternalBody  [[function_constant(7)]];
+
+inline bool stAcceptBody(uint a, uint b, device const uint* bodyIds) {
+    if (!kHasBodyFilter) return true;
+    bool diff = (bodyIds[a] != bodyIds[b]);
+    return kExternalBody ? diff : !diff;
+}
 
 typedef FcdStParams StMetalParams;
 typedef FcdStFaceGeo StFaceGeo;
@@ -223,8 +233,10 @@ kernel void st_cfl_check(
     uint slot = u.detectCount & 1u;
     if (v == 0u) {
         uint next = slot ^ 1u;
-        atomic_store_explicit(&pairCounts[0], 0u, memory_order_relaxed);
-        atomic_store_explicit(&pairCounts[1], 0u, memory_order_relaxed);
+        if ((u.doHash & FCD_ST_FLAG_PRESERVE_COUNTERS) == 0u) {
+            atomic_store_explicit(&pairCounts[0], 0u, memory_order_relaxed);
+            atomic_store_explicit(&pairCounts[1], 0u, memory_order_relaxed);
+        }
         atomic_store_explicit(&doHashFlag[next], 0u, memory_order_relaxed);
         atomic_store_explicit(&indirectArgs[slot * 4u], 0u, memory_order_relaxed);
         atomic_store_explicit(&indirectArgs[next * 4u], 0u, memory_order_relaxed);
@@ -309,8 +321,10 @@ kernel void st_pack_insert_hash(
     // - hashState[cflSlot] is read only when forgetBuild == 0 and written only when forgetBuild != 0.
     // - hashState[4] (prevBuf) is read-only in this dispatch and committed to hashState[5] downstream.
     if (gid == 0u) {
-        atomic_store_explicit(&pairCounts[0], 0u, memory_order_relaxed);
-        atomic_store_explicit(&pairCounts[1], 0u, memory_order_relaxed);
+        if ((u.doHash & FCD_ST_FLAG_PRESERVE_COUNTERS) == 0u) {
+            atomic_store_explicit(&pairCounts[0], 0u, memory_order_relaxed);
+            atomic_store_explicit(&pairCounts[1], 0u, memory_order_relaxed);
+        }
         atomic_store_explicit(&indirectArgs[nextSlot * 4u], 0u, memory_order_relaxed);
         atomic_store_explicit(&hashState[nextSlot], 0u, memory_order_relaxed);
         atomic_store_explicit(&hashState[5], curBuf, memory_order_relaxed);
@@ -505,13 +519,15 @@ inline uint4 loadFaceAdj4(device const uint* raw, uint f) {
 inline void evalFaceCand(
     uint v, float3 p, thread const DirectNeighbors& ring, uint f,
     device const StFaceGeo* faceGeo,
+    device const uint* bodyIds,
     thread StVtTop& top
 ) {
     float worst = topWorst(top);
     if (worst == 0.0f || f == INVALID_ID || top.contains(f)) return;
     const StFaceGeo g = faceGeo[f];
     uint la = as_type<uint>(g.a.w), lb = as_type<uint>(g.b.w), lc = as_type<uint>(g.c.w);
-    if (v == la || v == lb || v == lc) return;
+    if (!stAcceptBody(v, la, bodyIds)) return;
+    if (!kExternalBody && (v == la || v == lb || v == lc)) return;
     float3 triLo = min(g.a.xyz, min(g.b.xyz, g.c.xyz));
     float3 triHi = max(g.a.xyz, max(g.b.xyz, g.c.xyz));
     float3 gap = max(max(p - triHi, triLo - p), float3(0.0f));
@@ -519,9 +535,9 @@ inline void evalFaceCand(
     if (gap2 >= worst) return;
     float d2 = triangleDistSq(g.a.xyz, g.b.xyz, g.c.xyz, p);
     if (d2 < worst) {
-        bool isLocal = isDirectNeighbor(la, ring)
+        bool isLocal = !kExternalBody && (isDirectNeighbor(la, ring)
                     || isDirectNeighbor(lb, ring)
-                    || isDirectNeighbor(lc, ring);
+                    || isDirectNeighbor(lc, ring));
         if (isLocal && d2 >= LOCAL_CREASE_R2) return;
         top.insert(f, d2, isLocal);
     }
@@ -549,6 +565,7 @@ kernel void st_prop_vt(
     device const uint* vertAdj8Raw [[buffer(17)]],
     device const uint* vertPerm [[buffer(18), function_constant(kRemap)]],
     device const uint* facePerm [[buffer(19), function_constant(kRemap)]],
+    device const uint* bodyIds [[buffer(20), function_constant(kHasBodyFilter)]],
     uint v [[thread_position_in_grid]],
     uint lane [[thread_index_in_simdgroup]]
 ) {
@@ -603,24 +620,24 @@ kernel void st_prop_vt(
             StVtTop top;
             top.init(trackR2);
 
-            evalFaceCand(v, p, ring, own.x, faceGeo, top);
-            evalFaceCand(v, p, ring, own.y, faceGeo, top);
-            evalFaceCand(v, p, ring, own.z, faceGeo, top);
-            evalFaceCand(v, p, ring, own.w, faceGeo, top);
+            evalFaceCand(v, p, ring, own.x, faceGeo, bodyIds, top);
+            evalFaceCand(v, p, ring, own.y, faceGeo, bodyIds, top);
+            evalFaceCand(v, p, ring, own.z, faceGeo, bodyIds, top);
+            evalFaceCand(v, p, ring, own.w, faceGeo, bodyIds, top);
 #if FCD_ST_TOP_K == 8
             if (ownHi.x != INVALID_ID) {
-                evalFaceCand(v, p, ring, ownHi.x, faceGeo, top);
-                evalFaceCand(v, p, ring, ownHi.y, faceGeo, top);
-                evalFaceCand(v, p, ring, ownHi.z, faceGeo, top);
-                evalFaceCand(v, p, ring, ownHi.w, faceGeo, top);
+                evalFaceCand(v, p, ring, ownHi.x, faceGeo, bodyIds, top);
+                evalFaceCand(v, p, ring, ownHi.y, faceGeo, bodyIds, top);
+                evalFaceCand(v, p, ring, ownHi.z, faceGeo, bodyIds, top);
+                evalFaceCand(v, p, ring, ownHi.w, faceGeo, bodyIds, top);
             }
 #endif
 
             if (hasRev) {
-                evalFaceCand(v, p, ring, rev.x, faceGeo, top);
-                evalFaceCand(v, p, ring, rev.y, faceGeo, top);
-                evalFaceCand(v, p, ring, rev.z, faceGeo, top);
-                evalFaceCand(v, p, ring, rev.w, faceGeo, top);
+                evalFaceCand(v, p, ring, rev.x, faceGeo, bodyIds, top);
+                evalFaceCand(v, p, ring, rev.y, faceGeo, bodyIds, top);
+                evalFaceCand(v, p, ring, rev.z, faceGeo, bodyIds, top);
+                evalFaceCand(v, p, ring, rev.w, faceGeo, bodyIds, top);
             }
 
             uint jfaCount = kFastMode ? 4u : 6u;
@@ -630,7 +647,7 @@ kernel void st_prop_vt(
                 if (kFastMode || kAlwaysHash) {
                     uint s0 = vtCandIn[nv * CAND_STRIDE];
                     if (s0 != INVALID_ID) {
-                        evalFaceCand(v, p, ring, s0, faceGeo, top);
+                        evalFaceCand(v, p, ring, s0, faceGeo, bodyIds, top);
                     }
                 } else {
 #if FCD_ST_TOP_K == 8
@@ -639,9 +656,9 @@ kernel void st_prop_vt(
                     uint4 seeds = ((device const uint4*)vtCandIn)[nv];
 #endif
                     if (seeds.x != INVALID_ID) {
-                        evalFaceCand(v, p, ring, seeds.x, faceGeo, top);
+                        evalFaceCand(v, p, ring, seeds.x, faceGeo, bodyIds, top);
                         if (effDoHash == 0u && seeds.y != INVALID_ID) {
-                            evalFaceCand(v, p, ring, seeds.y, faceGeo, top);
+                            evalFaceCand(v, p, ring, seeds.y, faceGeo, bodyIds, top);
                         }
                     }
                 }
@@ -664,16 +681,16 @@ kernel void st_prop_vt(
                             uint cnt = activeHashCount[h];
                             if (cnt == 0u) continue;
                             const uint4 slotsLo = ((device const uint4*)faceHashSlots)[h * 2u];
-                            evalFaceCand(v, p, ring, slotsLo.x, faceGeo, top);
-                            if (cnt > 1u) evalFaceCand(v, p, ring, slotsLo.y, faceGeo, top);
-                            if (cnt > 2u) evalFaceCand(v, p, ring, slotsLo.z, faceGeo, top);
-                            if (cnt > 3u) evalFaceCand(v, p, ring, slotsLo.w, faceGeo, top);
+                            evalFaceCand(v, p, ring, slotsLo.x, faceGeo, bodyIds, top);
+                            if (cnt > 1u) evalFaceCand(v, p, ring, slotsLo.y, faceGeo, bodyIds, top);
+                            if (cnt > 2u) evalFaceCand(v, p, ring, slotsLo.z, faceGeo, bodyIds, top);
+                            if (cnt > 3u) evalFaceCand(v, p, ring, slotsLo.w, faceGeo, bodyIds, top);
                             if (cnt > 4u && topWorst(top) > 0.0f) {
                                 const uint4 slotsHi = ((device const uint4*)faceHashSlots)[h * 2u + 1u];
-                                evalFaceCand(v, p, ring, slotsHi.x, faceGeo, top);
-                                if (cnt > 5u) evalFaceCand(v, p, ring, slotsHi.y, faceGeo, top);
-                                if (cnt > 6u) evalFaceCand(v, p, ring, slotsHi.z, faceGeo, top);
-                                if (cnt > 7u) evalFaceCand(v, p, ring, slotsHi.w, faceGeo, top);
+                                evalFaceCand(v, p, ring, slotsHi.x, faceGeo, bodyIds, top);
+                                if (cnt > 5u) evalFaceCand(v, p, ring, slotsHi.y, faceGeo, bodyIds, top);
+                                if (cnt > 6u) evalFaceCand(v, p, ring, slotsHi.z, faceGeo, bodyIds, top);
+                                if (cnt > 7u) evalFaceCand(v, p, ring, slotsHi.w, faceGeo, bodyIds, top);
                             }
                         }
                     }
@@ -696,10 +713,10 @@ kernel void st_prop_vt(
                 if (seed == INVALID_ID) break;
                 expanded[j] = seed;
                 const uint4 adjacent = loadFaceAdj4(faceAdj4, seed);
-                evalFaceCand(v, p, ring, adjacent.x, faceGeo, top);
-                evalFaceCand(v, p, ring, adjacent.y, faceGeo, top);
-                evalFaceCand(v, p, ring, adjacent.z, faceGeo, top);
-                evalFaceCand(v, p, ring, adjacent.w, faceGeo, top);
+                evalFaceCand(v, p, ring, adjacent.x, faceGeo, bodyIds, top);
+                evalFaceCand(v, p, ring, adjacent.y, faceGeo, bodyIds, top);
+                evalFaceCand(v, p, ring, adjacent.z, faceGeo, bodyIds, top);
+                evalFaceCand(v, p, ring, adjacent.w, faceGeo, bodyIds, top);
             }
             top.promoteNonLocal();
 
@@ -799,6 +816,7 @@ inline bool evalEdgeCand(
     thread const DirectNeighbors& adjU0,
     thread const DirectNeighbors& adjU1,
     uint oe, device const StEdgeGeo* edgeGeo, device const uint* edgePerm,
+    device const uint* bodyIds,
     thread StTop& top
 ) {
     float worst = topWorst(top);
@@ -807,7 +825,8 @@ inline bool evalEdgeCand(
     if (extOe <= extE || top.contains(oe)) return false;
     const StEdgeGeo g = edgeGeo[oe];
     uint v0 = as_type<uint>(g.p0.w), v1 = as_type<uint>(g.p1.w);
-    if (u0 == v0 || u0 == v1 || u1 == v0 || u1 == v1) return false;
+    if (!stAcceptBody(u0, v0, bodyIds)) return false;
+    if (!kExternalBody && (u0 == v0 || u0 == v1 || u1 == v0 || u1 == v1)) return false;
     float3 q0 = g.p0.xyz;
     float3 q1 = g.p1.xyz;
     float3 d2 = q1 - q0;
@@ -818,7 +837,7 @@ inline bool evalEdgeCand(
     float invE = (eLenSq > 1.0e-12f) ? (1.0f / eLenSq) : 0.0f;
     float dist2 = closestEdgeEdgeDistSqFast(p0, d1, aLenSq, invA, q0, d2, eLenSq, invE);
     if (dist2 < worst) {
-        if (dist2 >= LOCAL_CREASE_R2 &&
+        if (!kExternalBody && dist2 >= LOCAL_CREASE_R2 &&
             (isDirectNeighbor(v0, adjU0) || isDirectNeighbor(v1, adjU0) ||
              isDirectNeighbor(v0, adjU1) || isDirectNeighbor(v1, adjU1))) return false;
         top.insert(oe, dist2);
@@ -865,7 +884,7 @@ inline void mergeWarpTop4(thread StTop& top) {
 inline void wideCellScan(
     uint we, uint extWe, constant StMetalParams& u, device const StEdgeGeo* edgeGeo,
     device const uint* vertAdj8Raw, device const uint* faceHashCount, device const uint* faceHashSlots,
-    device const uint* faceEdges, device const uint* edgePerm, uint lane, thread StTop& t
+    device const uint* faceEdges, device const uint* edgePerm, device const uint* bodyIds, uint lane, thread StTop& t
 ) {
     uint i0 = t.id0, i1 = t.id1, i2 = t.id2, i3 = t.id3;
 #if FCD_ST_TOP_K == 8
@@ -893,7 +912,7 @@ inline void wideCellScan(
         for (uint s = lane & 3u; s < cnt; s += 4u) {
             uint feBase = faceHashSlots[h * 8u + s] * 3u;
             for (uint k = 0u; k < 3u; k++) {
-                evalEdgeCand(extWe, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, faceEdges[feBase + k], edgeGeo, edgePerm, t);
+                evalEdgeCand(extWe, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, faceEdges[feBase + k], edgeGeo, edgePerm, bodyIds, t);
             }
         }
     }
@@ -968,6 +987,7 @@ kernel void st_prop_ee(
     device atomic_uint* eeRevOut [[buffer(16)]],
     device const uint* edgePerm [[buffer(17), function_constant(kRemap)]],
     device atomic_uint* indirectArgs [[buffer(18)]],
+    device const uint* bodyIds [[buffer(19), function_constant(kHasBodyFilter)]],
     uint e [[thread_position_in_grid]],
     uint lane [[thread_index_in_simdgroup]]
 ) {
@@ -1043,25 +1063,25 @@ kernel void st_prop_ee(
 
                 top.init(trackR2);
 
-                evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, own.x, edgeGeo, edgePerm, top);
-                evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, own.y, edgeGeo, edgePerm, top);
-                evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, own.z, edgeGeo, edgePerm, top);
-                evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, own.w, edgeGeo, edgePerm, top);
+                evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, own.x, edgeGeo, edgePerm, bodyIds, top);
+                evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, own.y, edgeGeo, edgePerm, bodyIds, top);
+                evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, own.z, edgeGeo, edgePerm, bodyIds, top);
+                evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, own.w, edgeGeo, edgePerm, bodyIds, top);
 #if FCD_ST_TOP_K == 8
                 if (ownHi.x != INVALID_ID) {
-                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ownHi.x, edgeGeo, edgePerm, top);
-                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ownHi.y, edgeGeo, edgePerm, top);
-                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ownHi.z, edgeGeo, edgePerm, top);
-                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ownHi.w, edgeGeo, edgePerm, top);
+                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ownHi.x, edgeGeo, edgePerm, bodyIds, top);
+                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ownHi.y, edgeGeo, edgePerm, bodyIds, top);
+                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ownHi.z, edgeGeo, edgePerm, bodyIds, top);
+                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ownHi.w, edgeGeo, edgePerm, bodyIds, top);
                 }
 #endif
 
                 // On off-hash steps no spatial probe follows, so fold reverse feedback early to tighten top.d3.
                 if (!kAlwaysHash && effDoHash == 0u && hasRevE) {
-                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.x, edgeGeo, edgePerm, top);
-                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.y, edgeGeo, edgePerm, top);
-                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.z, edgeGeo, edgePerm, top);
-                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.w, edgeGeo, edgePerm, top);
+                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.x, edgeGeo, edgePerm, bodyIds, top);
+                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.y, edgeGeo, edgePerm, bodyIds, top);
+                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.z, edgeGeo, edgePerm, bodyIds, top);
+                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.w, edgeGeo, edgePerm, bodyIds, top);
                 }
 
                 uint secondarySlot = fcd_st_ee_secondary_slot(u.edgeProbePhase, 4u, kFastMode);
@@ -1079,8 +1099,8 @@ kernel void st_prop_ee(
                         if (seeds.x == INVALID_ID) continue;
                         uint secondary = seeds[secondarySlot];
                         if (secondary == INVALID_ID) secondary = seeds.y;
-                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, seeds.x, edgeGeo, edgePerm, top);
-                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, secondary, edgeGeo, edgePerm, top);
+                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, seeds.x, edgeGeo, edgePerm, bodyIds, top);
+                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, secondary, edgeGeo, edgePerm, bodyIds, top);
                     }
                 } else {
                     for (uint k = 0u; k < 6u; k++) {
@@ -1094,8 +1114,8 @@ kernel void st_prop_ee(
                         if (seeds.x == INVALID_ID) continue;
                         uint secondary = seeds[secondarySlot];
                         if (secondary == INVALID_ID) secondary = seeds.y;
-                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, seeds.x, edgeGeo, edgePerm, top);
-                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, secondary, edgeGeo, edgePerm, top);
+                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, seeds.x, edgeGeo, edgePerm, bodyIds, top);
+                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, secondary, edgeGeo, edgePerm, bodyIds, top);
                     }
                 }
 
@@ -1120,7 +1140,7 @@ kernel void st_prop_ee(
                                 sentReverse = true;
                                 atomic_store_explicit(&eeRevOut[fe * 4u + ((eeRevSlot + k) & 3u)], e, memory_order_relaxed);
                             } else {
-                                evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, fe, edgeGeo, edgePerm, top);
+                                evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, fe, edgeGeo, edgePerm, bodyIds, top);
                             }
                         }
                     }
@@ -1151,17 +1171,17 @@ kernel void st_prop_ee(
                                         atomic_store_explicit(&eeRevOut[fe * 4u + ((eeRevSlot + s + k) & 3u)], e, memory_order_relaxed);
                                     }
                                 } else {
-                                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, fe, edgeGeo, edgePerm, top);
+                                    evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, fe, edgeGeo, edgePerm, bodyIds, top);
                                 }
                             }
                         }
                     }
 
                     if (hasRevE) {
-                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.x, edgeGeo, edgePerm, top);
-                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.y, edgeGeo, edgePerm, top);
-                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.z, edgeGeo, edgePerm, top);
-                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.w, edgeGeo, edgePerm, top);
+                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.x, edgeGeo, edgePerm, bodyIds, top);
+                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.y, edgeGeo, edgePerm, bodyIds, top);
+                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.z, edgeGeo, edgePerm, bodyIds, top);
+                        evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, revE.w, edgeGeo, edgePerm, bodyIds, top);
                     }
                 }
 
@@ -1177,7 +1197,7 @@ kernel void st_prop_ee(
                             if (extNe < extE) {
                                 atomic_store_explicit(&eeRevOut[ne * 4u + ((eeRevSlot + k) & 3u)], e, memory_order_relaxed);
                             } else {
-                                evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ne, edgeGeo, edgePerm, top);
+                                evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ne, edgeGeo, edgePerm, bodyIds, top);
                             }
                         }
                     }
@@ -1201,7 +1221,7 @@ kernel void st_prop_ee(
                             if (extNe < extE) {
                                 atomic_store_explicit(&eeRevOut[ne * 4u + ((eeRevSlot + j + k) & 3u)], e, memory_order_relaxed);
                             } else {
-                                evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ne, edgeGeo, edgePerm, top);
+                                evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ne, edgeGeo, edgePerm, bodyIds, top);
                             }
                         }
                     }
@@ -1239,7 +1259,7 @@ kernel void st_prop_ee(
             t.id7 = simd_shuffle(top.id7, src); t.d7 = simd_shuffle(top.d7, src);
 #endif
             wideCellScan(simd_shuffle(e, src), simd_shuffle(extE, src), u, edgeGeo, vertAdj8Raw,
-                         faceHashCount + doHashFlag[5] * u.hashBuckets, faceHashSlots, faceEdges, edgePerm, lane, t);
+                         faceHashCount + doHashFlag[5] * u.hashBuckets, faceHashSlots, faceEdges, edgePerm, bodyIds, lane, t);
             if (lane == src) top = t;
         }
 #if FCD_ST_TOP_K == 8
@@ -1376,6 +1396,7 @@ kernel void st_prop_ee_long(
     device atomic_uint* eeRevOut [[buffer(16)]],
     device const uint* longEdgeQueue [[buffer(17)]],
     device const uint* edgePerm [[buffer(18), function_constant(kRemap)]],
+    device const uint* bodyIds [[buffer(19), function_constant(kHasBodyFilter)]],
     uint tgId [[threadgroup_position_in_grid]],
     uint lane [[thread_index_in_simdgroup]]
 ) {
@@ -1444,7 +1465,7 @@ kernel void st_prop_ee_long(
 #else
         uint ownCand = own[lane];
 #endif
-        dirty |= evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ownCand, edgeGeo, edgePerm, top);
+        dirty |= evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ownCand, edgeGeo, edgePerm, bodyIds, top);
     }
 
     uint secondarySlot = 1u + u.edgeProbePhase % 3u;
@@ -1461,7 +1482,7 @@ kernel void st_prop_ee_long(
                 uint cand = ((lane & 1u) == 0u)
                     ? seeds.x
                     : ((seeds[secondarySlot] != INVALID_ID) ? seeds[secondarySlot] : seeds.y);
-                dirty |= evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, cand, edgeGeo, edgePerm, top);
+                dirty |= evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, cand, edgeGeo, edgePerm, bodyIds, top);
             }
         }
     }
@@ -1483,7 +1504,7 @@ kernel void st_prop_ee_long(
                 if (extFe < extE) {
                     atomic_store_explicit(&eeRevOut[fe * 4u + ((eeRevSlot + ek) & 3u)], e, memory_order_relaxed);
                 } else {
-                    dirty |= evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, fe, edgeGeo, edgePerm, top);
+                    dirty |= evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, fe, edgeGeo, edgePerm, bodyIds, top);
                 }
             }
         }
@@ -1524,7 +1545,7 @@ kernel void st_prop_ee_long(
                         atomic_store_explicit(&eeRevOut[fe * 4u + ((eeRevSlot + s + ek) & 3u)], e, memory_order_relaxed);
                     }
                 } else {
-                    dirty |= evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, fe, edgeGeo, edgePerm, top);
+                    dirty |= evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, fe, edgeGeo, edgePerm, bodyIds, top);
                 }
             }
         }
@@ -1547,7 +1568,7 @@ kernel void st_prop_ee_long(
                 uint base = faceHashSlots[h * 8u + s] * 3u;
                 for (uint k = 0u; k < 3u; ++k) {
                     uint fe = faceEdges[base + k];
-                    dirty |= evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, fe, edgeGeo, edgePerm, top);
+                    dirty |= evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, fe, edgeGeo, edgePerm, bodyIds, top);
                 }
             }
         }
@@ -1559,7 +1580,7 @@ kernel void st_prop_ee_long(
     if (hasRevE) {
         dirty = false;
         if (lane < 4u) {
-            dirty |= evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, myRev, edgeGeo, edgePerm, top);
+            dirty |= evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, myRev, edgeGeo, edgePerm, bodyIds, top);
         }
         if (simd_any(dirty)) {
             mergeWarpEeTop4(top, trackR2);
@@ -1588,7 +1609,7 @@ kernel void st_prop_ee_long(
                 if (extNe < extE) {
                     atomic_store_explicit(&eeRevOut[ne * 4u + ((eeRevSlot + j + lane) & 3u)], e, memory_order_relaxed);
                 } else {
-                    dirty |= evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ne, edgeGeo, edgePerm, top);
+                    dirty |= evalEdgeCand(extE, u0, u1, p0, d1, aLenSq, invA, loP, hiP, adjU0, adjU1, ne, edgeGeo, edgePerm, bodyIds, top);
                 }
             }
         }
