@@ -12,6 +12,7 @@ import statistics
 import numpy as np
 import warp as wp
 
+from bvh8_warp import WarpBVH8CollisionDetector
 from fast_collision_warp import WarpCollisionDetector
 from meshlet_knn_warp import WarpMeshletCollisionDetector
 from warp_benchmark import BUILD, CudaBaseline, ReferenceSuite, pair_keys
@@ -100,7 +101,7 @@ def check_pairs(vt, ee, faces, edges, vertex_count, top_k=4):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenes", nargs="*", type=int, default=list(range(13)))
-    parser.add_argument("--backends", nargs="+", choices=("warp", "warp-fast", "warp-frontier", "meshlet-warp", "meshlet-warp-high", "meshlet-high", "st-knn", "meshlet-knn", "bvh8"), default=["warp", "st-knn", "bvh8"])
+    parser.add_argument("--backends", nargs="+", choices=("warp-bvh8", "warp", "warp-fast", "warp-frontier", "meshlet-warp", "meshlet-warp-high", "meshlet-high", "st-knn", "meshlet-knn", "bvh8"), default=["warp", "st-knn", "bvh8"])
     parser.add_argument("--skip-quality", action="store_true")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--top-k", type=int, choices=(4, 8), default=4)
@@ -113,7 +114,7 @@ def main():
     wp.init()
     suite = ReferenceSuite()
     root = Path(__file__).resolve().parents[1]
-    sources = ["python/fast_collision_warp.py", "python/warp_collision_base.py", "python/warp_geometry.py", "python/warp_rest_topology.py",
+    sources = ["python/bvh8_warp.py", "python/fast_collision_warp.py", "python/warp_collision_base.py", "python/warp_geometry.py", "python/warp_rest_topology.py",
                "python/meshlet_knn_warp.py", "cuda/bench/warp_oracle.cpp", "cuda/bench/main.cpp", "cuda/bench/oracle.hpp", "bench/scenes.hpp", str(BUILD.resolve().relative_to(root) / "libFastCollisionCUDA.so")]
     k = arguments.top_k
     report = {"top_k": k, "device": wp.get_device("cuda").name, "warp": wp.__version__, "cpu_before": cpu_state(),
@@ -130,7 +131,9 @@ def main():
         checker = suite.checker(rest, faces)
         detectors = {}
         for backend in arguments.backends:
-            if backend == "warp":
+            if backend == "warp-bvh8":
+                detectors[backend] = WarpBVH8CollisionDetector(rest, faces, radius, top_k=k)
+            elif backend == "warp":
                 detectors[backend] = WarpCollisionDetector(rest, faces, radius, top_k=arguments.top_k)
             elif backend == "warp-frontier":
                 detectors[backend] = WarpCollisionDetector(rest, faces, radius, frontier=True, top_k=k)
