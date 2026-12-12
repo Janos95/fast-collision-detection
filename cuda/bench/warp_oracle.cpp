@@ -47,10 +47,13 @@ void fcd_check_topology(void* handle, uint32_t* edges, uint32_t* adjacency) {
     std::copy(mesh.edges.begin(), mesh.edges.end(), edges);
     std::copy(mesh.vertAdj8.begin(), mesh.vertAdj8.end(), adjacency);
 }
-void fcd_check_evaluate(void* handle, const float* positions, float radius) {
+void fcd_check_evaluate_k(void* handle, const float* positions, float radius, int top_k) {
     auto& check = *static_cast<Check*>(handle);
     std::vector<float> pos(positions, positions + 3 * check.mesh.vertexCount);
-    check.result = oracle::evaluate(check.mesh, pos, radius, 4);
+    check.result = oracle::evaluate(check.mesh, pos, radius, top_k);
+}
+void fcd_check_evaluate(void* handle, const float* positions, float radius) {
+    fcd_check_evaluate_k(handle, positions, radius, 4);
 }
 void fcd_check_score(void* handle, const uint64_t* vt, int vt_count,
                      const uint64_t* ee, int ee_count, double* scores) {

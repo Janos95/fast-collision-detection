@@ -1,6 +1,6 @@
 # Pure Warp collision detection
 
-The detector in [`python/fast_collision_warp.py`](../python/fast_collision_warp.py) implements approximate spatio-temporal top-four vertex-triangle and edge-edge proximity detection. GPU detection uses Warp kernels exclusively. NumPy builds fixed topology and a Morton query ordering once. The CUDA library and C++ oracle bridge are used only by the comparison benchmark.
+The detector in [`python/fast_collision_warp.py`](../python/fast_collision_warp.py) implements approximate spatio-temporal Top-K vertex-triangle and edge-edge proximity detection. GPU detection uses Warp kernels exclusively. NumPy builds fixed topology and a Morton query ordering once. The CUDA library and C++ oracle bridge are used only by the comparison benchmark.
 
 ## Use it
 
@@ -36,7 +36,7 @@ Topology and query radius are fixed at construction. Device input must be a cont
 
 ## Contact contract
 
-- Return at most four distinct targets per vertex and per canonical edge owner.
+- Return at most K distinct targets per vertex and per canonical edge owner.
 - Preserve original face IDs. Assign undirected edge IDs by first occurrence while visiting faces and their three sides; expose this mapping as `detector.edges`.
 - Emit edge pairs with the smaller original edge ID first.
 - Exclude incident vertex-triangle and edge-edge pairs.
@@ -136,3 +136,19 @@ Validation after rebase completed with **19 tests passed and 5 subtests passed**
 uv run --no-sync pytest -q python/test_fast_collision_warp.py python/test_warp_geometry.py \
     python/test_stknn_ring_exclusion.py python/test_bvh8_edge_topk.py
 ```
+
+## Matched-width comparisons
+
+Both `WarpCollisionDetector` and `WarpMeshletCollisionDetector` accept
+`top_k=4` (default) or `top_k=8`. From the repository root on Linux:
+
+```bash
+bash scripts/score_warp.sh --top-k 8 --backends warp meshlet-warp st-knn meshlet-knn bvh8 --json .build/k8.json
+```
+
+This builds a separate canonical-owner CUDA library in `.build/cuda-k8`
+and scores both implementations against the same Top-8 oracle. The usual
+Top-4 path stays in `.build/cuda`. Use the script when changing widths.
+The NeDO builds emit both EE orientations and are unsuitable for this comparison.
+The report records K and uses width-specific recall keys. The historical
+tables above measure Top-4.

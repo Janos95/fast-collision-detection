@@ -67,6 +67,8 @@ class CollisionMesh:
     cpu_capable = False
 
     def __init__(self, rest_positions, faces, query_radius=0.0075, device="cuda", top_k=4):
+        if not isinstance(top_k, (int, np.integer)) or top_k not in (4, 8):
+            raise ValueError("top_k must be 4 or 8")
         positions = np.asarray(rest_positions, dtype=np.float32)
         triangles = np.asarray(faces)
         if positions.ndim != 2 or positions.shape[1] != 3 or not np.isfinite(positions).all():
@@ -77,7 +79,7 @@ class CollisionMesh:
             raise ValueError("At least one vertex and triangle are required")
         if triangles.min() < 0 or triangles.max() >= len(positions):
             raise ValueError("Face vertex indices must be in range")
-        if max(len(positions), len(triangles)) >= 2**31 // 12:
+        if max(len(positions), len(triangles)) >= 2**31 // (3 * top_k):
             raise ValueError("Mesh exceeds the int32 contact-buffer capacity")
         query_radius = validate_radius(query_radius)
         self.device = wp.get_device(device)
@@ -91,7 +93,7 @@ class CollisionMesh:
         self.faces = wp.array(triangles, dtype=wp.vec3i, device=self.device)
         self.edge_vertices = wp.array(self.edges, dtype=wp.vec2i, device=self.device)
         self.adjacency = wp.array(adjacency, dtype=ring_type, device=self.device)
-        self.top_k = 8 if top_k == 8 else 4
+        self.top_k = int(top_k)
         self.counts = wp.zeros(2, dtype=int, device=self.device)
         self.vt_query = wp.empty(self.top_k * self.vertex_count, dtype=int, device=self.device)
         self.vt_target = wp.empty_like(self.vt_query)
