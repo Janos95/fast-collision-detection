@@ -67,3 +67,13 @@ def test_ninth_neighbor(detector, gap):
     d = detector(points, faces)
     vt, _ = d.detect(points)
     assert bool(np.any((vt[:, 0] == 0) & (vt[:, 1] == 8))) == (gap < .0024)
+
+
+@pytest.mark.parametrize("k", [4, 8])
+def test_frontier(k):
+    d = WarpCollisionDetector(*layers(), top_k=k, frontier=True)
+    for _ in range(3):
+        _, ee = d.detect(layers()[0])
+        assert np.all(ee[:, 0] < ee[:, 1])
+        assert np.bincount(ee[:, 0]).max() == k
+        assert len(np.unique(ee, axis=0)) == len(ee)

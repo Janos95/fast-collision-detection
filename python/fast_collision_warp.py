@@ -264,7 +264,18 @@ def evaluate_edge(edge_id: int, edge: wp.vec2i, p: wp.vec3, q: wp.vec3, ring0: R
 
 
 @wp.func
-def expansion_entry(lane: int, epoch: int, edge_id: int, edge: wp.vec2i, p: wp.vec3, q: wp.vec3, ring0: Ring, ring1: Ring,
+def next_wing(first: int, second: int, third: int, previous: int, older: int):
+    # After two distinct expansions at least one of the first three slots
+    # is unvisited (possibly empty), even if an earlier seed was evicted.
+    if first != previous and first != older:
+        return first
+    if second != previous and second != older:
+        return second
+    return third
+
+
+@wp.func
+def expansion_entry(lane: int, epoch: int, seed: int, edge_id: int, edge: wp.vec2i, p: wp.vec3, q: wp.vec3, ring0: Ring, ring1: Ring,
                     positions: wp.array[wp.vec3], edges: wp.array[wp.vec2i], edge_neighbors: wp.array[ring_type],
                     result: wp.vec4i, result_distances: wp.vec4, reverse: wp.array2d[int], phase: int, scatter: bool, key: int):
     """One lane's step-4 candidate: lanes 0-1 expand the merged nearest partner, lanes 2-3 a rotating runner-up."""
@@ -273,12 +284,18 @@ def expansion_entry(lane: int, epoch: int, edge_id: int, edge: wp.vec2i, p: wp.v
     entry.identifier = 2147483647
     if result[0] < 0:
         return entry
-    seed = result[0]
-    if lane >= 2:
-        seed = select_four(result, 1 + epoch % 3)
-        if seed < 0:
-            seed = result[0]
-    candidate = select_eight(edge_neighbors[seed], (lane + 2 * epoch) & 7)
+    candidate = int(-1)
+    if seed == -2:
+        seed = result[0]
+        if lane >= 2:
+            seed = select_four(result, 1 + epoch % 3)
+            if seed < 0:
+                seed = result[0]
+        candidate = select_eight(edge_neighbors[seed], (lane + 2 * epoch) & 7)
+    elif seed >= 0:
+        candidate = select_eight(edge_neighbors[seed], lane)
+    else:
+        return entry
     ids, distances = evaluate_edge(edge_id, edge, p, q, ring0, ring1, candidate, positions, edges, result, result_distances,
                                    reverse, phase, (edge_id + lane + 72 + epoch) & 3, scatter, key)
     for slot in range(4):
@@ -472,7 +489,7 @@ def make_vertex_kernel(serial):
     return vertex_st_kernel
 
 
-def make_edge_kernel(serial, merged_expansion):
+def make_edge_kernel(serial, merged_expansion, frontier=False):
     """Build the EE propagation kernel: four cooperating CUDA threads per query, or one serial thread.
 
     `merged_expansion` adds CUDA st-knn's step 4: after the merge, expand this step's nearest
@@ -607,27 +624,31 @@ def make_edge_kernel(serial, merged_expansion):
             else:
                 ids, distances = erase_contact(ids, distances, selected, radius * radius)
         if wp.static(merged_expansion):
-            # Step-4 1-ring expansion from this step's merged list (CUDA st-knn step 4): each lane
-            # evaluates one neighbor of the nearest partner or a rotating runner-up, then all four
-            # lanes merge the four shared candidates in the same order.
-            if wp.static(serial):
-                found = wp.vec4i(-1)
-                found_distances = wp.vec4(0.0)
-                for lane in range(4):
-                    entry = expansion_entry(lane, epoch, edge_id, edge, p, q, ring0, ring1, positions, edges, edge_neighbors,
-                                            result, result_distances, reverse, new_phase, scatter, edge_key)
-                    found[lane] = entry.identifier
-                    found_distances[lane] = entry.distance
-                for lane in range(4):
-                    entry = MinimumContact()
-                    entry.identifier = found[lane]
-                    entry.distance = found_distances[lane]
-                    result, result_distances = merge_entry(result, result_distances, entry)
-            else:
-                shared = wp.tile(expansion_entry(lane_base, epoch, edge_id, edge, p, q, ring0, ring1, positions, edges, edge_neighbors,
-                                                 result, result_distances, reverse, new_phase, scatter, edge_key))
-                for lane in range(4):
-                    result, result_distances = merge_entry(result, result_distances, wp.tile_extract(shared, raw_edge % 32 + 32 * lane))
+            older, previous_seed = int(-1), int(-1)
+            for expansion in range(wp.static(3 if frontier else 1)):
+                wing = int(-2)  # Original rotating probe mode.
+                if wp.static(frontier):
+                    wing = next_wing(result[0], result[1], result[2], previous_seed, older)
+                    older = previous_seed
+                    previous_seed = wing
+                if wp.static(serial):
+                    found = wp.vec4i(-1)
+                    found_distances = wp.vec4(0.0)
+                    for lane in range(4):
+                        entry = expansion_entry(lane, epoch, wing, edge_id, edge, p, q, ring0, ring1, positions, edges, edge_neighbors,
+                                                result, result_distances, reverse, new_phase, scatter, edge_key)
+                        found[lane] = entry.identifier
+                        found_distances[lane] = entry.distance
+                    for lane in range(4):
+                        entry = MinimumContact()
+                        entry.identifier = found[lane]
+                        entry.distance = found_distances[lane]
+                        result, result_distances = merge_entry(result, result_distances, entry)
+                else:
+                    shared = wp.tile(expansion_entry(lane_base, epoch, wing, edge_id, edge, p, q, ring0, ring1, positions, edges, edge_neighbors,
+                                                     result, result_distances, reverse, new_phase, scatter, edge_key))
+                    for lane in range(4):
+                        result, result_distances = merge_entry(result, result_distances, wp.tile_extract(shared, raw_edge % 32 + 32 * lane))
         count = int(0)
         if lane_base == 0 and raw_edge < edges.shape[0]:
             previous[new_phase, edge_id] = result
@@ -716,7 +737,7 @@ def evaluate_edge8(edge_id: int, edge: wp.vec2i, p: wp.vec3, q: wp.vec3, ring0: 
 
 
 @wp.func
-def expansion_entry8(lane: int, epoch: int, edge_id: int, edge: wp.vec2i, p: wp.vec3, q: wp.vec3, ring0: Ring, ring1: Ring,
+def expansion_entry8(lane: int, epoch: int, seed: int, edge_id: int, edge: wp.vec2i, p: wp.vec3, q: wp.vec3, ring0: Ring, ring1: Ring,
                      positions: wp.array[wp.vec3], edges: wp.array[wp.vec2i], edge_neighbors: wp.array[ring_type],
                      result: vec8i, result_distances: vec8f, reverse: wp.array2d[int], phase: int, scatter: bool, key: int):
     entry = MinimumContact()
@@ -724,12 +745,18 @@ def expansion_entry8(lane: int, epoch: int, edge_id: int, edge: wp.vec2i, p: wp.
     entry.identifier = 2147483647
     if result[0] < 0:
         return entry
-    seed = result[0]
-    if lane >= 2:
-        seed = select_eight(result, 1 + epoch % 3)
-        if seed < 0:
-            seed = result[0]
-    candidate = select_eight(edge_neighbors[seed], (lane + 2 * epoch) & 7)
+    candidate = int(-1)
+    if seed == -2:
+        seed = result[0]
+        if lane >= 2:
+            seed = select_eight(result, 1 + epoch % 3)
+            if seed < 0:
+                seed = result[0]
+        candidate = select_eight(edge_neighbors[seed], (lane + 2 * epoch) & 7)
+    elif seed >= 0:
+        candidate = select_eight(edge_neighbors[seed], lane)
+    else:
+        return entry
     ids, distances = evaluate_edge8(edge_id, edge, p, q, ring0, ring1, candidate, positions, edges, result, result_distances,
                                     reverse, phase, (edge_id + lane + 72 + epoch) & 3, scatter, key)
     for slot in range(8):
@@ -880,7 +907,7 @@ def make_vertex_k8_kernel():
     return vertex_st_k8_kernel
 
 
-def make_edge_k8_kernel(merged_expansion):
+def make_edge_k8_kernel(merged_expansion, frontier=False):
     @wp.kernel
     def edge_st_k8_kernel(order: wp.array[int], positions: wp.array[wp.vec3], edges: wp.array[wp.vec2i], rings: Rings,
                           face_edges: wp.array[wp.vec3i], edge_neighbors: wp.array[ring_type],
@@ -982,10 +1009,17 @@ def make_edge_k8_kernel(merged_expansion):
                 result_distances[rank] = minimum_distance
             ids, distances = erase_contact8(ids, distances, selected, radius * radius)
         if wp.static(merged_expansion):
-            shared = wp.tile(expansion_entry8(lane, epoch, edge_id, edge, p, q, ring0, ring1, positions, edges, edge_neighbors,
-                                              result, result_distances, reverse, new_phase, scatter, edge_key))
-            for l in range(4):
-                result, result_distances = merge_entry8(result, result_distances, wp.tile_extract(shared, raw_edge % 32 + 32 * l))
+            older, previous_seed = int(-1), int(-1)
+            for expansion in range(wp.static(3 if frontier else 1)):
+                wing = int(-2)  # Original rotating probe mode.
+                if wp.static(frontier):
+                    wing = next_wing(result[0], result[1], result[2], previous_seed, older)
+                    older = previous_seed
+                    previous_seed = wing
+                shared = wp.tile(expansion_entry8(lane, epoch, wing, edge_id, edge, p, q, ring0, ring1, positions, edges, edge_neighbors,
+                                                  result, result_distances, reverse, new_phase, scatter, edge_key))
+                for l in range(4):
+                    result, result_distances = merge_entry8(result, result_distances, wp.tile_extract(shared, raw_edge % 32 + 32 * l))
         count = int(0)
         if lane == 0 and raw_edge < edges.shape[0]:
             previous[new_phase, edge_id] = result
@@ -1005,9 +1039,11 @@ def make_edge_k8_kernel(merged_expansion):
 
 vertex_st_kernel = make_vertex_kernel(False)
 edge_st_kernel = make_edge_kernel(False, True)
+edge_st_frontier_kernel = make_edge_kernel(False, True, True)
 edge_st_fast_kernel = make_edge_kernel(False, False)
 vertex_st_k8_kernel = make_vertex_k8_kernel()
 edge_st_k8_kernel = make_edge_k8_kernel(True)
+edge_st_frontier_k8_kernel = make_edge_k8_kernel(True, True)
 edge_st_fast_k8_kernel = make_edge_k8_kernel(False)
 
 
@@ -1046,10 +1082,15 @@ class WarpCollisionDetector(CollisionMesh):
     Use one detector per trajectory and stream. Call reset() before an independent
     run. Discrete contact selection does not support autodiff.
     """
-    def __init__(self, rest_positions, faces, query_radius=0.0075, device="cuda", merged_expansion=True, top_k=4, stride=2, *, _shared=None):
+    def __init__(self, rest_positions, faces, query_radius=0.0075, device="cuda", merged_expansion=True, top_k=4, stride=2, *, frontier=False, _shared=None):
         """`merged_expansion=False` skips the EE step-4 expansion from the merged list: faster, lower EE recall."""
         super().__init__(rest_positions, faces, query_radius, device, top_k=top_k, stride=stride, _shared=_shared)
-        if not hasattr(self, "_kernels"):
+        if frontier and not merged_expansion:
+            raise ValueError("frontier requires merged_expansion")
+        if frontier:
+            self._kernels = ((vertex_st_k8_kernel, edge_st_frontier_k8_kernel) if self.top_k == 8
+                             else (vertex_st_kernel, edge_st_frontier_kernel))
+        elif not hasattr(self, "_kernels"):
             if self.top_k == 8:
                 self._kernels = (vertex_st_k8_kernel, edge_st_k8_kernel if merged_expansion else edge_st_fast_k8_kernel)
             else:
