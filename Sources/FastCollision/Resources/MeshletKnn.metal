@@ -526,6 +526,45 @@ kernel void ms_build_boxes(
 // ============================================================================
 // VT Discovery & Reuse Helpers
 // ============================================================================
+#if MS_TOP_K == 4
+// Each of the four previous winners sees the initial radius: at most three
+// others can precede it. Pack accepted entries to the left in original order,
+// just as inserting into the first maximum would do on an empty Top4.
+inline Top4 msPackOwn(uint4 ids, float4 ds, float r2) {
+    bool4 keep = ds < select(float4(r2), float4(min(r2, MS_CREASE_R2)), (ids & MS_LOCAL_BIT) != 0u);
+    if (!keep.w) { ids.w = MS_INVALID_ID; ds.w = r2; }
+    if (!keep.z) { ids.zw = uint2(ids.w, MS_INVALID_ID); ds.zw = float2(ds.w, r2); }
+    if (!keep.y) { ids.yzw = uint3(ids.zw, MS_INVALID_ID); ds.yzw = float3(ds.zw, r2); }
+    if (!keep.x) { ids = uint4(ids.yzw, MS_INVALID_ID); ds = float4(ds.yzw, r2); }
+    return { ids.x, ids.y, ids.z, ids.w, ds.x, ds.y, ds.z, ds.w,
+             max(max(ds.x, ds.y), max(ds.z, ds.w)) };
+}
+
+inline Top4 msOwnFaces(uint4 own, float3 p, float r2, uint maxSlot,
+                        device const MeshletFace* faces, device const float4* pos4, bool reuse) {
+    float4 ds = float4(r2);
+    // Cached face slots were already checked for incidence and tagged for
+    // locality. Neither changes with the pose. Discovery retags at the end.
+    #pragma unroll
+    for (uint k = 0u; k < 4u; ++k) {
+        uint slot = own[k] & MS_ID_MASK;
+        if (slot < maxSlot) {
+            uint4 f = uint4(faces[slot]);
+            float bound = (reuse && (own[k] & MS_LOCAL_BIT)) ? min(r2, MS_CREASE_R2) : r2;
+            ds[k] = fcd_tri_dist_sq_bounded_branchless(pos4[f.x].xyz, pos4[f.y].xyz, pos4[f.z].xyz, p, bound);
+        }
+    }
+    Top4 t = msPackOwn(own, ds, r2);
+    if (!reuse) {
+        if (t.b0 != MS_INVALID_ID) t.b0 &= MS_ID_MASK;
+        if (t.b1 != MS_INVALID_ID) t.b1 &= MS_ID_MASK;
+        if (t.b2 != MS_INVALID_ID) t.b2 &= MS_ID_MASK;
+        if (t.b3 != MS_INVALID_ID) t.b3 &= MS_ID_MASK;
+    }
+    return t;
+}
+#endif
+
 inline void msTestVtFace(
     bool isVirt, bool reuse, uint u0, uint u1, float3 myP,
     thread bool& adjLoaded, thread MeshletDirectNeighbors& myAdj0,
@@ -712,6 +751,38 @@ inline void msEnqueueVtFaces(
     }
 }
 
+// Rank the live queries, then split each query's eight TriBox4 rows
+// among 32 / Owners lanes. Only mask generation moves to other lanes.
+// A queue flush does not overlap this phase, so resSlot is free here.
+template<uint Owners>
+inline uint2 msSparseTriMasks(
+    uint hits, uint lane, uint prefixMask, bool laneHit, half3 myLo, half3 myHi,
+    half worst, half crease, threadgroup MsVtQueueScratch* qs,
+    device const MeshletTriBox4* boxes
+) {
+    uint rank = popcount(hits & prefixMask);
+    if (laneHit) qs->resSlot[rank] = lane;
+    simdgroup_barrier(mem_flags::mem_threadgroup);
+    uint owner = qs->resSlot[min(lane % Owners, popcount(hits) - 1u)];
+    simdgroup_barrier(mem_flags::mem_threadgroup);
+
+    half3 lo = simd_shuffle(myLo, owner), hi = simd_shuffle(myHi, owner);
+    half bound = simd_shuffle(worst, owner);
+    constexpr uint rows = Owners / 4u;
+    uint2 masks = uint2(0u);
+    #pragma unroll
+    for (uint k = 0u; k < rows; ++k) {
+        uint g = (lane / Owners) * rows + k;
+        half4 d = msTriBoxDistSq4(boxes[g], lo, hi);
+        masks |= uint2(msMask4(d, bound), msMask4(d, crease)) << (4u * g);
+    }
+    #pragma unroll
+    for (uint step = Owners; step < 32u; step *= 2u) {
+        masks |= simd_shuffle_xor(masks, step);
+    }
+    return simd_shuffle(masks, rank);
+}
+
 inline void msTestMeshletVt(
     uint m, half3 mLoH, half3 mHiH,
     uint lane, uint prefixMask, bool active, bool isVirt, bool anyVirt,
@@ -727,7 +798,8 @@ inline void msTestMeshletVt(
 ) {
     half3 pg = max(max(mLoH - myHiH, myLoH - mHiH), half3(0.0h));
     bool laneHit = active && (top.worst > 0.0f) && (fma(pg.x, pg.x, fma(pg.y, pg.y, pg.z * pg.z)) <= worstD2H);
-    if (!simd_any(laneHit)) return;
+    uint hits = uint(simd_vote::vote_t(simd_ballot(laneHit)));
+    if (hits == 0u) return;
 
     uint tbBase = m * 8u, fBaseSlot = m * 32u, passMask = 0u;
     bool allLocCovered = (myLoc.m0 == MS_INVALID_ID) || ((myLoc.m0 & MS_LOCAL_BIT) != 0u);
@@ -735,7 +807,14 @@ inline void msTestMeshletVt(
     uint locM1 = (myLoc.m1 != MS_INVALID_ID) ? (myLoc.m1 & MS_ID_MASK) : MS_INVALID_ID;
     bool isLoc0 = (m == locM0), isLoc1 = (m == locM1);
     bool anyLoc = simd_any(laneHit && (isLoc0 || isLoc1));
-    if (laneHit) {
+    if (popcount(hits) <= 16u) {
+        uint2 masks = (popcount(hits) <= 8u)
+            ? msSparseTriMasks<8u>(hits, lane, prefixMask, laneHit, myLoH, myHiH, worstD2H, creaseH, qs, triBoxes + tbBase)
+            : msSparseTriMasks<16u>(hits, lane, prefixMask, laneHit, myLoH, myHiH, worstD2H, creaseH, qs, triBoxes + tbBase);
+        passMask = laneHit ? masks.x : 0u;
+        if (isLoc0)      passMask &= ~(myLoc.inc0 | (myLoc.ring0 & ~masks.y));
+        else if (isLoc1) passMask &= ~(myLoc.inc1 | (myLoc.ring1 & ~masks.y));
+    } else if (laneHit) {
         if (anyLoc) {
             uint creaseMask = 0u;
             // Full unroll keeps the TriBox4 mask register-resident.
@@ -755,6 +834,8 @@ inline void msTestMeshletVt(
                 passMask |= (msMask4(td2h, worstD2H) << (g << 2u));
             }
         }
+    }
+    if (laneHit) {
         if ((top.b0 ^ fBaseSlot) < 32u) passMask &= ~(1u << (top.b0 & 31u));
         if ((top.b1 ^ fBaseSlot) < 32u) passMask &= ~(1u << (top.b1 & 31u));
         if ((top.b2 ^ fBaseSlot) < 32u) passMask &= ~(1u << (top.b2 & 31u));
@@ -961,12 +1042,14 @@ kernel void ms_query_vt(
             uint4 prev = vtTop4In[myRv * MS_CAND_STRIDE4];
             prevX = prev.x & MS_ID_MASK;
             if (prevX < maxSlot) {
+#if MS_TOP_K == 4
+                top = msOwnFaces(prev, myP, r2, maxSlot, meshletFaceReordVerts, pos4, false);
+#else
                 #pragma unroll
                 for (uint k = 0u; k < 4u; k++) {
                     msTestVtFace(isVirt, false, myU0, myU1, myP, adjLoaded, myAdj0, reordVertAdj8,
                                  msLane4(prev, k) & MS_ID_MASK, maxSlot, u.faceCount, meshletFaceReordVerts, pos4, reordBodyIds, top);
                 }
-#if MS_TOP_K == 8
                 uint4 prevHi = vtTop4In[myRv * 2u + 1u];
                 if (any(prevHi != uint4(MS_INVALID_ID))) {
                     #pragma unroll
@@ -1215,12 +1298,14 @@ kernel void ms_reuse_vt(
 
             // 1) Own previous top-K
             if (own0Id < maxSlot) {
+#if MS_TOP_K == 4
+                top = msOwnFaces(own, myP, u.queryRadiusSq, maxSlot, meshletFaceReordVerts, pos4, true);
+#else
                 #pragma unroll
                 for (uint k = 0u; k < 4u; k++) {
                     msReverifyOwnFace(msLane4(own, k), u0, u1, isVirt, myP, maxSlot, u.faceCount,
                                       meshletFaceReordVerts, pos4, reordBodyIds, top);
                 }
-#if MS_TOP_K == 8
                 uint4 ownHi = vtTop4In[rv * 2u + 1u];
                 if (any(ownHi != uint4(MS_INVALID_ID))) {
                     #pragma unroll
@@ -1339,6 +1424,19 @@ inline void msReverifyOwnEdges(
     device const MeshletEdge* reordEdgeInfo, device const float4* pos4, device const uint* reordBodyIds, thread Top4& top
 ) {
     if (own.x == MS_INVALID_ID) return;
+#if MS_TOP_K == 4
+    float4 ds = float4(top.worst);
+    #pragma unroll
+    for (uint k = 0u; k < 4u; ++k) {
+        uint oe = own[k] & MS_ID_MASK;
+        if (oe < edgeCount) {
+            uint4 e = msEdgeInfo(reordEdgeInfo[oe]);
+            float3 q0 = pos4[e.x].xyz;
+            ds[k] = fcd_edge_dist_sq_branchless(qe.p0, qe.d1, qe.aLenSq, qe.invA, q0, pos4[e.y].xyz - q0);
+        }
+    }
+    top = msPackOwn(own, ds, top.worst);
+#else
     #pragma unroll
     for (uint k = 0u; k < 4u; k++) {
         uint packed = msLane4(own, k);
@@ -1353,6 +1451,7 @@ inline void msReverifyOwnEdges(
         float dist2 = fcd_edge_dist_sq_branchless(qe.p0, qe.d1, qe.aLenSq, qe.invA, q0, pos4[oInfo.y].xyz - q0);
         if (dist2 < thresh) msTop4Insert(top, packed, dist2);
     }
+#endif
 }
 
 template<bool DO_REV_SCATTER>
@@ -1364,7 +1463,8 @@ inline void msTestEeCandT(
     device const uint* reordBodyIds,
     thread Top4& top
 ) {
-    if (oe >= edgeCount || oe == qe.re || msTop4Contains(top, oe)) return;
+    // The shared-endpoint check below also excludes the query edge itself.
+    if (oe >= edgeCount || msTop4Contains(top, oe)) return;
     if (!DO_REV_SCATTER && top.worst == 0.0f) return;
     uint4 oInfo = msEdgeInfo(reordEdgeInfo[oe]);
     bool isHi = (oInfo.z > qe.origE);
@@ -1390,12 +1490,12 @@ inline void msTestEeCandT(
 
     bool isLoc = false;
 #if MS_BODY_FILTER != 2
-    MeshletDirectNeighbors a0 = reordVertAdj8[qe.u0];
-    isLoc = msIsDirectNeighbor(v0, a0) || msIsDirectNeighbor(v1, a0);
-    if (!isLoc) {
-        MeshletDirectNeighbors a1 = reordVertAdj8[qe.u1];
-        isLoc = msIsDirectNeighbor(v0, a1) || msIsDirectNeighbor(v1, a1);
-    }
+    // Either endpoint can witness locality. Reduce both 8-entry rings
+    // together so that neither load depends on the first comparison.
+    MeshletDirectNeighbors a0 = reordVertAdj8[qe.u0], a1 = reordVertAdj8[qe.u1];
+    MeshletFace x(v0), y(v1);
+    isLoc = any((a0.first == x) | (a0.first == y) | (a0.second == x) | (a0.second == y) |
+                (a1.first == x) | (a1.first == y) | (a1.second == x) | (a1.second == y));
     if (isLoc && dist2 >= MS_CREASE_R2) return;
 #endif
     msTop4Insert(top, oe | (isLoc ? MS_LOCAL_BIT : 0u), dist2);
