@@ -12,7 +12,7 @@ from warp_collision_base import (
     CollisionMesh,
     CREASE_SQUARED,
     box_distance_squared,
-    ring_contains,
+    Ring, Rings, load_ring, ring_contains,
     ring_type,
     spatial_order,
 )
@@ -27,7 +27,6 @@ from warp_geometry import (
 
 wp.set_module_options({"enable_backward": False, "fast_math": True, "default_grid_stride": False})
 
-MS_DISC_STRIDE = wp.constant(6)
 MS_CFL_STEP_SQ = wp.constant(0.45 * 0.45)
 MS_CFL_CUM_SQ = wp.constant(0.45 * 0.45)
 
@@ -57,8 +56,8 @@ def ms_eval_tri(
     u1: int,
     is_virt: bool,
     p: wp.vec3,
-    ring0: ring_type,
-    ring1: ring_type,
+    ring0: Ring,
+    ring1: Ring,
     cand_slot: int,
     positions: wp.array[wp.vec3],
     slot_faces: wp.array[wp.vec4i],
@@ -112,8 +111,8 @@ def ms_eval_edge(
     q: wp.vec3,
     e_lo: wp.vec3,
     e_hi: wp.vec3,
-    ring0: ring_type,
-    ring1: ring_type,
+    ring0: Ring,
+    ring1: Ring,
     cand: int,
     positions: wp.array[wp.vec3],
     edges: wp.array[wp.vec2i],
@@ -148,17 +147,19 @@ def ms_eval_edge(
 
 
 @wp.kernel
-def ms_warp_begin_step_kernel(counts: wp.array[int], state: wp.array[int]):
+def ms_warp_begin_step_kernel(counts: wp.array[int], state: wp.array[int], stride: int,
+                              radius: float, last_radius: wp.array[float]):
     counts[0] = 0
     counts[1] = 0
     cur_step = state[0] + 1
     state[0] = cur_step
     since_disc = state[1] + 1
     state[1] = since_disc
-    if cur_step == 0 or since_disc >= MS_DISC_STRIDE:
+    if cur_step == 0 or since_disc >= stride or last_radius[0] != radius:
         state[2] = 1
     else:
         state[2] = 0
+    last_radius[0] = radius
 
 
 @wp.kernel
@@ -271,7 +272,7 @@ def ms_warp_query_vt_kernel(
     prev_disc_pos: wp.array[wp.vec3],
     query_order: wp.array[int],
     virt_info: wp.array[wp.vec4i],
-    rings: wp.array[ring_type],
+    rings: Rings,
     slot_faces: wp.array[wp.vec4i],
     face_adj4: wp.array[wp.vec4i],
     tri_lo: wp.array[wp.vec3],
@@ -311,8 +312,8 @@ def ms_warp_query_vt_kernel(
     p = query_pos[rv]
     if active and not is_virt:
         prev_disc_pos[rv] = p
-    ring0 = rings[u0]
-    ring1 = rings[u1]
+    ring0 = load_ring(rings, u0)
+    ring1 = load_ring(rings, u1)
 
     new_phase = state[0] & 1
     old_phase = 1 - new_phase
@@ -389,7 +390,7 @@ def ms_warp_reuse_vt_kernel(
     positions: wp.array[wp.vec3],
     query_pos: wp.array[wp.vec3],
     virt_info: wp.array[wp.vec4i],
-    rings: wp.array[ring_type],
+    rings: Rings,
     slot_faces: wp.array[wp.vec4i],
     face_adj4: wp.array[wp.vec4i],
     tri_lo: wp.array[wp.vec3],
@@ -423,8 +424,8 @@ def ms_warp_reuse_vt_kernel(
             u0 = vi[0]
             u1 = vi[1]
         p = query_pos[rv]
-        ring0 = rings[u0]
-        ring1 = rings[u1]
+        ring0 = load_ring(rings, u0)
+        ring1 = load_ring(rings, u1)
 
         own = vt_prev[old_phase, rv]
         for k in range(4):
@@ -434,7 +435,7 @@ def ms_warp_reuse_vt_kernel(
 
         if not is_virt:
             for k in range(6):
-                nb = ms_select8(ring0, k)
+                nb = ms_select8(ring0.direct, k)
                 if nb < 0:
                     break
                 ns = vt_prev[old_phase, nb][0]
@@ -481,7 +482,7 @@ def ms_warp_ee_kernel(
     positions: wp.array[wp.vec3],
     edges: wp.array[wp.vec2i],
     edge_virt_span: wp.array[wp.vec2i],
-    rings: wp.array[ring_type],
+    rings: Rings,
     slot_face_edges: wp.array[wp.vec4i],
     edge_adj4: wp.array[wp.vec4i],
     vt_prev: wp.array2d[wp.vec4i],
@@ -511,7 +512,7 @@ def ms_warp_ee_kernel(
         u0, u1 = edge[0], edge[1]
         p, q = positions[u0], positions[u1]
         e_lo, e_hi = wp.min(p, q), wp.max(p, q)
-        ring0, ring1 = rings[u0], rings[u1]
+        ring0, ring1 = load_ring(rings, u0), load_ring(rings, u1)
         own = ee_prev[old_phase, edge_id]
 
         # 1) Own previous top-4
@@ -724,8 +725,8 @@ def ms_eval_tri8(
     u1: int,
     is_virt: bool,
     p: wp.vec3,
-    ring0: ring_type,
-    ring1: ring_type,
+    ring0: Ring,
+    ring1: Ring,
     cand_slot: int,
     positions: wp.array[wp.vec3],
     slot_faces: wp.array[wp.vec4i],
@@ -788,8 +789,8 @@ def ms_eval_edge8(
     q: wp.vec3,
     e_lo: wp.vec3,
     e_hi: wp.vec3,
-    ring0: ring_type,
-    ring1: ring_type,
+    ring0: Ring,
+    ring1: Ring,
     cand: int,
     positions: wp.array[wp.vec3],
     edges: wp.array[wp.vec2i],
@@ -851,7 +852,7 @@ def ms_warp_query_vt_k8_kernel(
     prev_disc_pos: wp.array[wp.vec3],
     query_order: wp.array[int],
     virt_info: wp.array[wp.vec4i],
-    rings: wp.array[ring_type],
+    rings: Rings,
     slot_faces: wp.array[wp.vec4i],
     face_adj4: wp.array[wp.vec4i],
     tri_lo: wp.array[wp.vec3],
@@ -891,8 +892,8 @@ def ms_warp_query_vt_k8_kernel(
     p = query_pos[rv]
     if active and not is_virt:
         prev_disc_pos[rv] = p
-    ring0 = rings[u0]
-    ring1 = rings[u1]
+    ring0 = load_ring(rings, u0)
+    ring1 = load_ring(rings, u1)
 
     new_phase = state[0] & 1
     old_phase = 1 - new_phase
@@ -971,7 +972,7 @@ def ms_warp_reuse_vt_k8_kernel(
     positions: wp.array[wp.vec3],
     query_pos: wp.array[wp.vec3],
     virt_info: wp.array[wp.vec4i],
-    rings: wp.array[ring_type],
+    rings: Rings,
     slot_faces: wp.array[wp.vec4i],
     face_adj4: wp.array[wp.vec4i],
     tri_lo: wp.array[wp.vec3],
@@ -1005,8 +1006,8 @@ def ms_warp_reuse_vt_k8_kernel(
             u0 = vi[0]
             u1 = vi[1]
         p = query_pos[rv]
-        ring0 = rings[u0]
-        ring1 = rings[u1]
+        ring0 = load_ring(rings, u0)
+        ring1 = load_ring(rings, u1)
 
         own = vt_prev[old_phase, rv]
         for k in range(8):
@@ -1017,7 +1018,7 @@ def ms_warp_reuse_vt_k8_kernel(
 
         if not is_virt:
             for k in range(6):
-                nb = ms_select8(ring0, k)
+                nb = ms_select8(ring0.direct, k)
                 if nb < 0:
                     break
                 ns = vt_prev[old_phase, nb][0]
@@ -1067,7 +1068,7 @@ def ms_warp_ee_k8_kernel(
     positions: wp.array[wp.vec3],
     edges: wp.array[wp.vec2i],
     edge_virt_span: wp.array[wp.vec2i],
-    rings: wp.array[ring_type],
+    rings: Rings,
     slot_face_edges: wp.array[wp.vec4i],
     edge_adj4: wp.array[wp.vec4i],
     vt_prev: wp.array2d[vec8i],
@@ -1097,7 +1098,7 @@ def ms_warp_ee_k8_kernel(
         u0, u1 = edge[0], edge[1]
         p, q = positions[u0], positions[u1]
         e_lo, e_hi = wp.min(p, q), wp.max(p, q)
-        ring0, ring1 = rings[u0], rings[u1]
+        ring0, ring1 = load_ring(rings, u0), load_ring(rings, u1)
         own = ee_prev[old_phase, edge_id]
 
         for k in range(8):
@@ -1197,8 +1198,8 @@ def ms_warp_ee_k8_kernel(
 class WarpMeshletCollisionDetector(CollisionMesh):
     """Pure-Warp meshlet-kNN proximity detector with 2-level broadphase and CFL reuse."""
 
-    def __init__(self, rest_positions, faces, query_radius=0.0075, device="cuda", top_k=4):
-        super().__init__(rest_positions, faces, query_radius, device, top_k=top_k)
+    def __init__(self, rest_positions, faces, query_radius=0.0075, device="cuda", top_k=4, stride=6):
+        super().__init__(rest_positions, faces, query_radius, device, top_k=top_k, stride=stride)
         (
             slot_faces,
             slot_face_edges,
@@ -1252,14 +1253,12 @@ class WarpMeshletCollisionDetector(CollisionMesh):
 
     def encode(self, positions, query_radius=None):
         radius = self._validate_positions(positions, query_radius)
-        if radius != self.query_radius:
-            raise ValueError("Changing the radius requires a new detector")
         radius_sq = radius * radius
 
         wp.launch(
             ms_warp_begin_step_kernel,
             1,
-            [self.counts, self.state],
+            [self.counts, self.state, self.stride, radius, self.last_radius],
             block_dim=1,
             device=self.device,
         )
@@ -1292,7 +1291,7 @@ class WarpMeshletCollisionDetector(CollisionMesh):
             self._query_vt_kernel,
             q_threads,
             [positions, self.query_pos, self.prev_disc_pos, self.query_order, self.virt_info,
-             self.adjacency, self.slot_faces, self.face_adj4, self.tri_lo, self.tri_hi,
+             self.rings, self.slot_faces, self.face_adj4, self.tri_lo, self.tri_hi,
              self.meshlet_lo, self.meshlet_hi, self.super_lo, self.super_hi,
              self.vt_prev, self.counts, self.vt_query, self.vt_target, self.state,
              radius_sq, self.vertex_count, self.total_q, self.face_count, self.meshlet_count, self.super_count],
@@ -1302,7 +1301,7 @@ class WarpMeshletCollisionDetector(CollisionMesh):
         wp.launch(
             self._reuse_vt_kernel,
             q_threads,
-            [positions, self.query_pos, self.virt_info, self.adjacency, self.slot_faces, self.face_adj4,
+            [positions, self.query_pos, self.virt_info, self.rings, self.slot_faces, self.face_adj4,
              self.tri_lo, self.tri_hi, self.vt_prev, self.counts, self.vt_query, self.vt_target,
              self.state, radius_sq, self.vertex_count, self.total_q],
             block_dim=32,
@@ -1312,7 +1311,7 @@ class WarpMeshletCollisionDetector(CollisionMesh):
         wp.launch(
             self._ee_kernel,
             e_threads,
-            [positions, self.edge_vertices, self.edge_virt_span, self.adjacency, self.slot_face_edges,
+            [positions, self.edge_vertices, self.edge_virt_span, self.rings, self.slot_face_edges,
              self.edge_adj4, self.vt_prev, self.ee_prev, self.ee_rev,
              self.counts, self.ee_query, self.ee_target, self.state,
              radius_sq, self.vertex_count, self.edge_count],

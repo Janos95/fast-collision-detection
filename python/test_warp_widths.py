@@ -41,3 +41,29 @@ def test_cache_width(detector, k):
                 assert np.all(x // 3 != y)
             peak[i] = max(peak[i], np.bincount(x).max(initial=0))
     np.testing.assert_array_equal(peak, [k, k])
+
+
+@pytest.mark.parametrize("detector", [WarpCollisionDetector, WarpMeshletCollisionDetector])
+def test_stride_and_radius(detector):
+    points, faces = layers(2)
+    with pytest.raises(ValueError, match="stride"):
+        detector(points, faces, stride=0)
+    d = detector(points, faces, stride=3)
+    for expected in (True, False, False, True):
+        d.encode(d.positions)
+        discovery = d.hash_counts.numpy().sum() if hasattr(d, "hash_counts") else d.state.numpy()[2]
+        assert bool(discovery) == expected
+    assert all(len(p) == 0 for p in d.detect(points, .0001))
+    assert all(len(p) > 0 for p in d.detect(points))
+
+
+@pytest.mark.parametrize("detector", [WarpCollisionDetector, WarpMeshletCollisionDetector])
+@pytest.mark.parametrize("gap", [.001, .004])
+def test_ninth_neighbor(detector, gap):
+    # Vertex 9 is adjacent to 0, but outside its eight propagation probes.
+    points = np.array([[0, 0, 0]] + [[.1, .01*i, 0] for i in range(1, 9)]
+                      + [[0, 0, gap], [.01, 0, gap], [0, .01, gap]], np.float32)
+    faces = np.array([[0, i, i+1] for i in range(1, 9)] + [[9, 10, 11]], np.int32)
+    d = detector(points, faces)
+    vt, _ = d.detect(points)
+    assert bool(np.any((vt[:, 0] == 0) & (vt[:, 1] == 8))) == (gap < .0024)
