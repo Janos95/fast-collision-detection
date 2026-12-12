@@ -10,6 +10,7 @@ import warp as wp
 
 from warp_collision_base import (
     CollisionMesh,
+    face_edge_ids,
     CREASE_SQUARED,
     box_distance_squared,
     Ring, Rings, accepts, load_ring, ring_contains,
@@ -666,74 +667,43 @@ def _build_meshlet_warp_topology(rest_positions, faces, edges, query_radius):
 
     face_centroids = rest[f_arr].mean(axis=1)
     face_order = spatial_order(face_centroids)
-    orig_to_slot = np.empty(f_count, dtype=np.int32)
-    orig_to_slot[face_order] = np.arange(f_count, dtype=np.int32)
 
     slot_faces = np.empty((f_count, 4), dtype=np.int32)
     slot_faces[:, :3] = f_arr[face_order]
     slot_faces[:, 3] = face_order
 
-    edge_map = {(int(a), int(b)): idx for idx, (a, b) in enumerate(edges)}
-    edge_orig_faces = [[] for _ in range(e_count)]
-    slot_face_edges = np.full((f_count, 4), -1, dtype=np.int32)
-    for slot in range(f_count):
-        orig_f = int(face_order[slot])
-        fa, fb, fc = int(f_arr[orig_f, 0]), int(f_arr[orig_f, 1]), int(f_arr[orig_f, 2])
-        e0 = edge_map[(min(fa, fb), max(fa, fb))]
-        e1 = edge_map[(min(fb, fc), max(fb, fc))]
-        e2 = edge_map[(min(fc, fa), max(fc, fa))]
-        slot_face_edges[slot] = (e0, e1, e2, max(e0, e1, e2))
-        edge_orig_faces[e0].append(orig_f)
-        edge_orig_faces[e1].append(orig_f)
-        edge_orig_faces[e2].append(orig_f)
+    # Incidence lists use Morton slot order. The output target ID stays
+    # in slot_faces[:, 3], in the original face numbering.
+    slot_face_edges = np.empty((f_count, 4), dtype=np.int32)
+    slot_face_edges[:, :3] = face_edge_ids(slot_faces[:, :3], edges)
+    slot_face_edges[:, 3] = slot_face_edges[:, :3].max(axis=1)
+    sides = slot_face_edges[:, :3].tolist()
+    incident = [[] for _ in range(e_count)]
+    for slot, row in enumerate(sides):
+        for edge in row:
+            incident[edge].append(slot)
 
     face_adj4 = np.full((f_count, 4), -1, dtype=np.int32)
-    for slot in range(f_count):
-        orig_f = int(face_order[slot])
-        nbrs = []
-        for k in range(3):
-            for nf in edge_orig_faces[int(slot_face_edges[slot, k])]:
-                if nf != orig_f:
-                    ns = int(orig_to_slot[nf])
-                    if ns not in nbrs:
-                        nbrs.append(ns)
-                        if len(nbrs) == 4:
-                            break
-            if len(nbrs) == 4:
-                break
-        if nbrs:
-            face_adj4[slot, : len(nbrs)] = nbrs
+    for slot, row in enumerate(sides):
+        adjacent = list(dict.fromkeys(other for e in row for other in incident[e] if other != slot))[:4]
+        face_adj4[slot, :len(adjacent)] = adjacent
 
-    # Edge wing adjacency (triangle wings first, padded with vertex-adjacent edges)
+    # Keep triangle wings first, then pad with incident edges in ID order.
     vert_edges = [[] for _ in range(len(rest))]
-    for ei, (a, b) in enumerate(edges):
-        vert_edges[int(a)].append(ei)
-        vert_edges[int(b)].append(ei)
+    ends = edges.tolist()
+    for ei, (a, b) in enumerate(ends):
+        vert_edges[a].append(ei)
+        vert_edges[b].append(ei)
     edge_adj4 = np.full((e_count, 4), -1, dtype=np.int32)
-    for ei in range(e_count):
-        nbrs = []
-        for orig_f in edge_orig_faces[ei]:
-            sl = int(orig_to_slot[orig_f])
-            for k in range(3):
-                fe = int(slot_face_edges[sl, k])
-                if fe != ei and fe not in nbrs:
-                    nbrs.append(fe)
-                    if len(nbrs) == 4:
+    for ei, (a, b) in enumerate(ends):
+        wings = list(dict.fromkeys(e for slot in incident[ei] for e in sides[slot] if e != ei))[:4]
+        if len(wings) < 4:
+            for ne in vert_edges[a] + vert_edges[b]:
+                if ne != ei and ne not in wings:
+                    wings.append(ne)
+                    if len(wings) == 4:
                         break
-            if len(nbrs) == 4:
-                break
-        if len(nbrs) < 4:
-            a, b = int(edges[ei, 0]), int(edges[ei, 1])
-            for u in (a, b):
-                for ne in vert_edges[u]:
-                    if ne != ei and ne not in nbrs:
-                        nbrs.append(ne)
-                        if len(nbrs) == 4:
-                            break
-                if len(nbrs) == 4:
-                    break
-        if nbrs:
-            edge_adj4[ei, : len(nbrs)] = nbrs
+        edge_adj4[ei, :len(wings)] = wings
 
     # Virtual interior edge samples on long edges (> 2r)
     v_thresh = 2.0 * query_radius

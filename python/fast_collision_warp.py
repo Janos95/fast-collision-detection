@@ -11,7 +11,7 @@ serial variant exists to check recall without a GPU; the detector itself is CUDA
 """
 import numpy as np
 import warp as wp
-from warp_collision_base import (CollisionMesh, ring_type, CREASE_SQUARED, Ring, Rings, accepts, load_ring, ring_contains, box_distance_squared)
+from warp_collision_base import (CollisionMesh, face_edge_ids, ring_type, CREASE_SQUARED, Ring, Rings, accepts, load_ring, ring_contains, box_distance_squared)
 from warp_geometry import (
     triangle_distance_squared,
     edge_distance_squared,
@@ -326,12 +326,10 @@ def make_vertex_kernel(serial):
         thread_id = wp.tid()
         raw_vertex = thread_id
         lane_base = int(0)
-        block_slot = int(0)
         if wp.static(not serial):
             # Each warp visits 32 neighboring queries with one of four candidate lanes.
             raw_vertex = (thread_id // 128) * 32 + thread_id % 32
             lane_base = (thread_id % 128) // 32
-            block_slot = thread_id % 128
         vertex = order[wp.min(raw_vertex, positions.shape[0] - 1)]
         p = positions[vertex]
         ring = load_ring(rings, vertex)
@@ -477,11 +475,9 @@ def make_vertex_kernel(serial):
                             if corner >= 0:
                                 wp.atomic_max(vertex_reverse, corner, new_phase * 4 + 3, wp.where(((rank + step[0]) & 1) == 1, last, first))
             count = int(result[0] >= 0) + int(result[1] >= 0) + int(result[2] >= 0) + int(result[3] >= 0)
-        sizes = wp.tile(count)
-        offsets = wp.tile_scan_inclusive(sizes)
-        total = wp.tile_sum(sizes)
-        base = wp.tile_atomic_add(counts, total, offset=0)
-        start = wp.tile_extract(base, 0) + wp.tile_extract(offsets, block_slot) - count
+        start = int(0)
+        if count > 0:
+            start = wp.atomic_add(counts, 0, count)
         for slot in range(count):
             query_ids[start + slot] = vertex
             target_ids[start + slot] = select_four(result, slot)
@@ -506,11 +502,9 @@ def make_edge_kernel(serial, merged_expansion, frontier=False):
         thread_id = wp.tid()
         raw_edge = thread_id
         lane_base = int(0)
-        block_slot = int(0)
         if wp.static(not serial):
             raw_edge = (thread_id // 128) * 32 + thread_id % 32
             lane_base = (thread_id % 128) // 32
-            block_slot = thread_id % 128
         edge_id = order[wp.min(raw_edge, edges.shape[0] - 1)]
         edge = edges[edge_id]
         p, q = positions[edge[0]], positions[edge[1]]
@@ -653,11 +647,9 @@ def make_edge_kernel(serial, merged_expansion, frontier=False):
         if lane_base == 0 and raw_edge < edges.shape[0]:
             previous[new_phase, edge_id] = result
             count = int(result[0] >= 0) + int(result[1] >= 0) + int(result[2] >= 0) + int(result[3] >= 0)
-        sizes = wp.tile(count)
-        offsets = wp.tile_scan_inclusive(sizes)
-        total = wp.tile_sum(sizes)
-        base = wp.tile_atomic_add(counts, total, offset=1)
-        start = wp.tile_extract(base, 0) + wp.tile_extract(offsets, block_slot) - count
+        start = int(0)
+        if count > 0:
+            start = wp.atomic_add(counts, 1, count)
         for slot in range(count):
             query_ids[start + slot] = edge_id
             target_ids[start + slot] = select_four(result, slot)
@@ -895,11 +887,9 @@ def make_vertex_k8_kernel():
                                 wp.atomic_max(vertex_reverse, corner, new_phase * 4 + 3, wp.where(((rank + step[0]) & 1) == 1, last, first))
             count = (int(result[0] >= 0) + int(result[1] >= 0) + int(result[2] >= 0) + int(result[3] >= 0)
                      + int(result[4] >= 0) + int(result[5] >= 0) + int(result[6] >= 0) + int(result[7] >= 0))
-        sizes = wp.tile(count)
-        offsets = wp.tile_scan_inclusive(sizes)
-        total = wp.tile_sum(sizes)
-        base = wp.tile_atomic_add(counts, total, offset=0)
-        start = wp.tile_extract(base, 0) + wp.tile_extract(offsets, block_slot) - count
+        start = int(0)
+        if count > 0:
+            start = wp.atomic_add(counts, 0, count)
         for slot in range(count):
             query_ids[start + slot] = vertex
             target_ids[start + slot] = select_eight(result, slot)
@@ -1025,11 +1015,9 @@ def make_edge_k8_kernel(merged_expansion, frontier=False):
             previous[new_phase, edge_id] = result
             count = (int(result[0] >= 0) + int(result[1] >= 0) + int(result[2] >= 0) + int(result[3] >= 0)
                      + int(result[4] >= 0) + int(result[5] >= 0) + int(result[6] >= 0) + int(result[7] >= 0))
-        sizes = wp.tile(count)
-        offsets = wp.tile_scan_inclusive(sizes)
-        total = wp.tile_sum(sizes)
-        base = wp.tile_atomic_add(counts, total, offset=1)
-        start = wp.tile_extract(base, 0) + wp.tile_extract(offsets, block_slot) - count
+        start = int(0)
+        if count > 0:
+            start = wp.atomic_add(counts, 1, count)
         for slot in range(count):
             query_ids[start + slot] = edge_id
             target_ids[start + slot] = select_eight(result, slot)
@@ -1048,26 +1036,31 @@ edge_st_fast_k8_kernel = make_edge_k8_kernel(False)
 
 
 def propagation_topology(faces, edges):
-    edge_map = {tuple(edge): index for index, edge in enumerate(edges)}
-    face_edges = np.asarray([[edge_map[tuple(sorted((face[i], face[(i+1)%3])))] for i in range(3)] for face in faces], np.int32)
+    face_edges = face_edge_ids(faces, edges)
     incident_faces = [[] for _ in edges]
-    for face, face_edge in enumerate(face_edges):
+    sides = face_edges.tolist()
+    for face, face_edge in enumerate(sides):
         for edge in face_edge:
             incident_faces[edge].append(face)
     face_neighbors = np.full((len(faces), 4), -1, np.int32)
-    for face, face_edge in enumerate(face_edges):
+    for face, face_edge in enumerate(sides):
         neighbors = list(dict.fromkeys(other for edge in face_edge for other in incident_faces[edge] if other != face))[:4]
         face_neighbors[face, :len(neighbors)] = neighbors
+
+    # Follow the first direct neighbor with a usable two-hop jump. Read
+    # exclusively from the original table so earlier writes cannot propagate.
     direct = face_neighbors.copy()
-    for face, neighbors in enumerate(direct):
-        if neighbors[3] < 0:
-            for neighbor in neighbors:
-                if neighbor < 0:
-                    continue
-                jumps = [other for other in direct[neighbor] if other >= 0 and other != face and other not in neighbors]
-                if jumps:
-                    face_neighbors[face, np.count_nonzero(neighbors >= 0)] = jumps[0]
-                    break
+    free = np.sum(direct >= 0, axis=1)
+    for slot in range(3):
+        rows = np.flatnonzero((free < 4) & (direct[:, slot] >= 0))
+        candidates = direct[direct[rows, slot]]
+        valid = (candidates >= 0) & (candidates != rows[:, None])
+        for j in range(3):
+            valid &= candidates != direct[rows, j, None]
+        found = np.flatnonzero(valid.any(axis=1))
+        chosen = rows[found]
+        face_neighbors[chosen, free[chosen]] = candidates[found, valid[found].argmax(axis=1)]
+        free[chosen] = 4
     return face_edges, face_neighbors
 
 

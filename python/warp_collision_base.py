@@ -76,32 +76,39 @@ def box_distance_squared(lower: wp.vec3, upper: wp.vec3, query_lower: wp.vec3, q
     return wp.length_sq(separation)
 
 
+def side_keys(faces):
+    """Canonical edge keys in face-side order. Vertex indices fit in int32."""
+    src = np.asarray(faces, dtype=np.int64)
+    dst = np.roll(src, -1, axis=1)
+    return (np.minimum(src, dst) << 32) | np.maximum(src, dst)
+
+
+def face_edge_ids(faces, edges):
+    keys = (edges[:, 0].astype(np.int64) << 32) | edges[:, 1]
+    order = np.argsort(keys)
+    return order[np.searchsorted(keys[order], side_keys(faces))].astype(np.int32)
+
+
 def build_topology(vertex_count, faces, *, full=False):
-    """Build edges in first-face occurrence order and the benchmark adjacency."""
-    edge_map, edges = {}, []
-    for face in faces:
-        for i in range(3):
-            a, b = sorted((int(face[i]), int(face[(i + 1) % 3])))
-            if (a, b) not in edge_map:
-                edge_map[a, b] = len(edges)
-                edges.append((a, b))
-    rings = [[] for _ in range(vertex_count)]
-    for a, b in edges:
-        rings[a].append(b)
-        rings[b].append(a)
+    """Keep first-occurrence edge IDs, including on nonmanifold meshes."""
+    keys, first = np.unique(side_keys(faces), return_index=True)
+    keys = keys[np.argsort(first)]
+    edges = np.column_stack((keys >> 32, keys & 0xFFFFFFFF)).astype(np.int32)
+
+    # Stable grouping preserves edge order within every vertex's ring.
+    ends = edges.ravel()
+    order = np.argsort(ends, kind="stable")
+    owners, neighbors = ends[order], ends[order ^ 1]
+    degree = np.bincount(owners, minlength=vertex_count)
+    ranks = np.arange(len(ends)) - (degree.cumsum() - degree)[owners]
+    direct = ranks < 8
     adjacency = np.full((vertex_count, 8), -1, dtype=np.int32)
-    for vertex, ring in enumerate(rings):
-        # Keep the eight propagation probes separate from exclusion membership.
-        adjacency[vertex, :min(8, len(ring))] = ring[:8]
-    edges = np.asarray(edges, dtype=np.int32).reshape(-1, 2)
+    adjacency[owners[direct], ranks[direct]] = neighbors[direct]
     if not full:
         return edges, adjacency
     offsets = np.zeros(vertex_count + 1, dtype=np.int32)
-    overflow = []
-    for v, ring in enumerate(rings):
-        overflow.extend(ring[8:])
-        offsets[v + 1] = len(overflow)
-    return edges, adjacency, offsets, np.asarray(overflow, np.int32)
+    np.cumsum(np.maximum(degree - 8, 0), out=offsets[1:])
+    return edges, adjacency, offsets, neighbors[~direct]
 
 
 def spatial_order(points):
