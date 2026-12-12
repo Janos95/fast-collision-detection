@@ -11,14 +11,16 @@ final class CollisionPipelines {
 
     private static let creationLock = NSLock()
 
-    static func load(device: MTLDevice, topK: Int, stTopK: Int = 4, swept: Bool) throws -> CollisionPipelines {
-        let key = "\(ObjectIdentifier(device))-\(topK)-\(stTopK)-\(swept)" as NSString
+    static func load(
+        device: MTLDevice, topK: Int, stTopK: Int = 4, swept: Bool, bodyFilter: CollisionBodyFilter = .all
+    ) throws -> CollisionPipelines {
+        let key = "\(ObjectIdentifier(device))-\(topK)-\(stTopK)-\(swept)-\(bodyFilter.rawValue)" as NSString
         if let existing = cache.object(forKey: key) { return existing }
         // Several detectors can start together before the first compilation finishes.
         creationLock.lock()
         defer { creationLock.unlock() }
         if let existing = cache.object(forKey: key) { return existing }
-        let result = try CollisionPipelines(device: device, topK: topK, stTopK: stTopK, swept: swept)
+        let result = try CollisionPipelines(device: device, topK: topK, stTopK: stTopK, swept: swept, bodyFilter: bodyFilter)
         cache.setObject(result, forKey: key)
         return result
     }
@@ -27,6 +29,7 @@ final class CollisionPipelines {
     let topK: Int
     let stTopK: Int
     let swept: Bool
+    let bodyFilter: CollisionBodyFilter
 
     static func inlineCommonHeader(_ source: String, shaderName: String, commonSrc: String) throws -> String {
         let lines = source.split(separator: "\n", omittingEmptySubsequences: false)
@@ -70,7 +73,8 @@ final class CollisionPipelines {
 
     private static func buildStPso(
         device: MTLDevice, stLib: MTLLibrary, name: String,
-        alwaysHash: Bool, remap: Bool, compactTopo: Bool, fastMode: Bool, wideScan: Bool = false
+        alwaysHash: Bool, remap: Bool, compactTopo: Bool, fastMode: Bool, wideScan: Bool = false,
+        bodyFilter: CollisionBodyFilter = .all
     ) throws -> MTLComputePipelineState {
         let fcv = MTLFunctionConstantValues()
         var h = alwaysHash
@@ -78,11 +82,15 @@ final class CollisionPipelines {
         var c = compactTopo
         var fm = fastMode
         var w = wideScan
+        var bf = (bodyFilter != .all)
+        var ext = (bodyFilter == .externalOnly)
         fcv.setConstantValue(&h, type: .bool, index: 0)
         fcv.setConstantValue(&r, type: .bool, index: 1)
         fcv.setConstantValue(&c, type: .bool, index: 2)
         fcv.setConstantValue(&fm, type: .bool, index: 3)
         fcv.setConstantValue(&w, type: .bool, index: 5)
+        fcv.setConstantValue(&bf, type: .bool, index: 6)
+        fcv.setConstantValue(&ext, type: .bool, index: 7)
         let fn = try stLib.makeFunction(name: name, constantValues: fcv)
         return try device.makeComputePipelineState(function: fn)
     }
@@ -95,7 +103,8 @@ final class CollisionPipelines {
         if let cached = psoStVtFastTable[idx] { return cached }
         let pso = try! Self.buildStPso(
             device: device, stLib: stLib, name: "st_prop_vt",
-            alwaysHash: doHash, remap: remap, compactTopo: compact, fastMode: true
+            alwaysHash: doHash, remap: remap, compactTopo: compact, fastMode: true,
+            bodyFilter: bodyFilter
         )
         psoStVtFastTable[idx] = pso
         return pso
@@ -109,7 +118,8 @@ final class CollisionPipelines {
         if let cached = psoStEeFastTable[idx] { return cached }
         let pso = try! Self.buildStPso(
             device: device, stLib: stLib, name: "st_prop_ee",
-            alwaysHash: doHash, remap: remap, compactTopo: compact, fastMode: true, wideScan: false
+            alwaysHash: doHash, remap: remap, compactTopo: compact, fastMode: true, wideScan: false,
+            bodyFilter: bodyFilter
         )
         psoStEeFastTable[idx] = pso
         return pso
@@ -131,11 +141,12 @@ final class CollisionPipelines {
     let psoGridScatterPrims: MTLComputePipelineState
     let psoGridQueryBoth: MTLComputePipelineState
 
-    private init(device: MTLDevice, topK: Int, stTopK: Int, swept: Bool) throws {
+    private init(device: MTLDevice, topK: Int, stTopK: Int, swept: Bool, bodyFilter: CollisionBodyFilter) throws {
         self.device = device
         self.topK = topK
         self.stTopK = stTopK
         self.swept = swept
+        self.bodyFilter = bodyFilter
         // Load bundled Metal shaders + shared cross-backend GPU common header
         guard let commonUrl = Bundle.module.url(forResource: "fcd_gpu_common", withExtension: "h"),
               let stUrl = Bundle.module.url(forResource: "StKnn", withExtension: "metal"),
@@ -180,7 +191,7 @@ final class CollisionPipelines {
             try Self.buildStPso(
                 device: device, stLib: stLib, name: name,
                 alwaysHash: alwaysHash, remap: remap, compactTopo: compactTopo,
-                fastMode: fastMode, wideScan: wideScan
+                fastMode: fastMode, wideScan: wideScan, bodyFilter: bodyFilter
             )
         }
 

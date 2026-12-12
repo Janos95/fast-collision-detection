@@ -33,6 +33,7 @@
 #define FCD_BVH8_R2H_EPS             1.0e-6f
 #define FCD_ST_DO_HASH_MASK          3u
 #define FCD_ST_FLAG_FAST_BUDGET      4u
+#define FCD_ST_FLAG_PRESERVE_COUNTERS 8u
 
 struct FcdStParams {
     uint32_t vertexCount;

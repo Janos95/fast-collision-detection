@@ -15,6 +15,16 @@ public enum CollisionBackend: Int32 {
     case meshletKnn = 3
 }
 
+/// Optional per-body candidate filter for ST-kNN and Meshlet-kNN.
+public enum CollisionBodyFilter: Int32 {
+    /// Unfiltered (default, zero overhead).
+    case all = 0
+    /// Same-body candidates only (`bodyIds[a] == bodyIds[b]`).
+    case selfOnly = 1
+    /// Cross-body candidates only (`bodyIds[a] != bodyIds[b]`).
+    case externalOnly = 2
+}
+
 public struct CollisionConfig {
     public var backend: CollisionBackend
     public var queryRadius: Float
@@ -35,6 +45,8 @@ public struct CollisionConfig {
     public var fastBudget: Bool
     /// ST-kNN: nearest candidates kept per query (4 or 8; default 4).
     public var stTopK: Int
+    /// Optional per-body candidate filter (`.all` by default).
+    public var bodyFilter: CollisionBodyFilter
 
     /// Resolved BVH8 top-K (4...16).
     public var resolvedBvhTopK: Int {
@@ -56,7 +68,8 @@ public struct CollisionConfig {
         bvhTopK: Int = 0,
         meshletHighRecall: Bool = false,
         fastBudget: Bool = false,
-        stTopK: Int = 4
+        stTopK: Int = 4,
+        bodyFilter: CollisionBodyFilter = .all
     ) {
         self.backend = backend
         self.queryRadius = queryRadius
@@ -68,6 +81,7 @@ public struct CollisionConfig {
         self.meshletHighRecall = meshletHighRecall
         self.fastBudget = fastBudget
         self.stTopK = stTopK
+        self.bodyFilter = bodyFilter
     }
 }
 
@@ -132,7 +146,10 @@ public final class FastCollisionEngine {
     /// BVH8 kernels for a `bvhStride` moved across 1 after init: only the swept refit writes the
     /// extrapolated positions that amortized queries read. Top-K stays the one the buffers hold.
     private lazy var otherSweepPipelines = try! CollisionPipelines.load(
-        device: device, topK: pipelines.topK, swept: !pipelines.swept)
+        device: device, topK: pipelines.topK, stTopK: pipelines.stTopK, swept: !pipelines.swept, bodyFilter: pipelines.bodyFilter)
+
+    private let bodyIds: [UInt32]?
+    private let bufStBodyIds: MTLBuffer?
 
     // Static topology buffers
     private let bufFaces: MTLBuffer
@@ -452,12 +469,37 @@ public final class FastCollisionEngine {
         return buf
     }
 
-    public init(device: MTLDevice, queue: MTLCommandQueue? = nil, mesh: CollisionMesh, config: CollisionConfig = CollisionConfig()) throws {
+    public init(
+        device: MTLDevice,
+        queue: MTLCommandQueue? = nil,
+        mesh: CollisionMesh,
+        config: CollisionConfig = CollisionConfig(),
+        bodyIds: [UInt32]? = nil
+    ) throws {
         // The rest pose orders every backend's primitives; a NaN or an infinity there traps in the
         // Morton quantization (grid-hash, meshlet-knn) or leaves st-knn with no usable cell size.
         guard CollisionMesh.positionsAreFinite(mesh.restPositions) else {
             throw NSError(domain: "FastCollision", code: 3,
                           userInfo: [NSLocalizedDescriptionKey: "CollisionMesh rest positions must be finite"])
+        }
+        let bodyFilter = config.bodyFilter
+        if bodyFilter != .all {
+            guard let ids = bodyIds, ids.count == mesh.vertexCount else {
+                throw NSError(domain: "FastCollision", code: 4,
+                              userInfo: [NSLocalizedDescriptionKey: "bodyIds must supply one label per vertex when bodyFilter != .all"])
+            }
+            for fi in 0..<mesh.faceCount {
+                let a = ids[Int(mesh.faces[fi * 3])]
+                let b = ids[Int(mesh.faces[fi * 3 + 1])]
+                let c = ids[Int(mesh.faces[fi * 3 + 2])]
+                if a != b || a != c {
+                    throw NSError(domain: "FastCollision", code: 5,
+                                  userInfo: [NSLocalizedDescriptionKey: "Each triangle must belong to a single body"])
+                }
+            }
+            self.bodyIds = ids
+        } else {
+            self.bodyIds = nil
         }
         self.device = device
         self.queue = queue ?? device.makeCommandQueue()!
@@ -483,7 +525,10 @@ public final class FastCollisionEngine {
         resultVtCapacity = normalizedConfig.maxVtPairs > 0 ? maxVtPairs : max(maxVtPairs, v * sweptK)
         resultEeCapacity = normalizedConfig.maxEePairs > 0 ? maxEePairs : max(maxEePairs, e * sweptK)
 
-        pipelines = try CollisionPipelines.load(device: device, topK: normalizedConfig.resolvedBvhTopK, stTopK: stK, swept: normalizedConfig.bvhStride > 1)
+        pipelines = try CollisionPipelines.load(
+            device: device, topK: normalizedConfig.resolvedBvhTopK, stTopK: stK,
+            swept: normalizedConfig.bvhStride > 1, bodyFilter: bodyFilter
+        )
 
         // Static mesh buffers
         bufFaces      = Self.makeBuf(device, mesh.faces)
@@ -653,6 +698,13 @@ public final class FastCollisionEngine {
             bufStEdges     = Self.makeBuf(device, mEdges)
             bufStFaceEdges = Self.makeBuf(device, mFaceEdges)
             bufStVertFace2 = Self.makeBuf(device, mVertFace2)
+            if let ids = self.bodyIds {
+                var remappedBodies = [UInt32](repeating: 0, count: max(1, v))
+                for newI in 0..<v { remappedBodies[newI] = ids[Int(vPerm[newI])] }
+                bufStBodyIds = Self.makeBuf(device, remappedBodies)
+            } else {
+                bufStBodyIds = nil
+            }
         } else {
             workVertAdj8   = mesh.vertAdj8
             workVertGraph8 = mesh.vertGraph8
@@ -667,6 +719,7 @@ public final class FastCollisionEngine {
             bufStEdges     = bufEdges
             bufStFaceEdges = bufFaceEdges
             bufStVertFace2 = bufVertFace2
+            bufStBodyIds   = self.bodyIds.map { Self.makeBuf(device, $0) }
         }
 
         // Compact 16-bit delta-encoded topology tables when all neighbor offsets fit in Int16.
@@ -773,7 +826,10 @@ public final class FastCollisionEngine {
             if queryRadius != existing.lastRadius { existing.reset() }
             return existing
         }
-        let built = try MeshletKnn(device: device, mesh: mesh, queryRadius: queryRadius, highRecall: wantHigh, topK: pipelines.stTopK)
+        let built = try MeshletKnn(
+            device: device, mesh: mesh, queryRadius: queryRadius, highRecall: wantHigh,
+            topK: pipelines.stTopK, bodyIds: bodyIds, bodyFilter: pipelines.bodyFilter
+        )
         meshletKnn = built
         return built
     }
@@ -831,7 +887,8 @@ public final class FastCollisionEngine {
         eePair1: MTLBuffer,
         counters: MTLBuffer,
         maxVtPairs overrideMaxVt: Int? = nil,
-        maxEePairs overrideMaxEe: Int? = nil
+        maxEePairs overrideMaxEe: Int? = nil,
+        preserveCounters: Bool = false
     ) -> Bool {
         let v = mesh.vertexCount
         let f = mesh.faceCount
@@ -857,7 +914,8 @@ public final class FastCollisionEngine {
             mk.encodeDetect(
                 encoder: enc, positions: bufPos, queryRadius: qR,
                 vtPairV: vtPairV, vtPairF: vtPairF, eePair0: eePair0, eePair1: eePair1,
-                counters: counters, maxVtPairs: maxVt, maxEePairs: maxEe
+                counters: counters, maxVtPairs: maxVt, maxEePairs: maxEe,
+                preserveCounters: preserveCounters
             )
             return true
         }
@@ -1197,6 +1255,9 @@ public final class FastCollisionEngine {
         if config.fastBudget {
             stU.doHash |= FCD_ST_FLAG_FAST_BUDGET
         }
+        if preserveCounters {
+            stU.doHash |= 8 // FCD_ST_FLAG_PRESERVE_COUNTERS
+        }
         let ping = (pingIdx == 0)
         let vtIn     = ping ? bufVtCandA : bufVtCandB
         let vtOut    = ping ? bufVtCandB : bufVtCandA
@@ -1293,6 +1354,9 @@ public final class FastCollisionEngine {
                 enc.setBuffer(vertPerm, offset: 0, index: 18)
                 enc.setBuffer(facePerm, offset: 0, index: 19)
             }
+            if let stBodyIds = bufStBodyIds {
+                enc.setBuffer(stBodyIds, offset: 0, index: 20)
+            }
             enc.dispatchThreadgroups(MTLSize(width: (v + 127) / 128, height: 1, depth: 1),
                                      threadsPerThreadgroup: MTLSize(width: 128, height: 1, depth: 1))
             enc.memoryBarrier(scope: .buffers)
@@ -1320,6 +1384,9 @@ public final class FastCollisionEngine {
             if let edgePerm = bufStEdgePerm {
                 enc.setBuffer(edgePerm, offset: 0, index: 18)
             }
+            if let stBodyIds = bufStBodyIds {
+                enc.setBuffer(stBodyIds, offset: 0, index: 19)
+            }
             enc.dispatchThreadgroups(indirectBuffer: bufStIndirectArgs, indirectBufferOffset: cflSlot * 16,
                                      threadsPerThreadgroup: MTLSize(width: 32, height: 1, depth: 1))
             enc.memoryBarrier(scope: .buffers)
@@ -1345,6 +1412,9 @@ public final class FastCollisionEngine {
                 enc.setBuffer(edgePerm, offset: 0, index: 17)
             }
             enc.setBuffer(bufStIndirectArgs, offset: 0, index: 18)
+            if let stBodyIds = bufStBodyIds {
+                enc.setBuffer(stBodyIds, offset: 0, index: 19)
+            }
             enc.dispatchThreadgroups(MTLSize(width: (e + 127) / 128, height: 1, depth: 1),
                                      threadsPerThreadgroup: MTLSize(width: 128, height: 1, depth: 1))
         }
