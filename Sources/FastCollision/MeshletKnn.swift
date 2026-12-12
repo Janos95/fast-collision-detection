@@ -18,13 +18,16 @@ private final class MeshletPipelines {
     }()
     private static let lock = NSLock()
 
-    static func load(device: MTLDevice, topK: Int = 4, bodyFilter: CollisionBodyFilter = .all) throws -> MeshletPipelines {
-        let key = "\(ObjectIdentifier(device))-\(topK)-\(bodyFilter.rawValue)" as NSString
+    static func load(
+        device: MTLDevice, topK: Int = 4, bodyFilter: CollisionBodyFilter = .all, hasVirtual: Bool, compact: Bool
+    ) throws -> MeshletPipelines {
+        let key = "\(ObjectIdentifier(device))-\(topK)-\(bodyFilter.rawValue)-\(hasVirtual)-\(compact)" as NSString
         if let existing = cache.object(forKey: key) { return existing }
         lock.lock()
         defer { lock.unlock() }
         if let existing = cache.object(forKey: key) { return existing }
-        let created = try MeshletPipelines(device: device, topK: topK, bodyFilter: bodyFilter)
+        let created = try MeshletPipelines(
+            device: device, topK: topK, bodyFilter: bodyFilter, hasVirtual: hasVirtual, compact: compact)
         cache.setObject(created, forKey: key)
         return created
     }
@@ -32,7 +35,7 @@ private final class MeshletPipelines {
     let gatherPosCfl, buildBoxes, queryVt, reuseVt: MTLComputePipelineState
     let queryEeFast, reuseEeFast, queryEeHigh, reuseEeHigh: MTLComputePipelineState
 
-    private init(device: MTLDevice, topK: Int, bodyFilter: CollisionBodyFilter) throws {
+    private init(device: MTLDevice, topK: Int, bodyFilter: CollisionBodyFilter, hasVirtual: Bool, compact: Bool) throws {
         guard let commonUrl = Bundle.module.url(forResource: "fcd_gpu_common", withExtension: "h"),
               let url = Bundle.module.url(forResource: "MeshletKnn", withExtension: "metal") else {
             throw NSError(domain: "FastCollision", code: 1,
@@ -46,12 +49,17 @@ private final class MeshletPipelines {
             let opts = MTLCompileOptions()
             opts.languageVersion = .version3_0
             if #available(macOS 15.0, *) { opts.mathMode = .fast } else { opts.fastMathEnabled = true }
-            opts.preprocessorMacros = [
-                "MS_HIGH_RECALL": NSNumber(value: highRecall ? 1 : 0),
-                "MS_TOP_K": NSNumber(value: topK),
-                "MS_BODY_FILTER": NSNumber(value: bodyFilter.rawValue)
-            ]
-            return try device.makeLibrary(source: src, options: opts)
+            // Variant macros go into the source text: Metal's compile cache sees preprocessorMacros
+            // in Swift's per-process dictionary order, so a multi-entry dictionary keeps missing it.
+            let defines = """
+                #define MS_HIGH_RECALL \(highRecall ? 1 : 0)
+                #define MS_TOP_K \(topK)
+                #define MS_BODY_FILTER \(bodyFilter.rawValue)
+                #define MS_COMPACT \(compact ? 1 : 0)
+                #define MS_HAS_VIRTUAL \(hasVirtual ? 1 : 0)
+
+                """
+            return try device.makeLibrary(source: defines + src, options: opts)
         }
         let fastLib = try makeLib(highRecall: false)
         let highLib = try makeLib(highRecall: true)
@@ -139,7 +147,6 @@ final class MeshletKnn {
         self.builtRadius = queryRadius
         self.builtHighRecall = highRecall
         self.lastRadius = queryRadius
-        self.pipelines = try MeshletPipelines.load(device: device, topK: topK, bodyFilter: bodyFilter)
 
         let v = mesh.vertexCount, f = mesh.faceCount, e = mesh.edgeCount
         self.edgeCount = e
@@ -177,6 +184,11 @@ final class MeshletKnn {
         defer { fcd_core_meshlet_destroy(built) }
 
         let view = fcd_core_meshlet_view(built)
+        let hasVirtual = view.virt_sample_count > 0
+        // 16-bit vertex/face indices keep 65535 free for FCD_INVALID_ID.
+        let compact = v <= Int(UInt16.max) && f <= Int(UInt16.max)
+        self.pipelines = try MeshletPipelines.load(
+            device: device, topK: topK, bodyFilter: bodyFilter, hasVirtual: hasVirtual, compact: compact)
         let mCount = Int(view.meshlet_count)
         let slotCount = Int(view.slot_count)
         let clusterCount = Int(view.query_cluster_count)
@@ -187,15 +199,33 @@ final class MeshletKnn {
         let numBox32 = max(1, (mCount + 31) / 32)
         let numSuper32 = max(1, (numBox32 + 31) / 32)
         let edgeAlloc = max(1, e) * 4
+        func indexBuffer(_ source: UnsafePointer<UInt32>?, count: Int) -> MTLBuffer {
+            guard compact, let source else { return Self.makeBuf(device, source, count: count) }
+            let buffer = device.makeBuffer(length: max(16, count * 2), options: .storageModeShared)!
+            let indices = buffer.contents().assumingMemoryBound(to: UInt16.self)
+            for i in 0..<count { indices[i] = UInt16(clamping: source[i]) }
+            return buffer
+        }
         bufReordToOrigV          = Self.makeBuf(device, view.reord_to_orig_v, count: v)
         bufMeshletReordVerts     = Self.makeBuf(device, view.meshlet_reord_verts, count: slotCount)
         bufMeshletFaceCount      = Self.makeBuf(device, view.meshlet_face_count, count: max(1, mCount))
         bufMeshletFacesLocal     = Self.makeBuf(device, view.meshlet_faces_local, count: slotCount)
-        bufMeshletFaceReordVerts = Self.makeBuf(device, view.meshlet_face_reord_verts, count: slotCount * 4)
+        bufMeshletFaceReordVerts = indexBuffer(view.meshlet_face_reord_verts, count: slotCount * 4)
         bufMeshletFaceReordEdges = Self.makeBuf(device, view.meshlet_face_reord_edges, count: slotCount * 4)
         bufClusterSpan           = Self.makeBuf(device, view.cluster_spans, count: clusterCount * 2)
-        bufReordVertAdj8         = Self.makeBuf(device, view.reord_vert_adj8, count: max(1, v) * 8)
-        bufReordEdgeInfo         = Self.makeBuf(device, view.reord_edge_info, count: edgeAlloc)
+        bufReordVertAdj8         = indexBuffer(view.reord_vert_adj8, count: max(1, v) * 8)
+        if compact && !hasVirtual {
+            // (u0 | u1 << 16, origE): drops the virtual-sample field, which is zero here.
+            bufReordEdgeInfo = device.makeBuffer(length: max(16, e * 8), options: .storageModeShared)!
+            let dst = bufReordEdgeInfo.contents().assumingMemoryBound(to: UInt32.self)
+            for i in 0..<e {
+                let src = view.reord_edge_info! + 4 * i
+                dst[2 * i] = min(src[0], 65535) | (min(src[1], 65535) << 16)
+                dst[2 * i + 1] = src[2]
+            }
+        } else {
+            bufReordEdgeInfo = Self.makeBuf(device, view.reord_edge_info, count: edgeAlloc)
+        }
         bufReordEdgeAdj4         = Self.makeBuf(device, view.reord_edge_adj4, count: edgeAlloc)
         bufReordEdgeAdjExtra4    = highRecall ? Self.makeBuf(device, view.reord_edge_adj_extra4, count: edgeAlloc) : bufReordEdgeAdj4
         bufReordEdgeHop4         = Self.makeBuf(device, view.reord_edge_hop4, count: edgeAlloc)
