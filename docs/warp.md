@@ -32,7 +32,7 @@ vertex_triangle_pairs, edge_edge_pairs = detector.pairs()
 
 `detect(numpy_positions)` uploads positions and returns NumPy pair arrays. `encode(device_positions)` enqueues detection without a host readback or synchronization. Buffers belong to the detector and are overwritten at the next detection. Use one instance per trajectory and stream. `reset()` clears results and temporal state and also works before replaying a previously captured graph.
 
-Topology and query radius are fixed at construction. Device input must be a contiguous `wp.vec3` array with the original vertex count, on the detector's CUDA device, with finite coordinates. Host input is checked for nonfinite values. Metadata validation rejects incompatible arrays, gradients, and radius changes before launch. Discrete contact selection is not differentiable.
+Topology is fixed. Pass a positive `stride` to set periodic discovery (Hash defaults to 2, Meshlet to 6). Motion can trigger earlier discovery. A `query_radius` override on `encode` or `detect` lasts for one call. Changing the radius triggers discovery, including on the return to the configured radius. Meshlet virtual samples still use the construction radius. Rebuild for a substantially different sampling scale. Device input must be a contiguous `wp.vec3` array with the original vertex count, on the detector's CUDA device, with finite coordinates. Host input is checked for nonfinite values. Metadata validation rejects incompatible arrays, gradients, and invalid radii before launch. Discrete contact selection is not differentiable.
 
 ## Contact contract
 
@@ -40,7 +40,7 @@ Topology and query radius are fixed at construction. Device input must be a cont
 - Preserve original face IDs. Assign undirected edge IDs by first occurrence while visiting faces and their three sides; expose this mapping as `detector.edges`.
 - Emit edge pairs with the smaller original edge ID first.
 - Exclude incident vertex-triangle and edge-edge pairs.
-- Apply the benchmark's capped one-ring rule: the first eight neighbors in edge order define adjacency, and adjacent nonincident pairs are accepted only below distance `0.0024` in input coordinate units.
+- Check every one-ring neighbor for exclusion. The first eight still serve as propagation probes. Adjacent nonincident pairs are accepted only below distance `0.0024` in input coordinate units.
 - Recompute distances against the current positions before emitting any cached contact.
 
 The candidate search is approximate. It does not enumerate every pair within the radius, guarantee exact top-four recall, or perform continuous collision detection. Cold starts, new contacts, rapid deformation, and dense or irregular folds can miss contacts. The report includes both the benchmark's three-frame temporal recall and single-frame recall; these are different guarantees. Results can vary slightly because hash reservoirs use atomics; reverse hints do not depend on thread order (see below).

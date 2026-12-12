@@ -192,8 +192,8 @@ def test_invalid_inputs():
         detector.encode(wp.array(positions, dtype=float, device="cuda"))
     with pytest.raises(ValueError, match="autodiff"):
         detector.encode(wp.array(positions, dtype=wp.vec3, device="cuda", requires_grad=True))
-    with pytest.raises(ValueError, match="Changing the radius"):
-        detector.encode(detector.positions, 0.01)
+    with pytest.raises(ValueError, match="radius"):
+        detector.encode(detector.positions, -0.01)
     invalid = positions.copy()
     invalid[0, 0] = np.nan
     with pytest.raises(ValueError, match="finite"):
