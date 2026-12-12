@@ -171,7 +171,38 @@ template <class T> bool upload(T *&dst, const T *src, size_t n) {
 }
 } // namespace
 
+namespace {
+struct Temporal {
+    U groups = 0, budget = 0;
+    float padding = 0;
+    Box *loose = nullptr, *groupBox = nullptr;
+    uint64_t *stamp = nullptr, *clock = nullptr;
+    U *degree = nullptr;
+    FcdSegmentTile *rows = nullptr, *active = nullptr;
+    U *numActive = nullptr;
+    ~Temporal() {
+        if (loose)
+            cudaFree(loose);
+        if (groupBox)
+            cudaFree(groupBox);
+        if (stamp)
+            cudaFree(stamp);
+        if (clock)
+            cudaFree(clock);
+        if (degree)
+            cudaFree(degree);
+        if (rows)
+            cudaFree(rows);
+        if (active)
+            cudaFree(active);
+        if (numActive)
+            cudaFree(numActive);
+    }
+};
+} // namespace
+
 struct FcdSegments {
+    std::unique_ptr<Temporal> temporal;
     Tree tree{};
     U *edges = nullptr, *labels = nullptr, *codes = nullptr, *sorted = nullptr, *ids = nullptr,
       *order = nullptr;
@@ -270,3 +301,246 @@ EXPORT int fcd_cuda_segments_encode(FcdSegments *d, const float *x, U *pairs, U 
 }
 
 EXPORT void fcd_cuda_segments_destroy(FcdSegments *det) { delete det; }
+
+namespace {
+struct Cache {
+    U n, groups, budget;
+    float padding;
+    Box *loose, *groupBox;
+    uint64_t *stamp, *clock;
+    U *degree;
+    FcdSegmentTile *rows;
+};
+__global__ void tick(uint64_t *clock) { ++*clock; }
+
+__device__ bool contains(Box a, Box b) {
+    return a.low.x <= b.low.x && a.low.y <= b.low.y && a.low.z <= b.low.z && a.high.x >= b.high.x &&
+           a.high.y >= b.high.y && a.high.z >= b.high.z;
+}
+
+// Refresh all eight bounds together. Every live segment stays within its
+// cached envelope even when the next sample jumps arbitrarily far.
+__global__ void refresh(Cache c, const Box *tight) {
+    U i = blockIdx.x * blockDim.x + threadIdx.x;
+    U g = i / 8;
+    if (g >= c.groups)
+        return;
+    bool valid = i < c.n;
+    Box b = tight[min(i, c.n - 1)];
+    U lanes = 0xffu << (threadIdx.x % 32 / 8 * 8);
+    if (!__any_sync(lanes, !c.stamp[g] || (valid && !contains(c.loose[i], b))))
+        return;
+    float p = c.padding;
+    Box r = {{__fsub_rd(b.low.x, p), __fsub_rd(b.low.y, p), __fsub_rd(b.low.z, p)},
+             {__fadd_ru(b.high.x, p), __fadd_ru(b.high.y, p), __fadd_ru(b.high.z, p)}};
+    if (valid)
+        c.loose[i] = r;
+    for (int d = 4; d; d /= 2) {
+        Box other = {{__shfl_down_sync(lanes, r.low.x, d, 8), __shfl_down_sync(lanes, r.low.y, d, 8),
+                      __shfl_down_sync(lanes, r.low.z, d, 8)},
+                     {__shfl_down_sync(lanes, r.high.x, d, 8), __shfl_down_sync(lanes, r.high.y, d, 8),
+                      __shfl_down_sync(lanes, r.high.z, d, 8)}};
+        r = UnionBox{}(r, other);
+    }
+    if (i % 8 == 0) {
+        c.groupBox[g] = r;
+        c.stamp[g] = *c.clock;
+    }
+}
+
+// The meshlet refreshed most recently owns the pair. A tie goes to the
+// lower ID. A refresh thus invalidates stale entries in other rows without
+// modifying those rows or relying on a host-side update counter.
+__device__ bool owns(Cache c, U g, U h) {
+    return c.stamp[g] > c.stamp[h] || (c.stamp[g] == c.stamp[h] && g <= h);
+}
+__global__ void discover(Cache c, const U *edges, const U *labels) {
+    U g = blockIdx.x;
+    if (c.stamp[g] != *c.clock)
+        return;
+    __shared__ U size;
+    if (!threadIdx.x)
+        size = 0;
+    __syncthreads();
+    FcdSegmentTile *row = c.rows + g * c.budget;
+    Box box = c.groupBox[g];
+    for (U h = threadIdx.x; h < c.groups; h += blockDim.x) {
+        if (overlaps(box, c.groupBox[h]) && owns(c, g, h)) {
+            U slot = atomicAdd(&size, 1u);
+            if (slot < c.budget)
+                row[slot].second = 8 * h;
+        }
+    }
+    __syncthreads();
+    if (!threadIdx.x)
+        c.degree[g] = size;
+    // Two warps cover one tile. Store their bit masks separately in
+    // shared memory, then publish a single 64-bit mask.
+    __shared__ U bits[block / 32];
+    for (U base = 0; base < min(size, c.budget); base += block / 64) {
+        U slot = base + threadIdx.x / 64;
+        bool live = slot < min(size, c.budget);
+        U first = 8 * g, second = live ? row[slot].second : 0;
+        U i = first + (threadIdx.x % 64) / 8, j = second + threadIdx.x % 8;
+        bool keep = live && i < c.n && j < c.n && (first != second || i < j);
+        if (keep) {
+            U a = edges[2 * i], b = edges[2 * i + 1], u = edges[2 * j], v = edges[2 * j + 1];
+            keep = a != u && a != v && b != u && b != v && (!labels || labels[i] != labels[j]) &&
+                   overlaps(c.loose[i], c.loose[j]);
+        }
+        U mask = __ballot_sync(0xffffffffu, keep);
+        if (threadIdx.x % 32 == 0)
+            bits[threadIdx.x / 32] = mask;
+        __syncthreads();
+        if (live && threadIdx.x % 64 == 0) {
+            U w = threadIdx.x / 32;
+            row[slot].first = first;
+            row[slot].mask = bits[w] | (uint64_t(bits[w + 1]) << 32);
+        }
+        __syncthreads();
+    }
+}
+
+__global__ void compact(Cache c, FcdSegmentTile *dst, U capacity, U *count) {
+    U g = (blockIdx.x * blockDim.x + threadIdx.x) / 32, lane = threadIdx.x % 32;
+    if (g >= c.groups)
+        return;
+    U n = c.degree[g];
+    if (n > c.budget)
+        return;
+    for (U base = 0; base < n; base += 32) {
+        U k = base + lane;
+        FcdSegmentTile tile{};
+        if (k < n)
+            tile = c.rows[g * c.budget + k];
+        bool valid = tile.mask && owns(c, g, tile.second / 8);
+        U ballot = __ballot_sync(0xffffffffu, valid);
+        if (!ballot)
+            continue;
+        U start = 0;
+        if (!lane)
+            start = atomicAdd(count, __popc(ballot));
+        U slot = __shfl_sync(0xffffffffu, start, 0) + __popc(ballot & ((1u << lane) - 1u));
+        if (valid && slot < capacity)
+            dst[slot] = tile;
+    }
+}
+
+__global__ void recheck(const FcdSegmentTile *tiles, const U *nTiles, const float *x, const U *edges,
+                        const float *radii, U *pairs, U capacity, uint64_t *count) {
+    // Assign a quarter warp to a tile and visit only populated bits.
+    // Most tiles are sparse. Repack the hits across the whole warp.
+    U lane = threadIdx.x % 32;
+    for (uint64_t base = uint64_t(blockIdx.x * blockDim.x + (threadIdx.x / 32) * 32) / 8; base < *nTiles;
+         base += gridDim.x * blockDim.x / 8) {
+        uint64_t k = base + lane / 8;
+        FcdSegmentTile tile{};
+        if (k < *nTiles)
+            tile = tiles[k];
+        U low = U(tile.mask), high = U(tile.mask >> 32), nlow = __popc(low);
+        U n = nlow + __popc(high);
+        for (U r = lane % 8; __any_sync(0xffffffffu, r < n); r += 8) {
+            U i = 0, j = 0;
+            bool hit = false;
+            if (r < n) {
+                U bit = r < nlow ? __fns(low, 0, r + 1) : 32 + __fns(high, 0, r - nlow + 1);
+                i = tile.first + bit / 8;
+                j = tile.second + bit % 8;
+                hit = closeEnough(load(x, edges[2 * i]), load(x, edges[2 * i + 1]), load(x, edges[2 * j]),
+                                  load(x, edges[2 * j + 1]), double(radii[i]) + radii[j]);
+            }
+            U ballot = __ballot_sync(0xffffffffu, hit);
+            if (!ballot)
+                continue;
+            unsigned long long start = 0;
+            if (!lane)
+                start = atomicAdd(reinterpret_cast<unsigned long long *>(count),
+                                  static_cast<unsigned long long>(__popc(ballot)));
+            auto slot = __shfl_sync(0xffffffffu, start, 0) + __popc(ballot & ((1u << lane) - 1));
+            if (hit && slot < capacity) {
+                pairs[2 * slot] = min(i, j);
+                pairs[2 * slot + 1] = max(i, j);
+            }
+        }
+    }
+}
+
+__global__ void checkOverflow(Cache c, U *tileCount, uint64_t *pairCount) {
+    U i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < c.groups && c.degree[i] > c.budget) {
+        if (pairCount)
+            atomicExch(reinterpret_cast<unsigned long long *>(pairCount), ~0ull);
+        else
+            atomicExch(tileCount, UINT32_MAX);
+    }
+}
+} // namespace
+
+EXPORT int fcd_cuda_segments_enable_temporal(FcdSegments *d, float padding, U budget) {
+    int dev;
+    if (!d || d->temporal || padding < 0 || !std::isfinite(padding) || !budget ||
+        cudaGetDevice(&dev) != cudaSuccess || dev != d->device)
+        return -1;
+    std::unique_ptr<Temporal> t(new (std::nothrow) Temporal);
+    if (!t)
+        return -1;
+    U n = d->tree.size[0], groups = (n + 7) / 8;
+    budget = std::min(groups, budget);
+    if (budget >= (UINT32_MAX / groups))
+        return -1;
+    t->groups = groups;
+    t->budget = budget;
+    t->padding = padding;
+    if (!alloc(t->loose, n) || !alloc(t->groupBox, groups) || !alloc(t->stamp, groups) ||
+        !alloc(t->clock, 1) || !alloc(t->degree, groups) || !alloc(t->numActive, 1) ||
+        !alloc(t->rows, groups * budget) || !alloc(t->active, groups * budget) ||
+        cudaMemset(t->clock, 0, sizeof(uint64_t)) != cudaSuccess ||
+        cudaMemset(t->stamp, 0, groups * sizeof(uint64_t)) != cudaSuccess ||
+        cudaStreamSynchronize(nullptr) != cudaSuccess)
+        return -1;
+    d->temporal = std::move(t);
+    return 0;
+}
+
+static int encodeCached(FcdSegments *d, const float *x, FcdSegmentTile *tiles, U *pairs, U cap, U *tileCount,
+                        uint64_t *pairCount, cudaStream_t stream) {
+    int dev;
+    if (!d || !d->temporal || !x || cudaGetDevice(&dev) != cudaSuccess || dev != d->device)
+        return -1;
+    Temporal &t = *d->temporal;
+    Cache c{d->tree.size[0], t.groups, t.budget, t.padding, t.loose,
+            t.groupBox,      t.stamp,  t.clock,  t.degree,  t.rows};
+    if (pairCount) {
+        tileCount = t.numActive;
+        tiles = t.active;
+        if (cudaMemsetAsync(pairCount, 0, sizeof(*pairCount), stream) != cudaSuccess)
+            return -1;
+    }
+    if (cudaMemsetAsync(tileCount, 0, sizeof(*tileCount), stream) != cudaSuccess)
+        return -1;
+    tick<<<1, 1, 0, stream>>>(t.clock);
+    U blocks = (c.n + block - 1) / block;
+    bounds<<<blocks, block, 0, stream>>>(c.n, x, d->edges, d->radii, d->tree.level[0]);
+    refresh<<<blocks, block, 0, stream>>>(c, d->tree.level[0]);
+    discover<<<c.groups, block, 0, stream>>>(c, d->edges, d->labels);
+    compact<<<(c.groups + block / 32 - 1) / (block / 32), block, 0, stream>>>(
+        c, tiles, pairCount ? c.groups * c.budget : cap, tileCount);
+    if (pairCount)
+        recheck<<<std::min(4096u, c.groups), block, 0, stream>>>(tiles, tileCount, x, d->edges, d->radii,
+                                                                 pairs, cap, pairCount);
+    checkOverflow<<<(c.groups + block - 1) / block, block, 0, stream>>>(c, tileCount, pairCount);
+    return cudaGetLastError() == cudaSuccess ? 0 : -1;
+}
+
+EXPORT int fcd_cuda_segments_candidates(FcdSegments *d, const float *x, FcdSegmentTile *tiles, U cap,
+                                        U *count, cudaStream_t stream) {
+    if (!count || (cap && !tiles))
+        return -1;
+    return encodeCached(d, x, tiles, nullptr, cap, count, nullptr, stream);
+}
+EXPORT int fcd_cuda_segments_encode_temporal(FcdSegments *d, const float *x, U *pairs, U cap, uint64_t *count,
+                                             cudaStream_t stream) {
+    if (!count || (cap && !pairs))
+        return -1;
+    return encodeCached(d, x, nullptr, pairs, cap, nullptr, count, stream);
+}

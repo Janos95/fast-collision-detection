@@ -69,11 +69,18 @@ static Pairs oracle(const Input &in) {
     return result;
 }
 
-static void verify(Input in) {
+static void verifyPath(Input in, bool temporal) {
+    auto encode = temporal ? fcd_cuda_segments_encode_temporal : fcd_cuda_segments_encode;
     const U n = in.radii.size();
     auto det = fcd_cuda_segments_create(in.xyz.size() / 3, n, in.edges.data(), in.radii.data(),
                                         in.labels.empty() ? nullptr : in.labels.data());
     assert(det);
+    if (temporal)
+        assert(fcd_cuda_segments_enable_temporal(det, .0625f, (n + 7) / 8) == 0);
+    U *tilesCount;
+    FcdSegmentTile *tiles;
+    check(cudaMalloc(&tilesCount, sizeof(U)));
+    check(cudaMalloc(&tiles, sizeof(FcdSegmentTile) * n * n));
     cudaStream_t stream;
     check(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
     float *x;
@@ -82,27 +89,68 @@ static void verify(Input in) {
     check(cudaMalloc(&x, sizeof(float) * in.xyz.size()));
     check(cudaMalloc(&pairs, sizeof(U) * (2 * n * n + 2)));
     check(cudaMalloc(&count, sizeof(*count)));
-    assert(fcd_cuda_segments_encode(det, x, nullptr, 1, count, stream) == -1);
+    assert(encode(det, x, nullptr, 1, count, stream) == -1);
     cudaGraph_t graph;
     cudaGraphExec_t exec;
     check(cudaStreamBeginCapture(stream, cudaStreamCaptureModeThreadLocal));
-    assert(fcd_cuda_segments_encode(det, x, pairs, n * n, count, stream) == 0);
+    assert(encode(det, x, pairs, n * n, count, stream) == 0);
+    if (temporal)
+        assert(fcd_cuda_segments_candidates(det, x, tiles, n * n, tilesCount, stream) == 0);
     check(cudaStreamEndCapture(stream, &graph));
     check(cudaGraphInstantiate(&exec, graph, nullptr, nullptr, 0));
 
-    for (int frame = 0; frame < 3; ++frame) {
-        if (frame)
+    for (int frame = 0; frame < 6; ++frame) {
+        if (frame == 1)
+            in.xyz[0] += .03125f;
+        if (frame == 2 || frame == 3)
             for (size_t k = 0; k < in.xyz.size(); k += 3)
                 in.xyz[k] += float(int(k % 7) - 3) * .125f;
+        // Move just one meshlet, then move part of the input within
+        // the envelope. Unchanged rows must ignore stale entries.
+        if (frame == 4)
+            in.xyz.back() += 2;
+        if (frame == 5)
+            in.xyz[0] += 4.f;
         auto expected = oracle(in);
         check(
             cudaMemcpyAsync(x, in.xyz.data(), in.xyz.size() * sizeof(float), cudaMemcpyHostToDevice, stream));
+        check(cudaMemsetAsync(pairs, 0xff, (2 * n * n + 2) * sizeof(U), stream));
+        check(cudaGraphLaunch(exec, stream));
+        if (temporal) {
+            check(cudaStreamSynchronize(stream));
+            U used;
+            check(cudaMemcpy(&used, tilesCount, sizeof(U), cudaMemcpyDeviceToHost));
+            assert(used <= n * n);
+            std::vector<FcdSegmentTile> rows(used);
+            if (used)
+                check(cudaMemcpy(rows.data(), tiles, used * sizeof(FcdSegmentTile), cudaMemcpyDeviceToHost));
+            Pairs seen;
+            for (auto tile : rows) {
+                assert(tile.mask && tile.first % 8 == 0 && tile.second % 8 == 0);
+                for (U bit = 0; bit < 64; ++bit)
+                    if (tile.mask & (uint64_t(1) << bit)) {
+                        U i = tile.first + bit / 8, j = tile.second + bit % 8;
+                        assert(i < n && j < n && i != j);
+                        assert(in.labels.empty() || in.labels[i] != in.labels[j]);
+                        for (U a = 0; a < 2; ++a)
+                            for (U b = 0; b < 2; ++b)
+                                assert(in.edges[2 * i + a] != in.edges[2 * j + b]);
+                        assert(seen.insert(std::minmax(i, j)).second);
+                    }
+            }
+            for (auto p : expected)
+                assert(seen.count(p));
+            assert(fcd_cuda_segments_candidates(det, x, nullptr, 0, tilesCount, stream) == 0);
+            check(cudaStreamSynchronize(stream));
+            U required;
+            check(cudaMemcpy(&required, tilesCount, sizeof(U), cudaMemcpyDeviceToHost));
+            assert(required == used);
+        }
         for (U cap : {n * n, 1u, 0u}) {
-            check(cudaMemsetAsync(pairs, 0xff, (2 * n * n + 2) * sizeof(U), stream));
-            if (cap == n * n)
-                check(cudaGraphLaunch(exec, stream));
-            else
-                assert(fcd_cuda_segments_encode(det, x, cap ? pairs : nullptr, cap, count, stream) == 0);
+            if (cap != n * n) {
+                check(cudaMemsetAsync(pairs, 0xff, (2 * n * n + 2) * sizeof(U), stream));
+                assert(encode(det, x, cap ? pairs : nullptr, cap, count, stream) == 0);
+            }
             check(cudaStreamSynchronize(stream));
             uint64_t found;
             check(cudaMemcpy(&found, count, sizeof(found), cudaMemcpyDeviceToHost));
@@ -123,6 +171,8 @@ static void verify(Input in) {
     }
     check(cudaGraphExecDestroy(exec));
     check(cudaGraphDestroy(graph));
+    check(cudaFree(tiles));
+    check(cudaFree(tilesCount));
     check(cudaFree(x));
     check(cudaFree(pairs));
     check(cudaFree(count));
@@ -130,7 +180,58 @@ static void verify(Input in) {
     fcd_cuda_segments_destroy(det);
 }
 
+static void verify(const Input &in) {
+    verifyPath(in, false);
+    verifyPath(in, true);
+}
+
+static void overflowTest() {
+    constexpr U n = 19;
+    U edges[n * 2];
+    for (U i = 0; i < 2 * n; ++i)
+        edges[i] = i;
+    float radii[n]{};
+    auto det = fcd_cuda_segments_create(2 * n, n, edges, radii, nullptr);
+    assert(det);
+    float *x;
+    U *tiles;
+    uint64_t *count;
+    check(cudaMalloc(&x, 6 * n * sizeof(float)));
+    check(cudaMemset(x, 0, 6 * n * sizeof(float)));
+    check(cudaMalloc(&count, sizeof(*count)));
+    check(cudaMalloc(&tiles, sizeof(*tiles)));
+    assert(fcd_cuda_segments_candidates(det, x, nullptr, 0, tiles, nullptr) == -1);
+    assert(fcd_cuda_segments_enable_temporal(det, -1.f, 3) == -1);
+    assert(fcd_cuda_segments_enable_temporal(det, 0, 0) == -1);
+    assert(fcd_cuda_segments_enable_temporal(det, 0, 1) == 0);
+    assert(fcd_cuda_segments_candidates(det, x, nullptr, 0, tiles, nullptr) == 0);
+    assert(fcd_cuda_segments_encode_temporal(det, x, nullptr, 0, count, nullptr) == 0);
+    U a;
+    uint64_t b;
+    check(cudaMemcpy(&a, tiles, sizeof(a), cudaMemcpyDeviceToHost));
+    check(cudaMemcpy(&b, count, sizeof(b), cudaMemcpyDeviceToHost));
+    assert(a == UINT32_MAX && b == UINT64_MAX);
+    assert(fcd_cuda_segments_encode(det, x, nullptr, 0, count, nullptr) == 0);
+    check(cudaMemcpy(&b, count, sizeof(b), cudaMemcpyDeviceToHost));
+    assert(b == n * (n - 1) / 2);
+    check(cudaFree(count));
+    check(cudaFree(tiles));
+    check(cudaFree(x));
+    fcd_cuda_segments_destroy(det);
+}
+
 int main() {
+    overflowTest();
+    // Same pair enters contact inside the envelope, leaves on a large
+    // displacement, then switches ownership on a one-sided refresh.
+    Input motion;
+    for (U i = 0; i < 17; ++i) {
+        motion.xyz.insert(motion.xyz.end(), {float(i * 4), 0.f, 0.f});
+        motion.edges.insert(motion.edges.end(), {i, i});
+        motion.radii.push_back(.125f);
+    }
+    motion.xyz[16 * 3] = .265625f;
+    verify(motion);
     U edge[] = {0, 1};
     float r = 0;
     assert(!fcd_cuda_segments_create(1, 1, edge, &r, nullptr));
