@@ -2083,125 +2083,27 @@ static T* msUploadDevice(const void* data, size_t count) {
     return ptr;
 }
 
-<<<<<<< HEAD
-=======
-static int bvh8LevelsFor(uint32_t count) {
-    uint32_t cur = std::max<uint32_t>(1u, (count + 7u) / 8u);
-    int lvl = 0;
-    while (true) {
-        ++lvl;
-        if (cur == 1u || lvl >= 8) return lvl;
-        cur = (cur + 7u) / 8u;
-    }
-}
-
-static void pushUnique4(uint4& out, int& cnt, uint32_t val) {
-    if (cnt >= 4) return;
-    if (cnt > 0 && out.x == val) return;
-    if (cnt > 1 && out.y == val) return;
-    if (cnt > 2 && out.z == val) return;
-    switch (cnt) {
-        case 0: out.x = val; break;
-        case 1: out.y = val; break;
-        case 2: out.z = val; break;
-        default: out.w = val; break;
-    }
-    ++cnt;
-}
-
-static inline float vec3DistSq(const Vec3f& a, const Vec3f& b) {
-    const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
-    return dx * dx + dy * dy + dz * dz;
-}
-
 // The vertex nearest the centre of the rest-pose bounds (lowest index on ties). Its current position
 // anchors the FP16 box frame far from the world origin (#79), keeping box coordinates small.
-static uint32_t centralVertex(const std::vector<Vec3f>& restP) {
-    if (restP.empty()) return 0u;
-    Vec3f lo = restP[0], hi = restP[0];
-    for (const Vec3f& p : restP) {
-        lo = { std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z) };
-        hi = { std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z) };
+static uint32_t centralVertex(const float* restPos, uint32_t v) {
+    if (!restPos || v == 0u) return 0u;
+    float loX = restPos[0], loY = restPos[1], loZ = restPos[2];
+    float hiX = loX, hiY = loY, hiZ = loZ;
+    for (uint32_t i = 1u; i < v; ++i) {
+        const float x = restPos[i * 3u], y = restPos[i * 3u + 1u], z = restPos[i * 3u + 2u];
+        loX = std::min(loX, x); loY = std::min(loY, y); loZ = std::min(loZ, z);
+        hiX = std::max(hiX, x); hiY = std::max(hiY, y); hiZ = std::max(hiZ, z);
     }
-    const Vec3f centre{ (lo.x + hi.x) * 0.5f, (lo.y + hi.y) * 0.5f, (lo.z + hi.z) * 0.5f };
+    const float cx = (loX + hiX) * 0.5f, cy = (loY + hiY) * 0.5f, cz = (loZ + hiZ) * 0.5f;
     uint32_t best = 0u;
     float bestD = std::numeric_limits<float>::max();
-    for (uint32_t i = 0; i < static_cast<uint32_t>(restP.size()); ++i) {
-        const float d = vec3DistSq(restP[i], centre);
+    for (uint32_t i = 0u; i < v; ++i) {
+        const float dx = restPos[i * 3u] - cx, dy = restPos[i * 3u + 1u] - cy, dz = restPos[i * 3u + 2u] - cz;
+        const float d = dx * dx + dy * dy + dz * dz;
         if (d < bestD) { bestD = d; best = i; }
     }
     return best;
 }
-
-template <typename PosFn, typename CompFn>
-static void appendClusters(
-    std::vector<uint2>& spans,
-    uint32_t baseOffset,
-    uint32_t n,
-    float maxDiag,
-    PosFn&& posAt,
-    CompFn&& compAt
-) {
-    uint32_t off = 0u;
-    const float maxDiagSq = maxDiag * maxDiag;
-    while (off < n) {
-        const uint32_t comp0 = compAt(off);
-        uint32_t cnt = 0u;
-        Vec3f cLo{ std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max() };
-        Vec3f cHi{ -std::numeric_limits<float>::max(), -std::numeric_limits<float>::max(), -std::numeric_limits<float>::max() };
-        while (off + cnt < n && cnt < MS_MAX_CLUSTER_VERTS) {
-            if (compAt(off + cnt) != comp0) break;
-            const Vec3f p = posAt(off + cnt);
-            const Vec3f nLo{ std::min(cLo.x, p.x), std::min(cLo.y, p.y), std::min(cLo.z, p.z) };
-            const Vec3f nHi{ std::max(cHi.x, p.x), std::max(cHi.y, p.y), std::max(cHi.z, p.z) };
-            if (maxDiag > 0.0f && cnt >= 4u && vec3DistSq(nHi, nLo) > maxDiagSq) break;
-            cLo = nLo; cHi = nHi;
-            ++cnt;
-        }
-        spans.push_back(make_uint2(baseOffset + off, cnt));
-        off += cnt;
-    }
-}
-
-static inline uint32_t popcount32(uint32_t x) {
-    x = x - ((x >> 1u) & 0x55555555u);
-    x = (x & 0x33333333u) + ((x >> 2u) & 0x33333333u);
-    return (((x + (x >> 4u)) & 0x0F0F0F0Fu) * 0x01010101u) >> 24u;
-}
-
-static inline uint32_t ctz32(uint32_t x) {
-    if (x == 0u) return 32u;
-    uint32_t n = 0u;
-    while ((x & 1u) == 0u) { x >>= 1u; ++n; }
-    return n;
-}
-
-static MeshletVertLocalMask packTop2Mask(const std::unordered_map<uint32_t, std::pair<uint32_t, uint32_t>>& mMap) {
-    std::vector<uint32_t> keys;
-    keys.reserve(mMap.size());
-    for (const auto& kv : mMap) keys.push_back(kv.first);
-    std::sort(keys.begin(), keys.end());
-    MeshletVertLocalMask res{};
-    uint32_t c0 = 0u, c1 = 0u;
-    for (uint32_t m : keys) {
-        const auto& pr = mMap.at(m);
-        const uint32_t inc = pr.first;
-        const uint32_t ring = pr.second & ~inc;
-        const uint32_t cnt = popcount32(inc | ring);
-        if (cnt > c0) {
-            res.m1 = res.m0; c1 = c0; res.inc1 = res.inc0; res.ring1 = res.ring0;
-            res.m0 = m; c0 = cnt; res.inc0 = inc; res.ring0 = ring;
-        } else if (cnt > c1) {
-            res.m1 = m; c1 = cnt; res.inc1 = inc; res.ring1 = ring;
-        }
-    }
-    if (mMap.size() <= 2u && res.m0 != MS_INVALID_ID) {
-        res.m0 |= MS_LOCAL_BIT;
-    }
-    return res;
-}
-
->>>>>>> b0394a4 (meshlet-knn (CUDA): mirror the per-step FP16 box origin (#79))
 } // namespace
 
 struct MeshletParityGraph {
@@ -2525,26 +2427,12 @@ MeshletKnnCuda::MeshletKnnCuda(
     impl->params.filter = {impl->d_bodyIds, external};
     impl->params.stride = stride;
     if (!impl->params.filter.ids) {
-        uint32_t anchorRv = 0u;
-    if (v > 0u && view.reord_to_orig_v) {
-        const uint32_t bestOrig = centralVertex(mesh.restPositions.data(), v);
-        for (uint32_t rv = 0u; rv < v; ++rv) {
-            if (view.reord_to_orig_v[rv] == bestOrig) { anchorRv = rv; break; }
-        }
-    }
-    fcd_core_meshlet_destroy(built);
+        fcd_core_meshlet_destroy(built);
         return;
     }
 #elif defined(BODY_CROSS)
     if (!uploadReordered(v, view.reord_to_orig_v)) {
-        uint32_t anchorRv = 0u;
-    if (v > 0u && view.reord_to_orig_v) {
-        const uint32_t bestOrig = centralVertex(mesh.restPositions.data(), v);
-        for (uint32_t rv = 0u; rv < v; ++rv) {
-            if (view.reord_to_orig_v[rv] == bestOrig) { anchorRv = rv; break; }
-        }
-    }
-    fcd_core_meshlet_destroy(built);
+        fcd_core_meshlet_destroy(built);
         valid = false;
         return;
     }

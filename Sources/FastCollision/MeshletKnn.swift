@@ -1,5 +1,6 @@
 import Foundation
 import Metal
+import simd
 import FastCollisionCore
 
 /// Fixed parameters for meshlet-knn (kept in sync with MeshletKnn.metal).
