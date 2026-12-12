@@ -1032,7 +1032,7 @@ def propagation_topology(faces, edges):
 
 
 class WarpCollisionDetector(CollisionMesh):
-    """Detect up to four vertex-triangle and canonical edge-edge contacts.
+    """Detect up to K vertex-triangle and canonical edge-edge contacts.
 
     This is an approximate spatio-temporal search, not an exhaustive broad phase.
     Edge IDs follow first occurrence in the face array. Incident pairs are always
@@ -1095,7 +1095,7 @@ class WarpCollisionDetector(CollisionMesh):
         self.motion.fill_(-1)
 
     def encode(self, positions, query_radius=None):
-        """Enqueue approximate top-four contact detection on Warp's current stream.
+        """Enqueue approximate Top-K contact detection on Warp's current stream.
 
         Args:
             positions: Finite, contiguous wp.vec3 values on this CUDA device,

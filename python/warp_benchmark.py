@@ -1,6 +1,7 @@
 """Share the unchanged C++ scenes/oracle and CUDA baseline with Warp benchmarks."""
 
 import ctypes as ct
+import os
 from pathlib import Path
 
 import numpy as np
@@ -13,11 +14,14 @@ def pointer(array):
     return ct.c_void_p(array.ctypes.data)
 
 
+BUILD = Path(os.environ.get("FCD_WARP_BUILD", Path(__file__).resolve().parents[1] / ".build/cuda"))
+
+
 class ReferenceSuite:
     """Load exact Suite v3 frames and frozen scoring without porting the oracle."""
 
     def __init__(self):
-        path = Path(__file__).resolve().parents[1] / ".build/cuda/libWarpOracle.so"
+        path = BUILD / "libWarpOracle.so"
         self.lib = ct.CDLL(str(path))
         signatures = {
             "fcd_scene_count": ([], ct.c_int),
@@ -29,7 +33,7 @@ class ReferenceSuite:
             "fcd_check_destroy": ([ct.c_void_p], None),
             "fcd_check_edge_count": ([ct.c_void_p], ct.c_int),
             "fcd_check_topology": ([ct.c_void_p] * 3, None),
-            "fcd_check_evaluate": ([ct.c_void_p, ct.c_void_p, ct.c_float], None),
+            "fcd_check_evaluate_k": ([ct.c_void_p, ct.c_void_p, ct.c_float, ct.c_int], None),
             "fcd_check_score": ([ct.c_void_p, ct.c_void_p, ct.c_int, ct.c_void_p, ct.c_int, ct.c_void_p], None),
         }
         for name, (arguments, result) in signatures.items():
@@ -67,8 +71,8 @@ class OracleCheck:
         self.adjacency = np.empty((len(rest), 8), np.int32)
         library.fcd_check_topology(self.handle, pointer(self.edges), pointer(self.adjacency))
 
-    def evaluate(self, positions, radius):
-        self.lib.fcd_check_evaluate(self.handle, pointer(positions), radius)
+    def evaluate(self, positions, radius, top_k=4):
+        self.lib.fcd_check_evaluate_k(self.handle, pointer(positions), radius, top_k)
 
     def score(self, vertex_keys, edge_keys):
         vertex_keys, edge_keys = np.ascontiguousarray(vertex_keys, np.uint64), np.ascontiguousarray(edge_keys, np.uint64)
@@ -88,8 +92,11 @@ class OracleCheck:
 class CudaBaseline:
     """Enqueue the original CUDA backend on Warp's stream for matched timing."""
 
-    def __init__(self, rest, faces, radius, backend="st-knn"):
+    def __init__(self, rest, faces, radius, backend="st-knn", top_k=4):
         self.detector = CollisionDetector(rest, faces, backend=backend, query_radius=radius)
+        if (self.detector.max_vt_pairs != top_k * len(rest)
+                or self.detector.max_ee_pairs != top_k * self.detector.edge_count):
+            raise ValueError(f"CUDA capacity mismatch. Run bash scripts/score_warp.sh --top-k {top_k}")
         self.radius = radius
         self.device = wp.get_device("cuda")
         self.encode_function = self.detector._lib.fcd_cuda_encode_detect
