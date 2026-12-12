@@ -1623,6 +1623,18 @@ __device__ __forceinline__ void msReverifyOwnEdges(
     }
 }
 
+__device__ __forceinline__ void msStorePriority(uint32_t* p, uint32_t val) {
+    // No thread consumes the old priority. Request the unsigned atomic
+    // reduction directly so ptxas avoids loop yield paths on sm_75.
+    // The next reader runs only after this kernel has completed.
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 700
+    asm volatile("red.relaxed.gpu.global.min.u32 [%0], %1;"
+                 :: "l"(__cvta_generic_to_global(p)), "r"(val) : "memory");
+#else
+    atomicMin(p, val);
+#endif
+}
+
 template<typename Index4, typename Edge>
 __device__ __forceinline__ void msTestEeCand(
     const QueryEdge& qe, uint32_t oe, uint32_t edgeCount, uint32_t vertexCount,
@@ -1647,7 +1659,7 @@ __device__ __forceinline__ void msTestEeCand(
     if (!isHi) {
         if (doRevScatter && gap2 < revGateSq && eeRevOut) {
             if (qe.stableHints) {
-                atomicMin(eeRevOut + oe * 4u + (revSlot & 3u), msEncodeHint(qe.re, qe.step));
+                msStorePriority(eeRevOut + oe * 4u + (revSlot & 3u), msEncodeHint(qe.re, qe.step));
             } else {
                 // Last writer wins either way; a plain store avoids atomicExch, which
                 // makes CUDA 13 generate much slower EE kernels on sm_75.
