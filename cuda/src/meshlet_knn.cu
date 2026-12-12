@@ -44,6 +44,9 @@ static constexpr float    MS_CREASE_R2             = 0.0024f * 0.0024f;
 static constexpr float    MS_CFL_CUM_SCALE_SQ      = 0.45f * 0.45f;
 static constexpr float    MS_CFL_STEP_SCALE_SQ     = 0.45f * 0.45f;
 static constexpr float    MS_EE_REVGATE_SCALE_SQ   = 0.58f * 0.58f;
+static constexpr float    MS_FLT_MAX               = 3.402823466e+38f;
+static constexpr float    MS_HALF_MAX              = 65504.0f;          // largest finite half
+static constexpr float    MS_FRAME_SWITCH_SQ       = 128.0f * 128.0f;   // box frame leaves world space once |anchor| >= 128r (in r^2)
 
 struct MeshletParams {
 #ifdef FCD_SPLIT
@@ -62,6 +65,7 @@ struct MeshletParams {
     uint32_t maxEePairs;
     float    queryRadiusSq;
     uint32_t flagSlot;
+    uint32_t anchorRv;       // vertex whose current position anchors the FP16 box frame (#79)
 };
 
 struct alignas(16) MeshletTriBox4 {
@@ -388,14 +392,42 @@ __device__ __forceinline__ __half msShflHalf(__half v, int srcLane) {
     return __ushort_as_half(u);
 }
 
-__device__ __forceinline__ void msStoreBox32(MeshletBox32* __restrict__ boxes, uint32_t idx, float3 lo, float3 hi) {
+// FP32 origin of this step's FP16 boxes (#79). Far from the world origin, world-space FP16 spacing
+// outgrows the query radius (62.5 mm at 64 m) and overflows past 65,504 m, so boxes and queries are
+// stored relative to the current position of a central vertex once it lies 128r or more from the
+// world origin (where world-space FP16 spacing reaches r/16 to r/8). Closer in, the frame stays at
+// the world origin, exactly as before. ms_build_boxes and ms_query_vt read the same pos4 entry of the
+// same step, so the boxes and the queries always share the frame, and steps that skip the rebuild read
+// no boxes.
+__device__ __forceinline__ float3 msFrameOrigin(const MeshletParams& u, const float4* __restrict__ pos4) {
+    const float4 a4 = __ldg(pos4 + min(u.anchorRv, max(u.vertexCount, 1u) - 1u));
+    const float3 a = make_float3(a4.x, a4.y, a4.z);
+    const float t = MS_FRAME_SWITCH_SQ * u.queryRadiusSq;
+    const bool far = !f3_non_finite(a) && (a.x * a.x >= t || a.y * a.y >= t || a.z * a.z >= t);
+    return far ? a : make_float3(0.0f, 0.0f, 0.0f);
+}
+
+// Offset from the frame origin rounded down / up to FP16, saturated to the finite FP16 range. The FP32
+// difference is rounded the same way, and saturation never lengthens a distance, so culls stay conservative.
+__device__ __forceinline__ __half msHalfDown(float v, float o) {
+    return __float2half_rd(fminf(fmaxf(__fsub_rd(v, o), -MS_HALF_MAX), MS_HALF_MAX));
+}
+
+__device__ __forceinline__ __half msHalfUp(float v, float o) {
+    return __float2half_ru(fminf(fmaxf(__fsub_ru(v, o), -MS_HALF_MAX), MS_HALF_MAX));
+}
+
+// Empty boxes (no finite vertex) are inverted at the FP16 limits, so every gap to them overflows.
+__device__ __forceinline__ void msStoreBox32(MeshletBox32* __restrict__ boxes, uint32_t idx, float3 lo, float3 hi, float3 o) {
     const uint32_t blk = idx >> 5u, sl = idx & 31u;
-    boxes[blk].minX[sl] = __float2half_rd(lo.x);
-    boxes[blk].minY[sl] = __float2half_rd(lo.y);
-    boxes[blk].minZ[sl] = __float2half_rd(lo.z);
-    boxes[blk].maxX[sl] = __float2half_ru(hi.x);
-    boxes[blk].maxY[sl] = __float2half_ru(hi.y);
-    boxes[blk].maxZ[sl] = __float2half_ru(hi.z);
+    const bool empty = lo.x > hi.x || lo.y > hi.y || lo.z > hi.z;
+    const __half emptyLo = __float2half_rd(MS_HALF_MAX), emptyHi = __float2half_ru(-MS_HALF_MAX);
+    boxes[blk].minX[sl] = empty ? emptyLo : msHalfDown(lo.x, o.x);
+    boxes[blk].minY[sl] = empty ? emptyLo : msHalfDown(lo.y, o.y);
+    boxes[blk].minZ[sl] = empty ? emptyLo : msHalfDown(lo.z, o.z);
+    boxes[blk].maxX[sl] = empty ? emptyHi : msHalfUp(hi.x, o.x);
+    boxes[blk].maxY[sl] = empty ? emptyHi : msHalfUp(hi.y, o.y);
+    boxes[blk].maxZ[sl] = empty ? emptyHi : msHalfUp(hi.z, o.z);
 }
 
 __device__ __forceinline__ bool msAnyEq4(uint4 v, uint32_t t) {
@@ -524,8 +556,10 @@ __global__ void ms_build_boxes_kernel(
 
     __shared__ float sVx[8][32], sVy[8][32], sVz[8][32];
     __shared__ float3 sLo[8], sHi[8];
-    float3 sgLo = make_float3(10000.0f, 10000.0f, 10000.0f);
-    float3 sgHi = make_float3(-10000.0f, -10000.0f, -10000.0f);
+    const float3 origin = msFrameOrigin(u, pos4);
+    // Warps without a live meshlet (partial last block) keep an empty box and drop out of the reduction.
+    float3 sgLo = make_float3(MS_FLT_MAX, MS_FLT_MAX, MS_FLT_MAX);
+    float3 sgHi = make_float3(-MS_FLT_MAX, -MS_FLT_MAX, -MS_FLT_MAX);
 
     for (uint32_t it = 0u; it < 4u; ++it) {
         const uint32_t m = (blk << 5u) + it * 8u + sgId;
@@ -536,13 +570,14 @@ __global__ void ms_build_boxes_kernel(
             sVx[sgId][lane] = p.x; sVy[sgId][lane] = p.y; sVz[sgId][lane] = p.z;
             const bool pFinite = (rv < u.vertexCount) && !f3_non_finite(p);
             const bool anyFinite = __any_sync(0xFFFFFFFFu, pFinite);
-            const float3 lo = msWarpMinFloat3(pFinite ? p : make_float3(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f));
-            const float3 hi = msWarpMaxFloat3(pFinite ? p : make_float3(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f));
+            const float3 lo = msWarpMinFloat3(pFinite ? p : make_float3(MS_FLT_MAX, MS_FLT_MAX, MS_FLT_MAX));
+            const float3 hi = msWarpMaxFloat3(pFinite ? p : make_float3(-MS_FLT_MAX, -MS_FLT_MAX, -MS_FLT_MAX));
             __syncwarp();
 
             const uint32_t fCnt = __ldg(meshletFaceCount + m);
-            __half tLoX = __float2half_rd(10000.0f), tLoY = __float2half_rd(10000.0f), tLoZ = __float2half_rd(10000.0f);
-            __half tHiX = __float2half_ru(-10000.0f), tHiY = __float2half_ru(-10000.0f), tHiZ = __float2half_ru(-10000.0f);
+            // Empty lane: inverted at the FP16 limits, so it never passes.
+            __half tLoX = __float2half_rd(MS_HALF_MAX), tLoY = tLoX, tLoZ = tLoX;
+            __half tHiX = __float2half_ru(-MS_HALF_MAX), tHiY = tHiX, tHiZ = tHiX;
             if (lane < fCnt) {
                 const uint32_t fp = __ldg(meshletFacesLocal + m * 32u + lane);
                 const uint32_t ia = fp & 31u, ib = (fp >> 8u) & 31u, ic = (fp >> 16u) & 31u;
@@ -552,8 +587,8 @@ __global__ void ms_build_boxes_kernel(
                 if (!f3_non_finite(a) && !f3_non_finite(b) && !f3_non_finite(c)) {
                     const float3 fLo = f3_min(a, f3_min(b, c));
                     const float3 fHi = f3_max(a, f3_max(b, c));
-                    tLoX = __float2half_rd(fLo.x); tLoY = __float2half_rd(fLo.y); tLoZ = __float2half_rd(fLo.z);
-                    tHiX = __float2half_ru(fHi.x); tHiY = __float2half_ru(fHi.y); tHiZ = __float2half_ru(fHi.z);
+                    tLoX = msHalfDown(fLo.x, origin.x); tLoY = msHalfDown(fLo.y, origin.y); tLoZ = msHalfDown(fLo.z, origin.z);
+                    tHiX = msHalfUp(fHi.x, origin.x);   tHiY = msHalfUp(fHi.y, origin.y);   tHiZ = msHalfUp(fHi.z, origin.z);
                 }
             }
             const int baseL = static_cast<int>(lane & ~3u);
@@ -572,13 +607,11 @@ __global__ void ms_build_boxes_kernel(
             tb.maxZ[1] = __halves2half2(msShflHalf(tHiZ, baseL + 2), msShflHalf(tHiZ, baseL + 3));
             if ((lane & 3u) == 0u) triBoxesOut[m * 8u + (lane >> 2u)] = tb;
             if (lane == 0u) {
+                // lo > hi when no vertex is finite: an empty box that stays out of the reduction.
+                msStoreBox32(meshletBoxes32, m, lo, hi, origin);
                 if (anyFinite) {
-                    msStoreBox32(meshletBoxes32, m, lo, hi);
                     sgLo = f3_min(sgLo, lo);
                     sgHi = f3_max(sgHi, hi);
-                } else {
-                    msStoreBox32(meshletBoxes32, m, make_float3(10000.0f, 10000.0f, 10000.0f),
-                                 make_float3(-10000.0f, -10000.0f, -10000.0f));
                 }
             }
         }
@@ -592,7 +625,7 @@ __global__ void ms_build_boxes_kernel(
             outLo = f3_min(outLo, sLo[i]);
             outHi = f3_max(outHi, sHi[i]);
         }
-        msStoreBox32(superBoxes, blk, outLo, outHi);
+        msStoreBox32(superBoxes, blk, outLo, outHi, origin);
     }
 }
 
@@ -766,7 +799,7 @@ __device__ __forceinline__ void msFlushCandList(
     const uint32_t* sCand, uint32_t head, uint32_t tail,
     bool active, bool isVirt, uint32_t myU0, uint32_t myU1, float3 myP,
 #if FCD_ST_KNN_SLOTS == 8
-    const MeshletVertLocalMask* __restrict__ masks, uint32_t query,
+    float3 origin, const MeshletVertLocalMask* __restrict__ masks, uint32_t query,
 #else
     __half myLoX, __half myLoY, __half myLoZ, __half myHiX, __half myHiY, __half myHiZ,
     const MeshletVertLocalMask& myLoc, __half creaseH,
@@ -779,9 +812,9 @@ __device__ __forceinline__ void msFlushCandList(
     Top4& top, __half& worstD2H
 ) {
 #if FCD_ST_KNN_SLOTS == 8
-    const float3 safeP = active ? myP : make_float3(0.0f, 0.0f, 0.0f);
-    const __half myLoX = __float2half_rd(safeP.x), myLoY = __float2half_rd(safeP.y), myLoZ = __float2half_rd(safeP.z);
-    const __half myHiX = __float2half_ru(safeP.x), myHiY = __float2half_ru(safeP.y), myHiZ = __float2half_ru(safeP.z);
+    const float3 safeP = active ? myP : origin;
+    const __half myLoX = msHalfDown(safeP.x, origin.x), myLoY = msHalfDown(safeP.y, origin.y), myLoZ = msHalfDown(safeP.z, origin.z);
+    const __half myHiX = msHalfUp(safeP.x, origin.x),   myHiY = msHalfUp(safeP.y, origin.y),   myHiZ = msHalfUp(safeP.z, origin.z);
     const MeshletVertLocalMask myLoc = masks[query];
     const __half creaseH = __float2half_ru(MS_CREASE_R2 * 1.005f + 1.0e-6f);
 #endif
@@ -935,26 +968,28 @@ __global__ void ms_query_vt_kernel(
         return;
     }
 
+    // FP16 query bounds in the frame ms_build_boxes used for this step's boxes.
+    const float3 origin = msFrameOrigin(u, pos4);
 #if FCD_ST_KNN_SLOTS != 8
-    const float3 safeP = active ? myP : make_float3(0.0f, 0.0f, 0.0f);
-    const __half myLoX = __float2half_rd(safeP.x), myLoY = __float2half_rd(safeP.y), myLoZ = __float2half_rd(safeP.z);
-    const __half myHiX = __float2half_ru(safeP.x), myHiY = __float2half_ru(safeP.y), myHiZ = __float2half_ru(safeP.z);
+    const float3 safeP = active ? myP : origin;
+    const __half myLoX = msHalfDown(safeP.x, origin.x), myLoY = msHalfDown(safeP.y, origin.y), myLoZ = msHalfDown(safeP.z, origin.z);
+    const __half myHiX = msHalfUp(safeP.x, origin.x),   myHiY = msHalfUp(safeP.y, origin.y),   myHiZ = msHalfUp(safeP.z, origin.z);
     const MeshletVertLocalMask myLoc = vertLocalMask[myRv];
 #endif
-    const float3 qLo = msWarpMinFloat3(active ? myP : make_float3(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f));
-    const float3 qHi = msWarpMaxFloat3(active ? myP : make_float3(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f));
+    const float3 qLo = msWarpMinFloat3(active ? myP : make_float3(MS_FLT_MAX, MS_FLT_MAX, MS_FLT_MAX));
+    const float3 qHi = msWarpMaxFloat3(active ? myP : make_float3(-MS_FLT_MAX, -MS_FLT_MAX, -MS_FLT_MAX));
 #if FCD_ST_KNN_SLOTS == 8
     // The warp shares these bounds. Keep the packed values in shared memory between box tests.
     __shared__ volatile MsWarpBounds qBounds[MS_VT_SG_PER_TG];
     if (lane == 0u) {
-        qBounds[sgId].x = __half_as_ushort(__float2half_rd(qLo.x)) | (uint32_t(__half_as_ushort(__float2half_ru(qHi.x))) << 16u);
-        qBounds[sgId].y = __half_as_ushort(__float2half_rd(qLo.y)) | (uint32_t(__half_as_ushort(__float2half_ru(qHi.y))) << 16u);
-        qBounds[sgId].z = __half_as_ushort(__float2half_rd(qLo.z)) | (uint32_t(__half_as_ushort(__float2half_ru(qHi.z))) << 16u);
+        qBounds[sgId].x = __half_as_ushort(msHalfDown(qLo.x, origin.x)) | (uint32_t(__half_as_ushort(msHalfUp(qHi.x, origin.x))) << 16u);
+        qBounds[sgId].y = __half_as_ushort(msHalfDown(qLo.y, origin.y)) | (uint32_t(__half_as_ushort(msHalfUp(qHi.y, origin.y))) << 16u);
+        qBounds[sgId].z = __half_as_ushort(msHalfDown(qLo.z, origin.z)) | (uint32_t(__half_as_ushort(msHalfUp(qHi.z, origin.z))) << 16u);
     }
     __syncwarp();
 #else
-    const __half qLoX = __float2half_rd(qLo.x), qLoY = __float2half_rd(qLo.y), qLoZ = __float2half_rd(qLo.z);
-    const __half qHiX = __float2half_ru(qHi.x), qHiY = __float2half_ru(qHi.y), qHiZ = __float2half_ru(qHi.z);
+    const __half qLoX = msHalfDown(qLo.x, origin.x), qLoY = msHalfDown(qLo.y, origin.y), qLoZ = msHalfDown(qLo.z, origin.z);
+    const __half qHiX = msHalfUp(qHi.x, origin.x),   qHiY = msHalfUp(qHi.y, origin.y),   qHiZ = msHalfUp(qHi.z, origin.z);
 #endif
 
     const float r2 = u.queryRadiusSq;
@@ -1075,7 +1110,7 @@ __global__ void ms_query_vt_kernel(
                     msFlushCandList(
                         sWork[sgId], head, tail, active, isVirt, myU0, myU1, myP,
 #if FCD_ST_KNN_SLOTS == 8
-                        vertLocalMask, myRv,
+                        origin, vertLocalMask, myRv,
 #else
                         myLoX, myLoY, myLoZ, myHiX, myHiY, myHiZ, myLoc, creaseH,
 #endif
@@ -1101,7 +1136,7 @@ __global__ void ms_query_vt_kernel(
         msFlushCandList(
             sWork[sgId], head, tail, active, isVirt, myU0, myU1, myP,
 #if FCD_ST_KNN_SLOTS == 8
-            vertLocalMask, myRv,
+            origin, vertLocalMask, myRv,
 #else
             myLoX, myLoY, myLoZ, myHiX, myHiY, myHiZ, myLoc, creaseH,
 #endif
@@ -2048,6 +2083,27 @@ static T* msUploadDevice(const void* data, size_t count) {
     return ptr;
 }
 
+// The vertex nearest the centre of the rest-pose bounds (lowest index on ties). Its current position
+// anchors the FP16 box frame far from the world origin (#79), keeping box coordinates small.
+static uint32_t centralVertex(const float* restPos, uint32_t v) {
+    if (!restPos || v == 0u) return 0u;
+    float loX = restPos[0], loY = restPos[1], loZ = restPos[2];
+    float hiX = loX, hiY = loY, hiZ = loZ;
+    for (uint32_t i = 1u; i < v; ++i) {
+        const float x = restPos[i * 3u], y = restPos[i * 3u + 1u], z = restPos[i * 3u + 2u];
+        loX = std::min(loX, x); loY = std::min(loY, y); loZ = std::min(loZ, z);
+        hiX = std::max(hiX, x); hiY = std::max(hiY, y); hiZ = std::max(hiZ, z);
+    }
+    const float cx = (loX + hiX) * 0.5f, cy = (loY + hiY) * 0.5f, cz = (loZ + hiZ) * 0.5f;
+    uint32_t best = 0u;
+    float bestD = std::numeric_limits<float>::max();
+    for (uint32_t i = 0u; i < v; ++i) {
+        const float dx = restPos[i * 3u] - cx, dy = restPos[i * 3u + 1u] - cy, dz = restPos[i * 3u + 2u] - cz;
+        const float d = dx * dx + dy * dy + dz * dz;
+        if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+}
 } // namespace
 
 struct MeshletParityGraph {
@@ -2407,6 +2463,13 @@ MeshletKnnCuda::MeshletKnnCuda(
     impl->d_vertLocalMask         = msUploadDevice<MeshletVertLocalMask>(view.vert_local_mask, std::max<uint32_t>(1u, totalQ));
     impl->d_virtSampleInfo        = msUploadDevice<uint4>(view.virt_sample_info, view.virt_sample_count);
     impl->d_faceAdj4              = msUploadDevice<uint4>(view.face_adj4, slotCount);
+    uint32_t anchorRv = 0u;
+    if (v > 0u && view.reord_to_orig_v) {
+        const uint32_t bestOrig = centralVertex(mesh.restPositions.data(), v);
+        for (uint32_t rv = 0u; rv < v; ++rv) {
+            if (view.reord_to_orig_v[rv] == bestOrig) { anchorRv = rv; break; }
+        }
+    }
     fcd_core_meshlet_destroy(built);
 
     impl->d_pos4           = msAllocZeroDevice<float4>(std::max<uint32_t>(1u, totalQ));
@@ -2428,6 +2491,7 @@ MeshletKnnCuda::MeshletKnnCuda(
     impl->params.edgeCount = e;
     impl->params.meshletCount = mCount;
     impl->params.queryClusterCount = clusterCount;
+    impl->params.anchorRv = anchorRv;
 
     valid = impl->d_reordToOrigV && impl->d_meshletReordVerts && impl->d_meshletFaceCount &&
             impl->d_meshletFacesLocal && impl->d_meshletFaceReordVerts && impl->d_meshletFaceReordEdges &&
