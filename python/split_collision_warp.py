@@ -27,11 +27,10 @@ class WarpSplitCollisionDetector:
                 searches.append(None)
                 continue
             config = spec._native()  # Validate the common config. No native library is loaded.
-            if spec.meshlet_high_recall:
-                raise ValueError("Warp Meshlet does not yet support high recall")
+            options = {"high_recall": True} if spec.meshlet_high_recall else {}
             backend = WarpCollisionDetector if config.backend == 0 else WarpMeshletCollisionDetector
             search = backend(rest_positions, faces, spec.query_radius, device=self.device,
-                             top_k=spec.k, stride=spec.stride, _shared=shared)
+                             top_k=spec.k, stride=spec.stride, _shared=shared, **options)
             if shared is None:
                 shared = search
                 ids = labels[np.asarray(faces)]

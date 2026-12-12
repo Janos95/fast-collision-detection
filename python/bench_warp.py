@@ -100,7 +100,7 @@ def check_pairs(vt, ee, faces, edges, vertex_count, top_k=4):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenes", nargs="*", type=int, default=list(range(13)))
-    parser.add_argument("--backends", nargs="+", choices=("warp", "warp-fast", "warp-frontier", "meshlet-warp", "st-knn", "meshlet-knn", "bvh8"), default=["warp", "st-knn", "bvh8"])
+    parser.add_argument("--backends", nargs="+", choices=("warp", "warp-fast", "warp-frontier", "meshlet-warp", "meshlet-warp-high", "meshlet-high", "st-knn", "meshlet-knn", "bvh8"), default=["warp", "st-knn", "bvh8"])
     parser.add_argument("--skip-quality", action="store_true")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--top-k", type=int, choices=(4, 8), default=4)
@@ -136,8 +136,9 @@ def main():
                 detectors[backend] = WarpCollisionDetector(rest, faces, radius, frontier=True, top_k=k)
             elif backend == "warp-fast":
                 detectors[backend] = WarpCollisionDetector(rest, faces, radius, merged_expansion=False, top_k=arguments.top_k)
-            elif backend == "meshlet-warp":
-                detectors[backend] = WarpMeshletCollisionDetector(rest, faces, radius, top_k=arguments.top_k)
+            elif backend in ("meshlet-warp", "meshlet-warp-high"):
+                detectors[backend] = WarpMeshletCollisionDetector(
+                    rest, faces, radius, top_k=k, high_recall=backend.endswith("-high"))
             else:
                 detectors[backend] = CudaBaseline(rest, faces, radius, backend=backend, top_k=k)
             np.testing.assert_array_equal(detectors[backend].edges, checker.edges)

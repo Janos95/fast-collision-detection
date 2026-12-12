@@ -93,7 +93,9 @@ class CudaBaseline:
     """Enqueue the original CUDA backend on Warp's stream for matched timing."""
 
     def __init__(self, rest, faces, radius, backend="st-knn", top_k=4):
-        self.detector = CollisionDetector(rest, faces, backend=backend, query_radius=radius)
+        high = backend == "meshlet-high"
+        self.detector = CollisionDetector(rest, faces, backend="meshlet-knn" if high else backend,
+                                          query_radius=radius, meshlet_high_recall=high)
         if (self.detector.max_vt_pairs != top_k * len(rest)
                 or self.detector.max_ee_pairs != top_k * self.detector.edge_count):
             raise ValueError(f"CUDA capacity mismatch. Run bash scripts/score_warp.sh --top-k {top_k}")

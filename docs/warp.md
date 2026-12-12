@@ -177,3 +177,16 @@ before consuming results. Pass `parallel=False` to run on one stream.
 Warm up and reset before graph capture, as above. Omit one search to disable
 it. `det.detect(numpy_positions)` and `det.pairs()` return two (VT, EE) pairs,
 with `None` for a disabled search. No native shared library is needed.
+
+## Accuracy options
+
+- Hash `frontier=True` selects the closest unvisited edge and expands its
+  four wings three times. It costs additional lane exchanges. The benchmark
+  name is `warp-frontier`.
+- Meshlet `high_recall=True` (or `meshlet_high_recall=True` on a split
+  SearchConfig) refreshes spatial VT contacts every call. On EE discovery
+  steps it also traverses the current triangle boxes for each query edge,
+  so it can recover an edge pair even when neither endpoint supplies a VT
+  seed. EE reuse retains the configured stride and motion triggers. This
+  more expensive Warp policy differs from the native CUDA high preset.
+  Compare `meshlet-warp-high` and `meshlet-high` in the runner.
