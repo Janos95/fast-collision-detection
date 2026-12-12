@@ -326,12 +326,10 @@ def make_vertex_kernel(serial):
         thread_id = wp.tid()
         raw_vertex = thread_id
         lane_base = int(0)
-        block_slot = int(0)
         if wp.static(not serial):
             # Each warp visits 32 neighboring queries with one of four candidate lanes.
             raw_vertex = (thread_id // 128) * 32 + thread_id % 32
             lane_base = (thread_id % 128) // 32
-            block_slot = thread_id % 128
         vertex = order[wp.min(raw_vertex, positions.shape[0] - 1)]
         p = positions[vertex]
         ring = load_ring(rings, vertex)
@@ -477,11 +475,9 @@ def make_vertex_kernel(serial):
                             if corner >= 0:
                                 wp.atomic_max(vertex_reverse, corner, new_phase * 4 + 3, wp.where(((rank + step[0]) & 1) == 1, last, first))
             count = int(result[0] >= 0) + int(result[1] >= 0) + int(result[2] >= 0) + int(result[3] >= 0)
-        sizes = wp.tile(count)
-        offsets = wp.tile_scan_inclusive(sizes)
-        total = wp.tile_sum(sizes)
-        base = wp.tile_atomic_add(counts, total, offset=0)
-        start = wp.tile_extract(base, 0) + wp.tile_extract(offsets, block_slot) - count
+        start = int(0)
+        if count > 0:
+            start = wp.atomic_add(counts, 0, count)
         for slot in range(count):
             query_ids[start + slot] = vertex
             target_ids[start + slot] = select_four(result, slot)
@@ -506,11 +502,9 @@ def make_edge_kernel(serial, merged_expansion, frontier=False):
         thread_id = wp.tid()
         raw_edge = thread_id
         lane_base = int(0)
-        block_slot = int(0)
         if wp.static(not serial):
             raw_edge = (thread_id // 128) * 32 + thread_id % 32
             lane_base = (thread_id % 128) // 32
-            block_slot = thread_id % 128
         edge_id = order[wp.min(raw_edge, edges.shape[0] - 1)]
         edge = edges[edge_id]
         p, q = positions[edge[0]], positions[edge[1]]
@@ -653,11 +647,9 @@ def make_edge_kernel(serial, merged_expansion, frontier=False):
         if lane_base == 0 and raw_edge < edges.shape[0]:
             previous[new_phase, edge_id] = result
             count = int(result[0] >= 0) + int(result[1] >= 0) + int(result[2] >= 0) + int(result[3] >= 0)
-        sizes = wp.tile(count)
-        offsets = wp.tile_scan_inclusive(sizes)
-        total = wp.tile_sum(sizes)
-        base = wp.tile_atomic_add(counts, total, offset=1)
-        start = wp.tile_extract(base, 0) + wp.tile_extract(offsets, block_slot) - count
+        start = int(0)
+        if count > 0:
+            start = wp.atomic_add(counts, 1, count)
         for slot in range(count):
             query_ids[start + slot] = edge_id
             target_ids[start + slot] = select_four(result, slot)
@@ -895,11 +887,9 @@ def make_vertex_k8_kernel():
                                 wp.atomic_max(vertex_reverse, corner, new_phase * 4 + 3, wp.where(((rank + step[0]) & 1) == 1, last, first))
             count = (int(result[0] >= 0) + int(result[1] >= 0) + int(result[2] >= 0) + int(result[3] >= 0)
                      + int(result[4] >= 0) + int(result[5] >= 0) + int(result[6] >= 0) + int(result[7] >= 0))
-        sizes = wp.tile(count)
-        offsets = wp.tile_scan_inclusive(sizes)
-        total = wp.tile_sum(sizes)
-        base = wp.tile_atomic_add(counts, total, offset=0)
-        start = wp.tile_extract(base, 0) + wp.tile_extract(offsets, block_slot) - count
+        start = int(0)
+        if count > 0:
+            start = wp.atomic_add(counts, 0, count)
         for slot in range(count):
             query_ids[start + slot] = vertex
             target_ids[start + slot] = select_eight(result, slot)
@@ -1025,11 +1015,9 @@ def make_edge_k8_kernel(merged_expansion, frontier=False):
             previous[new_phase, edge_id] = result
             count = (int(result[0] >= 0) + int(result[1] >= 0) + int(result[2] >= 0) + int(result[3] >= 0)
                      + int(result[4] >= 0) + int(result[5] >= 0) + int(result[6] >= 0) + int(result[7] >= 0))
-        sizes = wp.tile(count)
-        offsets = wp.tile_scan_inclusive(sizes)
-        total = wp.tile_sum(sizes)
-        base = wp.tile_atomic_add(counts, total, offset=1)
-        start = wp.tile_extract(base, 0) + wp.tile_extract(offsets, block_slot) - count
+        start = int(0)
+        if count > 0:
+            start = wp.atomic_add(counts, 1, count)
         for slot in range(count):
             query_ids[start + slot] = edge_id
             target_ids[start + slot] = select_eight(result, slot)
