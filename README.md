@@ -199,6 +199,40 @@ CUDA Graph replay, count-only queries, and output truncation.
   buffers alive through graph replay. Use separate handles for concurrent
   streams and drain pending work before destruction.
 
+#### Temporal segment queries (optional Linux CUDA)
+
+For repeated queries on coherently moving geometry, call
+`fcd_cuda_segments_enable_temporal(det, padding, budget)` once before capture.
+The original `fcd_cuda_segments_encode` remains available on the same handle.
+
+* `fcd_cuda_segments_encode_temporal` returns the same segment-pair format and
+  applies the same distance predicate as the stateless query.
+* `fcd_cuda_segments_candidates` returns conservative broad-phase tiles for
+  callers that implement their own narrow phase. For each set bit `k`, test
+  segments `first + k / 8` and `second + k % 8` at their current positions.
+  Tile orientation may change between calls. A set bit alone does not
+  establish contact.
+
+Store spatially related segments consecutively. Each group of eight forms
+one meshlet. Its bounding boxes are padded in world units and refreshed
+when any current box escapes. A refreshed group searches all other groups.
+The first query and large jumps can therefore take quadratic time in the
+number of groups. The stateless hierarchy may be preferable for incoherent
+motion or widely scattered groups.
+
+The budget caps the number of overlapping meshlet boxes retained per group,
+including its own box and before filtering. Larger padding reduces refreshes
+but increases candidate counts. The two tile buffers together use up to
+`32 * ceil(segment_count / 8) * budget` bytes. An internal budget overflow
+sets the count to `UINT32_MAX` for tiles or `UINT64_MAX` for pairs. Discard
+that output and use the stateless query or recreate with a larger budget.
+Ordinary output truncation still reports the full count.
+
+Run `bash scripts/build_cuda_segments.sh --test` for oracle comparisons.
+Use `bash scripts/build_cuda_segments.sh --bench` to time a synthetic lattice
+of independently moving crossing pairs. It checks output counts and reports
+CUDA event timings after warmup. Candidate timings exclude the narrow phase.
+
 ## Pure Warp backend
 
 `python/fast_collision_warp.py` implements spatio-temporal top-four collision detection with Warp kernels. It supports device arrays, CUDA Graph replay, and compact device output without a custom C++ extension. Python 3.11+ and Warp 1.20+ are required.

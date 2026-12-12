@@ -12,3 +12,8 @@ if [[ ${1:-} == --test ]]; then
         -Xlinker -rpath -Xlinker '$ORIGIN' -o "$out/segments"
     "$out/segments"
 fi
+if [[ ${1:-} == --bench || ${1:-} == --test ]]; then
+    nvcc "${flags[@]}" cuda/tests/segments_timing.cu -L"$out" -lFastCollisionSegmentsCUDA \
+        -Xlinker -rpath -Xlinker '$ORIGIN' -o "$out/segments_timing"
+    "$out/segments_timing"
+fi
