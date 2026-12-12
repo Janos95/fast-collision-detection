@@ -150,8 +150,8 @@ __global__ void traverse(Tree tree, const U *order, const U *edges, const float 
                 closeEnough(load(x, a), load(x, b), load(x, c), load(x, d), double(radii[i]) + radii[j])) {
                 auto slot = atomicAdd(reinterpret_cast<unsigned long long *>(count), 1ull);
                 if (slot < capacity) {
-                    pairs[2 * slot] = min(i, j);
-                    pairs[2 * slot + 1] = max(i, j);
+                    pairs[2ull * slot] = min(i, j);
+                    pairs[2ull * slot + 1ull] = max(i, j);
                 }
             }
         }
@@ -207,7 +207,7 @@ struct FcdSegments {
 
 EXPORT FcdSegments *fcd_cuda_segments_create(U vertices, U n, const U *edges, const float *radii,
                                              const U *labels) {
-    if (!vertices || !n || !edges || !radii || n > 0x7fffffffu)
+    if (!vertices || !n || !edges || !radii || n > (1u << 30))
         return nullptr;
     for (U i = 0; i < n; ++i)
         if (edges[2 * i] >= vertices || edges[2 * i + 1] >= vertices || !std::isfinite(radii[i]) ||
