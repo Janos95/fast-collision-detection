@@ -491,3 +491,322 @@ kernel void seg_traverse(
         ++node;
     }
 }
+
+// ============================================================================
+// 6. Motion-bounded 8-segment meshlet caching (temporal broad + narrow phase)
+// ============================================================================
+struct SegTile {
+    uint first;
+    uint second;
+    ulong mask;
+};
+
+struct SegTemporalParams {
+    uint segmentCount;
+    uint groups;
+    uint budget;
+    float padding;
+    uint hasLabels;
+    uint capacity;
+    uint pairsMode;
+    uint _pad;
+};
+
+inline bool boxContains(SegBox a, SegBox b) {
+    return all(a.lo.xyz <= b.lo.xyz) && all(a.hi.xyz >= b.hi.xyz);
+}
+
+inline bool meshletOwns(device const ulong* stamp, uint g, uint h) {
+    ulong sg = stamp[g], sh = stamp[h];
+    return sg > sh || (sg == sh && g <= h);
+}
+
+inline uint nthSetBit32(uint m, uint k) {
+    uint pos = 0u;
+    uint c = popcount(m & 0x0000ffffu);
+    if (k >= c) { k -= c; m >>= 16u; pos += 16u; }
+    c = popcount(m & 0x00ffu);
+    if (k >= c) { k -= c; m >>= 8u; pos += 8u; }
+    c = popcount(m & 0x0fu);
+    if (k >= c) { k -= c; m >>= 4u; pos += 4u; }
+    c = popcount(m & 0x3u);
+    if (k >= c) { k -= c; m >>= 2u; pos += 2u; }
+    if (k >= (m & 1u)) { pos += 1u; }
+    return pos;
+}
+
+kernel void seg_temporal_tick_and_bounds(
+    constant SegTemporalParams& tp [[buffer(0)]],
+    device const float* pos [[buffer(1)]],
+    device const uint* edges [[buffer(2)]],
+    device const float* radii [[buffer(3)]],
+    device SegBox* tightBoxes [[buffer(4)]],
+    device ulong* clockBuf [[buffer(5)]],
+    device atomic_uint* tileCount [[buffer(6)]],
+    device atomic_uint* pairCount32 [[buffer(7)]],
+    uint gid [[thread_position_in_grid]]
+) {
+    if (gid == 0u) {
+        clockBuf[0] += 1ul;
+        atomic_store_explicit(&tileCount[0], 0u, memory_order_relaxed);
+        if (tp.pairsMode != 0u) {
+            atomic_store_explicit(&pairCount32[0], 0u, memory_order_relaxed);
+            atomic_store_explicit(&pairCount32[1], 0u, memory_order_relaxed);
+        }
+    }
+    if (gid >= tp.segmentCount) return;
+    ulong eBase = ulong(gid) * 2ul;
+    float3 a = loadPos(pos, edges[eBase]);
+    float3 b = loadPos(pos, edges[eBase + 1ul]);
+    float r = radii[gid];
+    float3 lo = min(a, b) - float3(r);
+    float3 hi = max(a, b) + float3(r);
+    lo = fma(-abs(lo), float3(0x1p-22f), lo);
+    hi = fma( abs(hi), float3(0x1p-22f), hi);
+    tightBoxes[gid] = { float4(lo, 0.0f), float4(hi, 0.0f) };
+}
+
+kernel void seg_temporal_refresh(
+    constant SegTemporalParams& tp [[buffer(0)]],
+    device const SegBox* tightBoxes [[buffer(1)]],
+    device SegBox* looseBoxes [[buffer(2)]],
+    device SegBox* groupBoxes [[buffer(3)]],
+    device ulong* stamp [[buffer(4)]],
+    device const ulong* clockBuf [[buffer(5)]],
+    uint gid [[thread_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]]
+) {
+    uint g = gid >> 3u;
+    if (g >= tp.groups) return;
+    bool valid = (gid < tp.segmentCount);
+    SegBox b = tightBoxes[min(gid, tp.segmentCount - 1u)];
+    bool need = (stamp[g] == 0ul) || (valid && !boxContains(looseBoxes[gid], b));
+    uint subMask = 0xffu << ((lane >> 3u) << 3u);
+    uint voted = uint(simd_vote::vote_t(simd_ballot(need)));
+    if ((voted & subMask) == 0u) return;
+
+    float3 p = float3(tp.padding);
+    float3 lo = b.lo.xyz - p;
+    float3 hi = b.hi.xyz + p;
+    lo = fma(-abs(lo), float3(0x1p-22f), lo);
+    hi = fma( abs(hi), float3(0x1p-22f), hi);
+    SegBox r = { float4(lo, 0.0f), float4(hi, 0.0f) };
+    if (valid) {
+        looseBoxes[gid] = r;
+    }
+
+    // 8-lane butterfly reduction within the quarter-simdgroup
+    uint subLane = lane & 7u;
+    for (uint d = 4u; d > 0u; d >>= 1u) {
+        float3 oLo = simd_shuffle_down(r.lo.xyz, d);
+        float3 oHi = simd_shuffle_down(r.hi.xyz, d);
+        if (subLane + d < 8u) {
+            r.lo = float4(min(r.lo.xyz, oLo), 0.0f);
+            r.hi = float4(max(r.hi.xyz, oHi), 0.0f);
+        }
+    }
+    if (subLane == 0u) {
+        groupBoxes[g] = r;
+        stamp[g] = clockBuf[0];
+    }
+}
+
+kernel void seg_temporal_discover(
+    constant SegTemporalParams& tp [[buffer(0)]],
+    device const SegBox* looseBoxes [[buffer(1)]],
+    device const SegBox* groupBoxes [[buffer(2)]],
+    device const ulong* stamp [[buffer(3)]],
+    device const ulong* clockBuf [[buffer(4)]],
+    device uint* degree [[buffer(5)]],
+    device SegTile* rows [[buffer(6)]],
+    device const uint* edges [[buffer(7)]],
+    device const uint* labels [[buffer(8)]],
+    uint tgId [[threadgroup_position_in_grid]],
+    uint lid [[thread_index_in_threadgroup]],
+    uint sgId [[simdgroup_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]]
+) {
+    uint g = tgId;
+    if (g >= tp.groups || stamp[g] != clockBuf[0]) return;
+
+    threadgroup atomic_uint sizeAtom;
+    if (lid == 0u) {
+        atomic_store_explicit(&sizeAtom, 0u, memory_order_relaxed);
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    ulong rowBase = ulong(g) * ulong(tp.budget);
+    SegBox box = groupBoxes[g];
+    for (uint h = lid; h < tp.groups; h += 128u) {
+        if (boxOverlaps(box, groupBoxes[h]) && meshletOwns(stamp, g, h)) {
+            uint slot = atomic_fetch_add_explicit(&sizeAtom, 1u, memory_order_relaxed);
+            if (slot < tp.budget) {
+                rows[rowBase + ulong(slot)].second = 8u * h;
+            }
+        }
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    uint size = atomic_load_explicit(&sizeAtom, memory_order_relaxed);
+    if (lid == 0u) {
+        degree[g] = size;
+    }
+
+    // Two simdgroups (64 threads) build one 8x8 tile mask; 128 threads = 2 tiles per iteration.
+    uint limit = min(size, tp.budget);
+    threadgroup uint bits[4];
+    for (uint base = 0u; base < limit; base += 2u) {
+        uint slot = base + (lid >> 6u);
+        bool live = (slot < limit);
+        uint first = 8u * g;
+        uint second = live ? rows[rowBase + ulong(slot)].second : 0u;
+        uint localBit = lid & 63u;
+        uint i = first + (localBit >> 3u);
+        uint j = second + (localBit & 7u);
+        bool keep = live && (i < tp.segmentCount) && (j < tp.segmentCount) && (first != second || i < j);
+        if (keep) {
+            ulong ei = ulong(i) * 2ul;
+            ulong ej = ulong(j) * 2ul;
+            uint a = edges[ei], b = edges[ei + 1ul];
+            uint u = edges[ej], v = edges[ej + 1ul];
+            keep = (a != u && a != v && b != u && b != v)
+                && (tp.hasLabels == 0u || labels[i] != labels[j])
+                && boxOverlaps(looseBoxes[i], looseBoxes[j]);
+        }
+        uint mask32 = uint(simd_vote::vote_t(simd_ballot(keep)));
+        if (lane == 0u) {
+            bits[sgId] = mask32;
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (live && localBit == 0u) {
+            rows[rowBase + ulong(slot)].first = first;
+            rows[rowBase + ulong(slot)].mask = ulong(bits[sgId]) | (ulong(bits[sgId + 1u]) << 32ul);
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+}
+
+kernel void seg_temporal_compact(
+    constant SegTemporalParams& tp [[buffer(0)]],
+    device const ulong* stamp [[buffer(1)]],
+    device const uint* degree [[buffer(2)]],
+    device const SegTile* rows [[buffer(3)]],
+    device SegTile* dst [[buffer(4)]],
+    device atomic_uint* tileCount [[buffer(5)]],
+    uint gid [[thread_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]]
+) {
+    uint g = gid >> 5u;
+    if (g >= tp.groups) return;
+    uint n = degree[g];
+    if (n > tp.budget) return;
+
+    ulong rowBase = ulong(g) * ulong(tp.budget);
+    uint laneMaskLt = (1u << lane) - 1u;
+    for (uint base = 0u; base < n; base += 32u) {
+        uint k = base + lane;
+        SegTile tile = { 0u, 0u, 0ul };
+        if (k < n) {
+            tile = rows[rowBase + ulong(k)];
+        }
+        bool valid = (k < n) && (tile.mask != 0ul) && meshletOwns(stamp, g, tile.second >> 3u);
+        uint ballot = uint(simd_vote::vote_t(simd_ballot(valid)));
+        if (ballot == 0u) continue;
+        uint start = 0u;
+        if (lane == 0u) {
+            start = atomic_fetch_add_explicit(&tileCount[0], popcount(ballot), memory_order_relaxed);
+        }
+        uint slot = simd_shuffle(start, 0) + popcount(ballot & laneMaskLt);
+        if (valid && slot < tp.capacity) {
+            dst[slot] = tile;
+        }
+    }
+}
+
+kernel void seg_temporal_recheck(
+    constant SegTemporalParams& tp [[buffer(0)]],
+    device const SegTile* tiles [[buffer(1)]],
+    device const uint* nTilesBuf [[buffer(2)]],
+    device const float* pos [[buffer(3)]],
+    device const uint* edges [[buffer(4)]],
+    device const float* radii [[buffer(5)]],
+    device const SegBox* tightBoxes [[buffer(6)]],
+    device uint* pairs [[buffer(7)]],
+    device atomic_uint* pairCount32 [[buffer(8)]],
+    uint tgId [[threadgroup_position_in_grid]],
+    uint lid [[thread_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint numTgs [[threadgroups_per_grid]]
+) {
+    uint nTiles = nTilesBuf[0];
+    uint laneMaskLt = (1u << lane) - 1u;
+    uint subLane = lane & 7u;
+    uint tilesPerSg = 4u; // 32 / 8
+    uint sgGlobal = tgId * 4u + (lid >> 5u); // 128 threads/TG -> 4 simdgroups/TG
+    uint totalSg = numTgs * 4u;
+
+    for (uint base = sgGlobal * tilesPerSg; base < nTiles; base += totalSg * tilesPerSg) {
+        uint k = base + (lane >> 3u);
+        SegTile tile = { 0u, 0u, 0ul };
+        if (k < nTiles) {
+            tile = tiles[k];
+        }
+        uint low = uint(tile.mask);
+        uint high = uint(tile.mask >> 32ul);
+        uint nlow = popcount(low);
+        uint n = nlow + popcount(high);
+
+        for (uint r = subLane; simd_any(r < n); r += 8u) {
+            uint i = 0u, j = 0u;
+            bool hit = false;
+            if (r < n) {
+                uint bit = (r < nlow) ? nthSetBit32(low, r) : (32u + nthSetBit32(high, r - nlow));
+                i = tile.first + (bit >> 3u);
+                j = tile.second + (bit & 7u);
+                if (boxOverlaps(tightBoxes[i], tightBoxes[j])) {
+                    ulong ei = ulong(i) * 2ul;
+                    ulong ej = ulong(j) * 2ul;
+                    hit = closeEnough(
+                        loadPos(pos, edges[ei]), loadPos(pos, edges[ei + 1ul]),
+                        loadPos(pos, edges[ej]), loadPos(pos, edges[ej + 1ul]),
+                        radii[i], radii[j]
+                    );
+                }
+            }
+            uint ballot = uint(simd_vote::vote_t(simd_ballot(hit)));
+            if (ballot == 0u) continue;
+            uint startLo = 0u, startHi = 0u;
+            if (lane == 0u) {
+                uint cnt = popcount(ballot);
+                startLo = atomic_fetch_add_explicit(&pairCount32[0], cnt, memory_order_relaxed);
+                bool wrapped = (0xffffffffu - startLo) < cnt;
+                startHi = wrapped
+                    ? atomic_fetch_add_explicit(&pairCount32[1], 1u, memory_order_relaxed)
+                    : atomic_load_explicit(&pairCount32[1], memory_order_relaxed);
+            }
+            ulong start = (ulong(simd_shuffle(startHi, 0)) << 32ul) | ulong(simd_shuffle(startLo, 0));
+            ulong slot = start + ulong(popcount(ballot & laneMaskLt));
+            if (hit && slot < ulong(tp.capacity)) {
+                pairs[2ul * slot] = min(i, j);
+                pairs[2ul * slot + 1ul] = max(i, j);
+            }
+        }
+    }
+}
+
+kernel void seg_temporal_check_overflow(
+    constant SegTemporalParams& tp [[buffer(0)]],
+    device const uint* degree [[buffer(1)]],
+    device atomic_uint* tileCount [[buffer(2)]],
+    device atomic_uint* pairCount32 [[buffer(3)]],
+    uint gid [[thread_position_in_grid]]
+) {
+    if (gid < tp.groups && degree[gid] > tp.budget) {
+        if (tp.pairsMode != 0u) {
+            atomic_store_explicit(&pairCount32[0], 0xffffffffu, memory_order_relaxed);
+            atomic_store_explicit(&pairCount32[1], 0xffffffffu, memory_order_relaxed);
+        } else {
+            atomic_store_explicit(&tileCount[0], 0xffffffffu, memory_order_relaxed);
+        }
+    }
+}

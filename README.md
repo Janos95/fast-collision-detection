@@ -199,15 +199,17 @@ CUDA Graph replay, count-only queries, and output truncation.
   buffers alive through graph replay. Use separate handles for concurrent
   streams and drain pending work before destruction.
 
-#### Temporal segment queries (optional Linux CUDA)
+#### Temporal segment queries (optional CUDA & Metal)
 
-For repeated queries on coherently moving geometry, call
-`fcd_cuda_segments_enable_temporal(det, padding, budget)` once before capture.
-The original `fcd_cuda_segments_encode` remains available on the same handle.
+For repeated queries on coherently moving geometry (e.g., long tangled cables/spaghetti or piles of short rods/worms), enable motion-bounded 8-segment meshlet caching once before capture:
+- **CUDA:** `fcd_cuda_segments_enable_temporal(det, padding, budget)` (`fcd_cuda_segments_encode_temporal` / `fcd_cuda_segments_candidates`)
+- **Metal:** `try segs.enableTemporal(padding: padding, budget: budget)` (`encodeTemporalDetect` / `encodeCandidates`, or synchronous `detectTemporal` / `detectCandidates`)
 
-* `fcd_cuda_segments_encode_temporal` returns the same segment-pair format and
-  applies the same distance predicate as the stateless query.
-* `fcd_cuda_segments_candidates` returns conservative broad-phase tiles for
+The original stateless encoders (`fcd_cuda_segments_encode` / `encodeDetect`) remain available on the same handle.
+
+* `fcd_cuda_segments_encode_temporal` / `encodeTemporalDetect` return the same segment-pair format and
+  apply the same exact distance predicate as the stateless query.
+* `fcd_cuda_segments_candidates` / `encodeCandidates` return conservative broad-phase `8×8` meshlet tiles (`FcdSegmentTile` / `SegmentTile`) for
   callers that implement their own narrow phase. For each set bit `k`, test
   segments `first + k / 8` and `second + k % 8` at their current positions.
   Tile orientation may change between calls. A set bit alone does not
