@@ -1,0 +1,5 @@
+id,label,cfl_ms,pack_insert_ms,vt_ms,ee_long_ms,ee_ms,sum_5pass_best_half_ms,sum_5pass_median_ms,avg_vt_crit,avg_ee_crit,avg_vt_top4,avg_ee_top4,invalid
+metal_1t_hoisted,"1-thread/query + hoisted 1-ring (Metal default)",0.0461,0.4208,1.7640,0.2849,2.9735,5.4894,5.8675,99.9256,99.8892,99.7462,99.5586,0
+metal_4l_quad,"4-lane cooperative VT (per-cell quad)",0.0471,0.4240,1.6260,0.2864,2.9307,5.3143,5.4224,99.9222,99.8881,99.7410,99.5531,0
+metal_4l_layer,"4-lane cooperative VT (2x2 flattened hash-layer)",0.0472,0.4286,1.7153,0.2859,2.9540,5.4309,5.5666,99.9244,99.8868,99.7424,99.5579,0
+metal_1t_lazy1r,"1-thread/query + on-demand 1-ring (0 live regs)",0.0458,0.4189,1.9512,0.3097,3.6152,6.3408,6.5041,99.9280,99.8870,99.7495,99.5598,0

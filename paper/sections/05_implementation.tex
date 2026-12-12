@@ -42,7 +42,14 @@ Compile-time \code{meshletHighRecall} adds reverse hints, 8-neighbor SoA edge Gr
     Cooperative Top-4 & CUDA \STNCHash{} & Four lanes per query with XOR-shuffle merge & Shares candidate tests across lanes \\
     Long-edge pass & CUDA \& Metal \STNCHash{} & Separate queue for edges longer than $2r$ & Isolates variable-length scans \\
     CFL gate & Metal \& CUDA & Device-side displacement check & Can trigger an early refresh \\
-    Packed geometry & \STNCHash{} & 48\,B \code{StFaceGeo}, 32\,B \code{StEdgeGeo} & Groups data read together \\
+    Packed geometry \& 1-ring & \STNCHash{} & 48\,B \code{StFaceGeo}, 32\,B \code{StEdgeGeo}, 16\,B \code{int16} delta 1-ring & CUDA: on-demand \code{\_\_ldg}; Metal: hoisted regs \\
     \bottomrule
   \end{tabular}}
 \end{table*}
+
+\paragraph{Backend execution asymmetry (CUDA vs.\ Metal).}
+Table~\ref{tab:impl} reflects two backend differences matched to each GPU's occupancy and register budget (\code{bench/ablation}, Suite~v3 on Apple~M3).
+Stage-boundary GPU timestamps place \textbf{54.2\%} of \STNCHash{} (\code{s=2}) time in short-edge \code{st\_prop\_ee} ($E \approx 3V$), \textbf{32.1\%} in \code{st\_prop\_vt}, \textbf{7.7\%} in \code{st\_pack\_insert\_hash}, \textbf{5.2\%} in \code{st\_prop\_ee\_long}, and \textbf{0.8\%} in \code{st\_cfl\_check}.
+First, four-lane sub-warp cooperation speeds up CUDA ($-10.9\%$ on T4 and $1.61\times$ on an RTX~5090, where 8K--32K one-thread queries underfill 170~SMs), whereas on Apple~M3 one thread per query already saturates the shader cores from 8K vertices up.
+Across 43.2M four-lane VT calls, AABB pruning leaves a mean of \textbf{1.02 of 4 lanes} reaching \code{triangleDistSq} (73.2\% execute 0--1 active lanes; four-lane fullness occurs mainly on temporal self-seeds, 7.9\% of calls), so porting four-lane VT to Metal trims only $7.8\%$ of VT ($3.2\%$ total) across Suite~v3, and shrinks to $2.8\%$ of VT ($1.1\%$ total) when flattening $2\times 2$ hash layers due to extra VGPRs and uncoalesced four-bucket gathers.
+Second, CUDA keeps zero live one-ring registers via on-demand \code{\_\_ldg} reads so four-lane warps avoid spills, whereas Metal hoists \code{DirectNeighbors} once at kernel entry (8 VGPRs in VT, 16 in EE): when $r > h$ on cloth, non-colliding primitives test 5--15 local neighbors in $[2.4\,\text{mm}, r)$ that the crease filter rejects without shrinking the Top-4 cutoff, and deferring one-ring loads on demand slows Metal by $+15.5\%$ ($+10.6\%$ VT, $+21.6\%$ EE).
