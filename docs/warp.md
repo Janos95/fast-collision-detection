@@ -43,11 +43,11 @@ Topology is fixed. Pass a positive `stride` to set periodic discovery (Hash defa
 - Check every one-ring neighbor for exclusion. The first eight still serve as propagation probes. Adjacent nonincident pairs are accepted only below distance `0.0024` in input coordinate units.
 - Recompute distances against the current positions before emitting any cached contact.
 
-The candidate search is approximate. It does not enumerate every pair within the radius, guarantee exact top-four recall, or perform continuous collision detection. Cold starts, new contacts, rapid deformation, and dense or irregular folds can miss contacts. The report includes both the benchmark's three-frame temporal recall and single-frame recall; these are different guarantees. Results can vary slightly because hash reservoirs use atomics; reverse hints do not depend on thread order (see below).
+Hash and Meshlet candidate searches are approximate. They do not enumerate every pair within the radius, guarantee exact Top-K recall, or perform continuous collision detection. Cold starts, new contacts, rapid deformation, and dense or irregular folds can miss contacts. The report includes both the benchmark's three-frame temporal recall and single-frame recall; these are different guarantees. Results can vary slightly because hash reservoirs use atomics; reverse hints do not depend on thread order (see below).
 
 ## Implementation
 
-Each step launches four kernels:
+The default K=4 Hash path launches four kernels per step:
 
 1. Clear output/hash counters, advance GPU temporal state, and check displacement since the most recent hash refresh.
 2. Refresh an eight-slot rotating face hash every second step, or sooner when displacement exceeds half the query radius.
@@ -76,7 +76,7 @@ bash scripts/score_warp.sh --json .build/cuda/warp_results.json
 # Smaller batches make GPU reservations easier on shared machines.
 uv run --no-sync python python/bench_warp.py --scenes 0 1 2 3 --json .build/cuda/part_a.json
 uv run --no-sync python python/bench_warp.py --scenes 4 5 6 7 --json .build/cuda/part_b.json
-uv run --no-sync python python/bench_warp.py --scenes 8 9 10 11 --json .build/cuda/part_c.json
+uv run --no-sync python python/bench_warp.py --scenes 8 9 10 11 12 --json .build/cuda/part_c.json
 
 uv run --no-sync pytest -q python/test_fast_collision_warp.py python/test_warp_geometry.py
 ```
@@ -190,3 +190,29 @@ with `None` for a disabled search. No native shared library is needed.
   seed. EE reuse retains the configured stride and motion triggers. This
   more expensive Warp policy differs from the native CUDA high preset.
   Compare `meshlet-warp-high` and `meshlet-high` in the runner.
+
+## Refitted BVH8
+
+```python
+from bvh8_warp import WarpBVH8CollisionDetector
+
+detector = WarpBVH8CollisionDetector(rest_positions, faces, query_radius=0.0075, top_k=8)
+detector.encode(positions_gpu)
+```
+
+Use the same device arrays, output buffers and graph procedure as above.
+The detector groups Morton-ordered triangles and edges into separate eight-way
+trees once. Every call refits both trees to current positions. Each query
+traverses all nodes that could beat its current distance bound, using one
+byte of pending child bits per level. There is no temporal reuse or stride.
+A distorted rest ordering can increase traversal cost.
+
+The search is exhaustive under the Warp FP32 distance and exclusion rules.
+Results remain capped at K per owner. FP32 arithmetic and ties near the cutoff
+can produce differences from the double-precision oracle. This is discrete
+proximity detection and does not guarantee intersection-free motion.
+
+```sh
+bash scripts/score_warp.sh --top-k 4 --backends warp-bvh8 bvh8 --repeats 3
+bash scripts/score_warp.sh --top-k 8 --backends warp-bvh8 bvh8 --repeats 3
+```

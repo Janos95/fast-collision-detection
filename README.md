@@ -237,7 +237,7 @@ CUDA event timings after warmup. Candidate timings exclude the narrow phase.
 
 ## Pure Warp backend
 
-`python/fast_collision_warp.py` implements spatio-temporal top-four collision detection with Warp kernels. It supports device arrays, CUDA Graph replay, and compact device output without a custom C++ extension. Python 3.11+ and Warp 1.20+ are required.
+Pure Warp supports Hash and Meshlet temporal searches, separate self and external contact budgets, and a refitted BVH8 search. All three detectors support K=4 and K=8, device arrays, CUDA Graph replay, and compact device output without a custom C++ extension. Python 3.11+ and Warp 1.20+ are required.
 
 ```bash
 uv sync --locked
