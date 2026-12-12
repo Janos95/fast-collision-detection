@@ -55,7 +55,9 @@ def edge_distance_squared(p: wp.vec3, q: wp.vec3, a: wp.vec3, b: wp.vec3):
     elif t >= 1.0:
         t = 1.0
         s = wp.clamp((alignment - projection) * inverse, 0.0, 1.0)
-    return wp.length_sq((p + s * direction) - (a + t * other))
+    # Keep sub-ULP projections relative to the edge origins. Adding them
+    # to large world coordinates first can change the nearest target.
+    return wp.length_sq((offset + s * direction) - t * other)
 
 
 @wp.func

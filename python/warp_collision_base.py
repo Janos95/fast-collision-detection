@@ -17,10 +17,57 @@ def validate_radius(radius):
     return radius
 
 
+@wp.struct
+class Rings:
+    neighbors: wp.array[ring_type]
+    offsets: wp.array[int]
+    overflow: wp.array[int]
+    labels: wp.array[int]
+    external: int
+
+
+@wp.struct
+class Ring:
+    direct: ring_type
+    vertex: int
+    offsets: wp.array[int]
+    overflow: wp.array[int]
+    labels: wp.array[int]
+    external: int
+
+
 @wp.func
-def ring_contains(ring: ring_type, vertex: int):
-    return (ring[0] == vertex or ring[1] == vertex or ring[2] == vertex or ring[3] == vertex
-            or ring[4] == vertex or ring[5] == vertex or ring[6] == vertex or ring[7] == vertex)
+def load_ring(rings: Rings, v: int):
+    ring = Ring()
+    ring.vertex = v
+    ring.direct = rings.neighbors[v]
+    ring.offsets = rings.offsets
+    ring.overflow = rings.overflow
+    ring.labels = rings.labels
+    ring.external = rings.external
+    return ring
+
+
+@wp.func
+def accepts(query: Ring, other: int):
+    if query.labels.shape[0] == 0:
+        return True
+    return (query.labels[query.vertex] != query.labels[other]) == (query.external != 0)
+
+
+@wp.func
+def ring_contains(query: Ring, vertex: int):
+    if query.external != 0:
+        return False
+    ring = query.direct
+    if (ring[0] == vertex or ring[1] == vertex or ring[2] == vertex or ring[3] == vertex
+            or ring[4] == vertex or ring[5] == vertex or ring[6] == vertex or ring[7] == vertex):
+        return True
+    if ring[7] >= 0 and query.overflow.shape[0] > 0:
+        for i in range(query.offsets[query.vertex], query.offsets[query.vertex + 1]):
+            if query.overflow[i] == vertex:
+                return True
+    return False
 
 
 @wp.func
@@ -29,24 +76,39 @@ def box_distance_squared(lower: wp.vec3, upper: wp.vec3, query_lower: wp.vec3, q
     return wp.length_sq(separation)
 
 
-def build_topology(vertex_count, faces):
-    """Build edges in first-face occurrence order and the benchmark adjacency."""
-    edge_map, edges = {}, []
-    for face in faces:
-        for i in range(3):
-            a, b = sorted((int(face[i]), int(face[(i + 1) % 3])))
-            if (a, b) not in edge_map:
-                edge_map[a, b] = len(edges)
-                edges.append((a, b))
-    rings = [[] for _ in range(vertex_count)]
-    for a, b in edges:
-        rings[a].append(b)
-        rings[b].append(a)
+def side_keys(faces):
+    """Canonical edge keys in face-side order. Vertex indices fit in int32."""
+    src = np.asarray(faces, dtype=np.int64)
+    dst = np.roll(src, -1, axis=1)
+    return (np.minimum(src, dst) << 32) | np.maximum(src, dst)
+
+
+def face_edge_ids(faces, edges):
+    keys = (edges[:, 0].astype(np.int64) << 32) | edges[:, 1]
+    order = np.argsort(keys)
+    return order[np.searchsorted(keys[order], side_keys(faces))].astype(np.int32)
+
+
+def build_topology(vertex_count, faces, *, full=False):
+    """Keep first-occurrence edge IDs, including on nonmanifold meshes."""
+    keys, first = np.unique(side_keys(faces), return_index=True)
+    keys = keys[np.argsort(first)]
+    edges = np.column_stack((keys >> 32, keys & 0xFFFFFFFF)).astype(np.int32)
+
+    # Stable grouping preserves edge order within every vertex's ring.
+    ends = edges.ravel()
+    order = np.argsort(ends, kind="stable")
+    owners, neighbors = ends[order], ends[order ^ 1]
+    degree = np.bincount(owners, minlength=vertex_count)
+    ranks = np.arange(len(ends)) - (degree.cumsum() - degree)[owners]
+    direct = ranks < 8
     adjacency = np.full((vertex_count, 8), -1, dtype=np.int32)
-    for vertex, ring in enumerate(rings):
-        # Match the published method and frozen oracle's explicitly capped ring.
-        adjacency[vertex, :min(8, len(ring))] = ring[:8]
-    return np.asarray(edges, dtype=np.int32).reshape(-1, 2), adjacency
+    adjacency[owners[direct], ranks[direct]] = neighbors[direct]
+    if not full:
+        return edges, adjacency
+    offsets = np.zeros(vertex_count + 1, dtype=np.int32)
+    np.cumsum(np.maximum(degree - 8, 0), out=offsets[1:])
+    return edges, adjacency, offsets, neighbors[~direct]
 
 
 def spatial_order(points):
@@ -66,7 +128,12 @@ class CollisionMesh:
     # Only a subclass with serial CPU kernels may run on the CPU device.
     cpu_capable = False
 
-    def __init__(self, rest_positions, faces, query_radius=0.0075, device="cuda", top_k=4):
+    def __init__(self, rest_positions, faces, query_radius=0.0075, device="cuda", top_k=4, stride=2, *, _shared=None):
+        if not isinstance(top_k, (int, np.integer)) or top_k not in (4, 8):
+            raise ValueError("top_k must be 4 or 8")
+        if not isinstance(stride, (int, np.integer)) or not 1 <= stride <= 2**31 - 1:
+            raise ValueError("stride must be a positive int32")
+        self.stride = int(stride)
         positions = np.asarray(rest_positions, dtype=np.float32)
         triangles = np.asarray(faces)
         if positions.ndim != 2 or positions.shape[1] != 3 or not np.isfinite(positions).all():
@@ -77,7 +144,7 @@ class CollisionMesh:
             raise ValueError("At least one vertex and triangle are required")
         if triangles.min() < 0 or triangles.max() >= len(positions):
             raise ValueError("Face vertex indices must be in range")
-        if max(len(positions), len(triangles)) >= 2**31 // 12:
+        if max(len(positions), len(triangles)) >= 2**31 // (3 * top_k):
             raise ValueError("Mesh exceeds the int32 contact-buffer capacity")
         query_radius = validate_radius(query_radius)
         self.device = wp.get_device(device)
@@ -85,20 +152,41 @@ class CollisionMesh:
             raise ValueError("The collision detector requires a CUDA device")
         self.query_radius = float(query_radius)
         self.vertex_count, self.face_count = len(positions), len(triangles)
-        self.edges, adjacency = build_topology(self.vertex_count, triangles)
-        self.edge_count = len(self.edges)
-        self.positions = wp.array(positions, dtype=wp.vec3, device=self.device)
-        self.faces = wp.array(triangles, dtype=wp.vec3i, device=self.device)
-        self.edge_vertices = wp.array(self.edges, dtype=wp.vec2i, device=self.device)
-        self.adjacency = wp.array(adjacency, dtype=ring_type, device=self.device)
-        self.top_k = 8 if top_k == 8 else 4
+        self.rings = Rings()
+        if _shared is None:
+            self.edges, adjacency, offsets, overflow = build_topology(self.vertex_count, triangles, full=True)
+            self.edge_count = len(self.edges)
+            self.positions = wp.array(positions, dtype=wp.vec3, device=self.device)
+            self.faces = wp.array(triangles, dtype=wp.vec3i, device=self.device)
+            self.edge_vertices = wp.array(self.edges, dtype=wp.vec2i, device=self.device)
+            self.adjacency = wp.array(adjacency, dtype=ring_type, device=self.device)
+            self.rings.neighbors = self.adjacency
+            self.rings.offsets = wp.array(offsets, dtype=int, device=self.device)
+            self.rings.overflow = wp.array(overflow, dtype=int, device=self.device)
+            self.vertex_order = wp.array(spatial_order(positions), dtype=int, device=self.device)
+            self.edge_order = wp.array(spatial_order(positions[self.edges].mean(axis=1)), dtype=int, device=self.device)
+        else:
+            # Split searches share immutable topology and a single host upload buffer.
+            self.edges = _shared.edges
+            self.edge_count = _shared.edge_count
+            self.positions = _shared.positions
+            self.faces = _shared.faces
+            self.edge_vertices = _shared.edge_vertices
+            self.adjacency = _shared.adjacency
+            self.rings.neighbors = _shared.rings.neighbors
+            self.rings.offsets = _shared.rings.offsets
+            self.rings.overflow = _shared.rings.overflow
+            self.vertex_order = _shared.vertex_order
+            self.edge_order = _shared.edge_order
+        self.rings.labels = wp.empty(0, dtype=int, device=self.device)
+        self.rings.external = 0
+        self.last_radius = wp.zeros(1, dtype=float, device=self.device)
+        self.top_k = int(top_k)
         self.counts = wp.zeros(2, dtype=int, device=self.device)
         self.vt_query = wp.empty(self.top_k * self.vertex_count, dtype=int, device=self.device)
         self.vt_target = wp.empty_like(self.vt_query)
         self.ee_query = wp.empty(self.top_k * self.edge_count, dtype=int, device=self.device)
         self.ee_target = wp.empty_like(self.ee_query)
-        self.vertex_order = wp.array(spatial_order(positions), dtype=int, device=self.device)
-        self.edge_order = wp.array(spatial_order(positions[self.edges].mean(axis=1)), dtype=int, device=self.device)
 
     def _validate_positions(self, positions, query_radius):
         if not isinstance(positions, wp.array):

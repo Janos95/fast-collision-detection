@@ -1,6 +1,6 @@
 # Pure Warp collision detection
 
-The detector in [`python/fast_collision_warp.py`](../python/fast_collision_warp.py) implements approximate spatio-temporal top-four vertex-triangle and edge-edge proximity detection. GPU detection uses Warp kernels exclusively. NumPy builds fixed topology and a Morton query ordering once. The CUDA library and C++ oracle bridge are used only by the comparison benchmark.
+The detector in [`python/fast_collision_warp.py`](../python/fast_collision_warp.py) implements approximate spatio-temporal Top-K vertex-triangle and edge-edge proximity detection. GPU detection uses Warp kernels exclusively. NumPy builds fixed topology and a Morton query ordering once. The CUDA library and C++ oracle bridge are used only by the comparison benchmark.
 
 ## Use it
 
@@ -32,22 +32,22 @@ vertex_triangle_pairs, edge_edge_pairs = detector.pairs()
 
 `detect(numpy_positions)` uploads positions and returns NumPy pair arrays. `encode(device_positions)` enqueues detection without a host readback or synchronization. Buffers belong to the detector and are overwritten at the next detection. Use one instance per trajectory and stream. `reset()` clears results and temporal state and also works before replaying a previously captured graph.
 
-Topology and query radius are fixed at construction. Device input must be a contiguous `wp.vec3` array with the original vertex count, on the detector's CUDA device, with finite coordinates. Host input is checked for nonfinite values. Metadata validation rejects incompatible arrays, gradients, and radius changes before launch. Discrete contact selection is not differentiable.
+Topology is fixed. Pass a positive `stride` to set periodic discovery (Hash defaults to 2, Meshlet to 6). Motion can trigger earlier discovery. A `query_radius` override on `encode` or `detect` lasts for one call. Changing the radius triggers discovery, including on the return to the configured radius. Meshlet virtual samples still use the construction radius. Rebuild for a substantially different sampling scale. Device input must be a contiguous `wp.vec3` array with the original vertex count, on the detector's CUDA device, with finite coordinates. Host input is checked for nonfinite values. Metadata validation rejects incompatible arrays, gradients, and invalid radii before launch. Discrete contact selection is not differentiable.
 
 ## Contact contract
 
-- Return at most four distinct targets per vertex and per canonical edge owner.
+- Return at most K distinct targets per vertex and per canonical edge owner.
 - Preserve original face IDs. Assign undirected edge IDs by first occurrence while visiting faces and their three sides; expose this mapping as `detector.edges`.
 - Emit edge pairs with the smaller original edge ID first.
 - Exclude incident vertex-triangle and edge-edge pairs.
-- Apply the benchmark's capped one-ring rule: the first eight neighbors in edge order define adjacency, and adjacent nonincident pairs are accepted only below distance `0.0024` in input coordinate units.
+- Check every one-ring neighbor for exclusion. The first eight still serve as propagation probes. Adjacent nonincident pairs are accepted only below distance `0.0024` in input coordinate units.
 - Recompute distances against the current positions before emitting any cached contact.
 
-The candidate search is approximate. It does not enumerate every pair within the radius, guarantee exact top-four recall, or perform continuous collision detection. Cold starts, new contacts, rapid deformation, and dense or irregular folds can miss contacts. The report includes both the benchmark's three-frame temporal recall and single-frame recall; these are different guarantees. Results can vary slightly because hash reservoirs use atomics; reverse hints do not depend on thread order (see below).
+Hash and Meshlet candidate searches are approximate. They do not enumerate every pair within the radius, guarantee exact Top-K recall, or perform continuous collision detection. Cold starts, new contacts, rapid deformation, and dense or irregular folds can miss contacts. The report includes both the benchmark's three-frame temporal recall and single-frame recall; these are different guarantees. Results can vary slightly because hash reservoirs use atomics; reverse hints do not depend on thread order (see below).
 
 ## Implementation
 
-Each step launches four kernels:
+The default K=4 Hash path launches four kernels per step:
 
 1. Clear output/hash counters, advance GPU temporal state, and check displacement since the most recent hash refresh.
 2. Refresh an eight-slot rotating face hash every second step, or sooner when displacement exceeds half the query radius.
@@ -76,7 +76,7 @@ bash scripts/score_warp.sh --json .build/cuda/warp_results.json
 # Smaller batches make GPU reservations easier on shared machines.
 uv run --no-sync python python/bench_warp.py --scenes 0 1 2 3 --json .build/cuda/part_a.json
 uv run --no-sync python python/bench_warp.py --scenes 4 5 6 7 --json .build/cuda/part_b.json
-uv run --no-sync python python/bench_warp.py --scenes 8 9 10 11 --json .build/cuda/part_c.json
+uv run --no-sync python python/bench_warp.py --scenes 8 9 10 11 12 --json .build/cuda/part_c.json
 
 uv run --no-sync pytest -q python/test_fast_collision_warp.py python/test_warp_geometry.py
 ```
@@ -135,4 +135,84 @@ Validation after rebase completed with **19 tests passed and 5 subtests passed**
 ```bash
 uv run --no-sync pytest -q python/test_fast_collision_warp.py python/test_warp_geometry.py \
     python/test_stknn_ring_exclusion.py python/test_bvh8_edge_topk.py
+```
+
+## Matched-width comparisons
+
+Both `WarpCollisionDetector` and `WarpMeshletCollisionDetector` accept
+`top_k=4` (default) or `top_k=8`. From the repository root on Linux:
+
+```bash
+bash scripts/score_warp.sh --top-k 8 --backends warp meshlet-warp st-knn meshlet-knn bvh8 --json .build/k8.json
+```
+
+This builds a separate canonical-owner CUDA library in `.build/cuda-k8`
+and scores both implementations against the same Top-8 oracle. The usual
+Top-4 path stays in `.build/cuda`. Use the script when changing widths.
+The NeDO builds emit both EE orientations and are unsuitable for this comparison.
+The report records K and uses width-specific recall keys. The historical
+tables above measure Top-4.
+
+## Native Warp split detection
+
+```python
+from split_collision_warp import SearchConfig, WarpSplitCollisionDetector
+
+det = WarpSplitCollisionDetector(
+    rest_positions, faces, body_ids,
+    self_contact=SearchConfig("meshlet", k=4, stride=6),
+    external_contact=SearchConfig("hash", k=8, stride=1),
+)
+det.encode(positions_gpu)
+external = det.external_contacts
+# Consume external.counts, external.vt_query, external.vt_target,
+# external.ee_query and external.ee_target on the same stream.
+```
+
+The [split API's body and budget rules](split.md) apply. Body IDs are fixed
+within a trajectory. Filtering occurs before candidate insertion. Both searches
+share input positions and common topology, with independent histories, backend
+tables and device outputs. The submitting stream waits for the second stream
+before consuming results. Pass `parallel=False` to run on one stream.
+Warm up and reset before graph capture, as above. Omit one search to disable
+it. `det.detect(numpy_positions)` and `det.pairs()` return two (VT, EE) pairs,
+with `None` for a disabled search. No native shared library is needed.
+
+## Accuracy options
+
+- Hash `frontier=True` selects the closest unvisited edge and expands its
+  four wings three times. It costs additional lane exchanges. The benchmark
+  name is `warp-frontier`.
+- Meshlet `high_recall=True` (or `meshlet_high_recall=True` on a split
+  SearchConfig) refreshes spatial VT contacts every call. On EE discovery
+  steps it also traverses the current triangle boxes for each query edge,
+  so it can recover an edge pair even when neither endpoint supplies a VT
+  seed. EE reuse retains the configured stride and motion triggers. This
+  more expensive Warp policy differs from the native CUDA high preset.
+  Compare `meshlet-warp-high` and `meshlet-high` in the runner.
+
+## Refitted BVH8
+
+```python
+from bvh8_warp import WarpBVH8CollisionDetector
+
+detector = WarpBVH8CollisionDetector(rest_positions, faces, query_radius=0.0075, top_k=8)
+detector.encode(positions_gpu)
+```
+
+Use the same device arrays, output buffers and graph procedure as above.
+The detector groups Morton-ordered triangles and edges into separate eight-way
+trees once. Every call refits both trees to current positions. Each query
+traverses all nodes that could beat its current distance bound, using one
+byte of pending child bits per level. There is no temporal reuse or stride.
+A distorted rest ordering can increase traversal cost.
+
+The search is exhaustive under the Warp FP32 distance and exclusion rules.
+Results remain capped at K per owner. FP32 arithmetic and ties near the cutoff
+can produce differences from the double-precision oracle. This is discrete
+proximity detection and does not guarantee intersection-free motion.
+
+```sh
+bash scripts/score_warp.sh --top-k 4 --backends warp-bvh8 bvh8 --repeats 3
+bash scripts/score_warp.sh --top-k 8 --backends warp-bvh8 bvh8 --repeats 3
 ```

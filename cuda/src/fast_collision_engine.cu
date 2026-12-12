@@ -123,6 +123,19 @@ public:
     uint32_t* d_edgeAdj8 = nullptr;
     uint32_t* d_vertFace2 = nullptr;
 
+    // ST-kNN on an ID-shuffled mesh (CollisionMesh::wantsStRemap) runs on a copy of its tables
+    // renumbered in Morton order, as the Metal engine does. Then the ST-kNN-only tables above
+    // (vertGraph8, faceAdj4, faceEdges, edgeAdj8, vertFace2) hold the copy, and these hold the
+    // rest of it; they are null otherwise.
+    bool      stRemap = false;
+    uint32_t* d_remapFaces = nullptr;
+    uint32_t* d_remapEdges = nullptr;
+    uint4*    d_remapVertAdj = nullptr;   // renumbered vertAdjFull rows
+    uint32_t* d_remapVertPerm = nullptr;
+    uint32_t* d_remapFacePerm = nullptr;
+    uint32_t* d_remapEdgePerm = nullptr;
+    float*    d_remapPos = nullptr;
+
     // ST-kNN state buffers
     uint32_t* d_faceHashCount = nullptr;
     uint32_t* d_faceHashSlots = nullptr;
@@ -256,12 +269,6 @@ public:
         if (cudaEventCreate(&evStart) != cudaSuccess) return;
         if (cudaEventCreate(&evStop) != cudaSuccess) return;
 
-#ifdef FCD_SPLIT
-        if (config.backend == FCD_BACKEND_ST_KNN) {
-            d_bodyIds = uploadDevice(bodyIds);
-            if (!d_bodyIds) return;
-        }
-#endif
         // Upload static mesh topology
         d_faces      = uploadDevice(mesh.faces);
         d_edges      = uploadDevice(mesh.edges);
@@ -313,9 +320,6 @@ public:
         ScopedCudaDevice guard(deviceId);
         if (stream) (void)cudaStreamSynchronize(stream);
         meshletKnn.reset();
-#ifdef FCD_SPLIT
-        cudaFree(d_bodyIds);
-#endif
         cudaFree(d_faces);
         cudaFree(d_edges);
         cudaFree(d_vertAdj8);
@@ -365,12 +369,22 @@ public:
     }
 
     void releaseSt() {
+#ifdef FCD_SPLIT
+        release(d_bodyIds);
+#endif
         release(d_vertGraph8);
         release(d_vertAdj8Compact);
         release(d_faceAdj4);
         release(d_faceEdges);
         release(d_edgeAdj8);
         release(d_vertFace2);
+        release(d_remapFaces);
+        release(d_remapEdges);
+        release(d_remapVertAdj);
+        release(d_remapVertPerm);
+        release(d_remapFacePerm);
+        release(d_remapEdgePerm);
+        release(d_remapPos);
         release(d_faceHashCount);
         release(d_faceHashSlots);
         release(d_stFaceGeo);
@@ -439,13 +453,41 @@ public:
 
     bool initSt() {
         const uint32_t v = mesh.vertexCount, f = mesh.faceCount, e = mesh.edgeCount;
-        d_vertGraph8 = uploadDevice(mesh.vertGraph8);
-        d_faceAdj4   = uploadDevice(mesh.faceAdj4);
-        d_faceEdges  = uploadDevice(mesh.faceEdges);
-        d_edgeAdj8   = uploadDevice(mesh.edgeAdj8);
-        d_vertFace2  = uploadDevice(mesh.vertFace2);
+        stRemap = mesh.wantsStRemap();
+        StRemap remap;
+        if (stRemap) remap = mesh.buildStRemap();
 
-        canCompactVertAdj8 = !ringMore;  // 16-bit deltas cannot hold the overflow offset
+#ifdef FCD_SPLIT
+        if (stRemap) {
+            std::vector<uint32_t> remapBody(v);
+            for (uint32_t i = 0; i < v; ++i) remapBody[i] = bodyIds[remap.vertPerm[i]];
+            d_bodyIds = uploadDevice(remapBody);
+        } else {
+            d_bodyIds = uploadDevice(bodyIds);
+        }
+        if (!d_bodyIds) return false;
+#endif
+
+        d_vertGraph8 = uploadDevice(stRemap ? remap.vertGraph8 : mesh.vertGraph8);
+        d_faceAdj4   = uploadDevice(stRemap ? remap.faceAdj4 : mesh.faceAdj4);
+        d_faceEdges  = uploadDevice(stRemap ? remap.faceEdges : mesh.faceEdges);
+        d_edgeAdj8   = uploadDevice(stRemap ? remap.edgeAdj8 : mesh.edgeAdj8);
+        d_vertFace2  = uploadDevice(stRemap ? remap.vertFace2 : mesh.vertFace2);
+
+        if (stRemap) {
+            d_remapFaces    = uploadDevice(remap.faces);
+            d_remapEdges    = uploadDevice(remap.edges);
+            d_remapVertPerm = uploadDevice(remap.vertPerm);
+            d_remapFacePerm = uploadDevice(remap.facePerm);
+            d_remapEdgePerm = uploadDevice(remap.edgePerm);
+            std::vector<uint4> remapAdj4(remap.vertAdjFull.size() / 4);
+            std::memcpy(remapAdj4.data(), remap.vertAdjFull.data(), remapAdj4.size() * sizeof(uint4));
+            d_remapVertAdj  = uploadDevice(remapAdj4);
+            d_remapPos      = allocDevice<float>(std::max<size_t>(1, static_cast<size_t>(v) * 3u));
+        }
+        // 16-bit deltas cannot hold the overflow offset. The Morton copy keeps the 32-bit rows: with
+        // the deltas, st_prop_ee ran up to 28% slower on a V100 (10K Unstructured Fold).
+        canCompactVertAdj8 = !ringMore && !stRemap;
         std::vector<uint4> vertAdjCompact(std::max<size_t>(1, v), make_uint4(0x80008000u, 0x80008000u, 0x80008000u, 0x80008000u));
         auto packI16Pair = [](int16_t a, int16_t b) -> uint32_t {
             return static_cast<uint32_t>(static_cast<uint16_t>(a))
@@ -510,7 +552,9 @@ public:
             !d_vtCandA || !d_vtCandB || !d_eeCandA || !d_eeCandB ||
             !d_vtRevA || !d_vtRevB || !d_eeRevA || !d_eeRevB ||
             !d_stPrevPos4 || !d_stDoHashFlag ||
-            !d_stLongState || !d_stLongEdgeQueue || (canCompactVertAdj8 && !d_vertAdj8Compact)) return false;
+            !d_stLongState || !d_stLongEdgeQueue || (canCompactVertAdj8 && !d_vertAdj8Compact) ||
+            (stRemap && (!d_remapFaces || !d_remapEdges || !d_remapVertAdj ||
+                         !d_remapVertPerm || !d_remapFacePerm || !d_remapEdgePerm || !d_remapPos))) return false;
         return resetSt() && cudaOk(cudaStreamSynchronize(stream));
     }
 
@@ -939,21 +983,28 @@ public:
         uint32_t*       eeRevIn  = ping ? d_eeRevA : d_eeRevB;
         uint32_t*       eeRevOut = ping ? d_eeRevB : d_eeRevA;
 
-        const void* stAdjPtr = canCompactVertAdj8
-            ? static_cast<const void*>(d_vertAdj8Compact)
-            : static_cast<const void*>(d_vertAdj8);
+        const void* stAdjPtr = canCompactVertAdj8 ? static_cast<const void*>(d_vertAdj8Compact)
+                             : stRemap ? static_cast<const void*>(d_remapVertAdj)
+                                       : static_cast<const void*>(d_vertAdj8);
+        StRemapBuffers remap;
+        if (stRemap) {
+            remap.vertPerm = d_remapVertPerm;
+            remap.facePerm = d_remapFacePerm;
+            remap.edgePerm = d_remapEdgePerm;
+            remap.pos = d_remapPos;
+        }
         const cudaError_t err = launchStKnn(
             stU, cflCheck, forgetBuild, canCompactVertAdj8, ringMore, stFastBudget,
             d_pos, d_stPrevPos4, d_stDoHashFlag,
             d_stLongState, d_stLongEdgeQueue,
-            d_faces, d_edges,
+            stRemap ? d_remapFaces : d_faces, stRemap ? d_remapEdges : d_edges,
             d_vertGraph8, stAdjPtr, d_faceAdj4, d_faceEdges, d_edgeAdj8, d_vertFace2,
             d_faceHashCount, d_faceHashSlots,
             d_stFaceGeo, d_stEdgeGeo,
             vtIn, vtOut, eeIn, eeOut,
             vtRevIn, vtRevOut, eeRevIn, eeRevOut,
             d_counters, d_vtV, d_vtF, d_ee0, d_ee1,
-            targetStream
+            remap, targetStream
         );
         return cudaOk(err) ? 1 : -1;
     }

@@ -24,8 +24,8 @@ case "${FCD_ST_KNN_SLOTS:-4}" in
     4) ;;
     8)
         if [[ "${FCD_CUDA_NEDO:-0}" != 1 ]]; then
-            echo "FCD_ST_KNN_SLOTS=8 requires FCD_CUDA_NEDO=1" >&2
-            exit 2
+            # Matched Warp comparisons retain canonical lower-ID EE ownership.
+            EXTRA_FLAGS+=(-DFCD_BVH_TOP_K=8)
         fi
         OUT_DIR="${OUT_DIR}-k8"
         EXTRA_FLAGS+=(-DFCD_ST_KNN_SLOTS=8)

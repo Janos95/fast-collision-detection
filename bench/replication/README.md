@@ -68,6 +68,14 @@ run fails validation.
   `meshlet-knn` repeat exactly from run to run and agree between the M5 and
   M4 Pro. The M2 Max values differ from those in three scenes each, by at
   most 0.003 points.
+- The M5 Pro, RTX 5090, and H20 groups are independent three-run replications
+  from a clean checkout of `85b612a9297ec6c8bf7c4688f48cd4074d34f036`. The
+  M5 Pro runs were collected on AC power (low-power mode off) with no other
+  GPU workloads running (run 1 shows higher variance on `st-knn (hash s=2)`).
+  The RTX 5090 and H20 runs were collected in Linux containers with no other
+  workload on the GPU using `scripts/build_cuda.sh`
+  (`FCD_CUDA_ARCH=sm_120` and `sm_90`, respectively) and
+  `fcd-bench-cuda --device-only --json`.
 - The BVH8 mode called `exact` performs a full traversal at every step.
   The displayed 100.0% hides small disagreements with the CPU reference.
   On 32K Two-Layer Shear, for example, the first M5 run has 99.9856% critical
@@ -80,3 +88,6 @@ run fails validation.
 | [RTX](results/rtx) | NVIDIA RTX PRO 6000 Blackwell Server Edition, Linux, CUDA 12.8.93, driver 580.159.04 | CUDA device-only, sm_120 |
 | [M4 Pro](results/m4pro) | Apple M4 Pro (14 CPU / 20 GPU cores), macOS 27.2, Swift 6.4.2 | Release Metal |
 | [M2 Max](results/m2max) | Apple M2 Max (12 CPU / 38 GPU cores), macOS 27.2.1, Swift 6.4.2 | Release Metal |
+| [M5 Pro](results/m5pro) | Apple M5 Pro (18 CPU / 20 GPU cores, 64 GB), macOS 26.5, Swift 6.3.3 | Release Metal |
+| [RTX 5090](results/rtx5090) | NVIDIA GeForce RTX 5090 (32 GB, 575 W), Linux (Ubuntu 24.04.2 LTS container), CUDA 12.9.86, driver 570.153.02 | CUDA device-only, sm_120 |
+| [H20](results/h20) | NVIDIA H20 (96 GB, 500 W), Linux (Ubuntu 24.04.2 LTS container), CUDA 12.9.86, driver 535.183.06 | CUDA device-only, sm_90 |

@@ -46,6 +46,8 @@ BACKEND_MAP = {
 
 
 def _find_library() -> Path:
+    if "FCD_WARP_BUILD" in os.environ:
+        return Path(os.environ["FCD_WARP_BUILD"]).resolve() / "libFastCollisionCUDA.so"
     root = Path(__file__).resolve().parent.parent
     if sys.platform == "darwin":
         candidates = [

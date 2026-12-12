@@ -12,9 +12,10 @@ import statistics
 import numpy as np
 import warp as wp
 
+from bvh8_warp import WarpBVH8CollisionDetector
 from fast_collision_warp import WarpCollisionDetector
 from meshlet_knn_warp import WarpMeshletCollisionDetector
-from warp_benchmark import CudaBaseline, ReferenceSuite, pair_keys
+from warp_benchmark import BUILD, CudaBaseline, ReferenceSuite, pair_keys
 
 
 def cpu_state():
@@ -82,7 +83,7 @@ def time_first_frame(detector, frame):
     return statistics.median(samples)
 
 
-def check_pairs(vt, ee, faces, edges, vertex_count):
+def check_pairs(vt, ee, faces, edges, vertex_count, top_k=4):
     """Count illegal indices, incident pairs, duplicates, and noncanonical edges."""
     if (np.any(vt < 0) or np.any(ee < 0) or np.any(vt[:, 0] >= vertex_count)
             or np.any(vt[:, 1] >= len(faces)) or np.any(ee >= len(edges))):
@@ -92,13 +93,15 @@ def check_pairs(vt, ee, faces, edges, vertex_count):
     invalid += int(np.count_nonzero(np.any(first[:, :, None] == second[:, None, :], axis=(1, 2))))
     invalid += int(np.count_nonzero(ee[:, 0] >= ee[:, 1]))
     invalid += len(vt) - len(np.unique(pair_keys(vt))) + len(ee) - len(np.unique(pair_keys(ee)))
+    for pairs in (vt, ee):
+        invalid += int(np.maximum(np.bincount(pairs[:, 0]) - top_k, 0).sum())
     return invalid
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenes", nargs="*", type=int, default=list(range(13)))
-    parser.add_argument("--backends", nargs="+", choices=("warp", "warp-fast", "meshlet-warp", "st-knn", "bvh8"), default=["warp", "st-knn", "bvh8"])
+    parser.add_argument("--backends", nargs="+", choices=("warp-bvh8", "warp", "warp-fast", "warp-frontier", "meshlet-warp", "meshlet-warp-high", "meshlet-high", "st-knn", "meshlet-knn", "bvh8"), default=["warp", "st-knn", "bvh8"])
     parser.add_argument("--skip-quality", action="store_true")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--top-k", type=int, choices=(4, 8), default=4)
@@ -111,15 +114,16 @@ def main():
     wp.init()
     suite = ReferenceSuite()
     root = Path(__file__).resolve().parents[1]
-    sources = ["python/fast_collision_warp.py", "python/warp_collision_base.py", "python/warp_geometry.py", "python/warp_rest_topology.py",
-               "cuda/bench/main.cpp", "cuda/bench/oracle.hpp", "bench/scenes.hpp", ".build/cuda/libFastCollisionCUDA.so"]
-    report = {"device": wp.get_device("cuda").name, "warp": wp.__version__, "cpu_before": cpu_state(),
+    sources = ["python/bvh8_warp.py", "python/fast_collision_warp.py", "python/warp_collision_base.py", "python/warp_geometry.py", "python/warp_rest_topology.py",
+               "python/meshlet_knn_warp.py", "cuda/bench/warp_oracle.cpp", "cuda/bench/main.cpp", "cuda/bench/oracle.hpp", "bench/scenes.hpp", str(BUILD.resolve().relative_to(root) / "libFastCollisionCUDA.so")]
+    k = arguments.top_k
+    report = {"top_k": k, "device": wp.get_device("cuda").name, "warp": wp.__version__, "cpu_before": cpu_state(),
               "python": platform.python_version(), "measured_at": datetime.now(timezone.utc).isoformat(),
               "sha256": {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in sources},
               "timing": "median of 3, GPU graphs, steps >= 5, identical full trajectory per backend",
               "first_frame_timing": "median of 5 reset runs; GPU graph events; excludes compilation and construction",
               "scenes": []}
-    print("| Scene | Backend | ms/step | VT crit | EE crit | VT top4 | EE top4 | Bloat | Invalid |", flush=True)
+    print(f"| Scene | Backend | ms/step | VT crit | EE crit | VT top{k} | EE top{k} | Bloat | Invalid |", flush=True)
     print("|---|---|---:|---:|---:|---:|---:|---:|---:|", flush=True)
     for index in arguments.scenes:
         name, rest, faces, radius, frames, eval_steps = suite.scene(index)
@@ -127,14 +131,19 @@ def main():
         checker = suite.checker(rest, faces)
         detectors = {}
         for backend in arguments.backends:
-            if backend == "warp":
+            if backend == "warp-bvh8":
+                detectors[backend] = WarpBVH8CollisionDetector(rest, faces, radius, top_k=k)
+            elif backend == "warp":
                 detectors[backend] = WarpCollisionDetector(rest, faces, radius, top_k=arguments.top_k)
+            elif backend == "warp-frontier":
+                detectors[backend] = WarpCollisionDetector(rest, faces, radius, frontier=True, top_k=k)
             elif backend == "warp-fast":
                 detectors[backend] = WarpCollisionDetector(rest, faces, radius, merged_expansion=False, top_k=arguments.top_k)
-            elif backend == "meshlet-warp":
-                detectors[backend] = WarpMeshletCollisionDetector(rest, faces, radius, top_k=arguments.top_k)
+            elif backend in ("meshlet-warp", "meshlet-warp-high"):
+                detectors[backend] = WarpMeshletCollisionDetector(
+                    rest, faces, radius, top_k=k, high_recall=backend.endswith("-high"))
             else:
-                detectors[backend] = CudaBaseline(rest, faces, radius, backend=backend)
+                detectors[backend] = CudaBaseline(rest, faces, radius, backend=backend, top_k=k)
             np.testing.assert_array_equal(detectors[backend].edges, checker.edges)
         quality = {backend: [] for backend in detectors}
         invalid = {backend: 0 for backend in detectors}
@@ -142,11 +151,11 @@ def main():
         if not arguments.skip_quality:
             for step, frame in enumerate(gpu_frames):
                 if step in eval_steps:
-                    checker.evaluate(frames[step], radius)
+                    checker.evaluate(frames[step], radius, k)
                 for backend, detector in detectors.items():
                     detector.encode(frame)
                     vt, ee = detector.pairs()
-                    invalid[backend] += check_pairs(vt, ee, faces, checker.edges, len(rest))
+                    invalid[backend] += check_pairs(vt, ee, faces, checker.edges, len(rest), k)
                     vt_window, ee_window = windows[backend]
                     vt_window.append(pair_keys(vt))
                     ee_window.append(pair_keys(ee))
@@ -164,7 +173,7 @@ def main():
                    "quality_checked": not arguments.skip_quality, "invalid": None if arguments.skip_quality else invalid[backend]}
             if quality[backend]:
                 means = np.mean(quality[backend], axis=0)
-                row.update(dict(zip(("vt_crit", "ee_crit", "vt_top4", "ee_top4", "bloat", "vt_crit_1step", "ee_crit_1step", "vt_top4_1step", "ee_top4_1step"), means.tolist())))
+                row.update(dict(zip(("vt_crit", "ee_crit", f"vt_top{k}", f"ee_top{k}", "bloat", "vt_crit_1step", "ee_crit_1step", f"vt_top{k}_1step", f"ee_top{k}_1step"), means.tolist())))
                 print(f"| {name} | {backend} | {milliseconds:.4f} | {means[0]:.4%} | {means[1]:.4%} | {means[2]:.4%} | {means[3]:.4%} | {means[4]:.3f} | {invalid[backend]} |", flush=True)
             else:
                 print(f"| {name} | {backend} | {milliseconds:.4f} |", flush=True)

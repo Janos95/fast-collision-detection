@@ -115,6 +115,16 @@ __device__ __forceinline__ bool fcdRingHas(uint32_t vertex, uint4 r0, uint4 r1, 
     return false;
 }
 
+// Morton re-index for ST-kNN (CollisionMesh::buildStRemap): all null when off. When on, the topology
+// passed to launchStKnn is the renumbered copy, d_pos stays the caller's array, and pos receives it
+// in the new order each step.
+struct StRemapBuffers {
+    const uint32_t* vertPerm = nullptr;   // new vertex ID -> caller's
+    const uint32_t* facePerm = nullptr;
+    const uint32_t* edgePerm = nullptr;
+    float* pos = nullptr;                 // [V * 3]
+};
+
 cudaError_t launchStKnn(
     const StCudaParams& params,
     bool cflCheck,
@@ -152,6 +162,7 @@ cudaError_t launchStKnn(
     uint32_t* d_vtPairF,
     uint32_t* d_eePair0,
     uint32_t* d_eePair1,
+    const StRemapBuffers& remap,
     cudaStream_t stream
 );
 

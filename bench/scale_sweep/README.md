@@ -99,11 +99,15 @@ scene doesn't change.
 most likely because the 6 cm slide matters less on a bigger sheet, so more of the two halves
 overlap. Its recall shifts between 8K and 32K, then stays within 0.25 points up to 512K.
 
-**CUDA `st-knn` cares about vertex order.** With shuffled IDs it is 1.1–1.7× slower up to 32K,
-2.5–4.0× slower at 128K and 4.0–7.0× slower at 512K. From 128K on, it is slower than exact `bvh8` on
-the same shuffled mesh. `bvh8` and `meshlet-knn` build their own spatial order at setup and stay
-within 1.9× and 1.4×. Metal `st-knn` re-indexes meshes like this into Morton order at setup
-(`stRemap` in `FastCollisionEngine.swift`), but `cuda/src` doesn't have that yet.
+**CUDA `st-knn` cared about vertex order.** In the tables above, with shuffled IDs it is 1.1–1.7×
+slower up to 32K, 2.5–4.0× slower at 128K and 4.0–7.0× slower at 512K. From 128K on, it is slower
+than exact `bvh8` on the same shuffled mesh. `bvh8` and `meshlet-knn` build their own spatial order
+at setup and stay within 1.9× and 1.4×. Since then CUDA `st-knn` re-indexes meshes like this into
+Morton order at setup, as Metal does (`CollisionMesh::buildStRemap`, `stRemap` in
+`FastCollisionEngine.swift`). Re-run with it (end of each results file), the shuffled mesh is at
+most 1.3× slower up to 32K, 1.2–1.4× slower at 128K and 1.2–1.9× slower at 512K. What's left isn't
+the layout: forcing the re-index on the row-major shear changes its time by -12% to +6%. It comes
+from the EE side test, which still compares the caller's IDs (#69).
 
 **Shuffled IDs also cost some EE recall**, by about the same amount at every size. This is the
 ID-order dependence from #69. EE critical recall drops from 100% to 99.4–99.7% for `st-knn` at
