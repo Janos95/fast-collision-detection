@@ -1,6 +1,6 @@
 # Separate self and external contact caches
 
-**Four slots per class protect contacts a grasp can use. A single list of eight can cover more critical pairs overall.** This experiment compares the two policies for CUDA STNC-Hash and both STNC-Meshlet presets. It builds on [the boundary scenes](../rigid_deformable/README.md) and [the two-sided pinch](../rigid_deformable/BUDGET.md) from [#144](https://github.com/LuckyIYI/fast-collision-detection/pull/144) and [#166](https://github.com/LuckyIYI/fast-collision-detection/pull/166). It leaves the public API, default policies and scoring oracle unchanged.
+**Four slots per class protect contacts a grasp can use. A single list of eight can cover more critical pairs overall.** This experiment compares the two policies for CUDA STNC-Hash and both STNC-Meshlet presets. It builds on [the boundary scenes](../rigid_deformable/README.md) and [the two-sided pinch](../rigid_deformable/BUDGET.md) from [#144](https://github.com/LuckyIYI/fast-collision-detection/pull/144) and [#166](https://github.com/LuckyIYI/fast-collision-detection/pull/166). For solver use, the [optional CUDA interface](../../docs/split.md) exposes both searches. The results here use the fixed-label benchmark builds.
 
 ![Meshlet coverage and closed-loop slip](../../paper/figures/body_caches.png)
 
