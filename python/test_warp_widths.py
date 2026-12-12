@@ -77,3 +77,17 @@ def test_frontier(k):
         assert np.all(ee[:, 0] < ee[:, 1])
         assert np.bincount(ee[:, 0]).max() == k
         assert len(np.unique(ee, axis=0)) == len(ee)
+
+
+@pytest.mark.parametrize("k", [4, 8])
+def test_meshlet_spatial_recovery(k):
+    # Two edges cross away from either endpoint in the current frame.
+    p = np.array([[-1, 0, 0], [1, 0, 0], [-1, -.1, 0],
+                  [0, -1, .001], [0, 1, .001], [.1, -1, .001]], np.float32)
+    f = np.arange(6, dtype=np.int32).reshape(-1, 3)
+    d = WarpMeshletCollisionDetector(p * .001, f, top_k=k, stride=3, high_recall=True)
+    for expected in (1, 0, 0, 1):
+        _, ee = d.detect(p)
+        assert d.state.numpy()[2] == expected
+        assert np.any((ee[:, 0] == 0) & (ee[:, 1] == 3))
+        assert len(np.unique(ee, axis=0)) == len(ee)
