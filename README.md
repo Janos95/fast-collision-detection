@@ -163,6 +163,35 @@ Each search reserves its own four or eight slots per query. Omit either search
 to disable it. See [split search usage](docs/split.md) for the CUDA stream API,
 output sizes, and how labels affect exclusions.
 
+### Indexed segments (optional Linux CUDA)
+
+Use the standalone [segment API](cuda/include/fast_collision_segments.h) for
+polylines or arbitrary indexed edges. It takes two vertex indices and one
+radius per segment. No faces are required.
+
+```bash
+bash scripts/build_cuda_segments.sh --test
+```
+
+Link against `.build/cuda-segments/libFastCollisionSegmentsCUDA.so`. The
+test compares CUDA results with a brute-force CPU reference and exercises
+CUDA Graph replay, count-only queries, and output truncation.
+
+* Create a handle with host endpoint indices, finite nonnegative radii and
+  optional **per-segment** body labels. With labels, only different bodies
+  interact. Segments sharing a vertex index are always excluded.
+* Enqueue detection with packed, finite float XYZ positions on the device.
+  The detector rebuilds a Morton-ordered bounding volume hierarchy and tests
+  segment distances against the sum of the radii. Tangency counts as contact.
+  Zero-length segments act as points. This is a discrete test at the supplied
+  positions, with floating-point limitations near the contact threshold.
+* Read the device count after stream completion. When it exceeds capacity,
+  rerun with more space for the complete set. A zero-capacity call returns
+  only the required size. Pair IDs refer to the original segment order.
+* Create and destroy outside graph capture. Keep the handle and device
+  buffers alive through graph replay. Use separate handles for concurrent
+  streams and drain pending work before destruction.
+
 ## Pure Warp backend
 
 `python/fast_collision_warp.py` implements spatio-temporal top-four collision detection with Warp kernels. It supports device arrays, CUDA Graph replay, and compact device output without a custom C++ extension. Python 3.11+ and Warp 1.20+ are required.
