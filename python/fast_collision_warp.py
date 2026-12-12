@@ -11,7 +11,7 @@ serial variant exists to check recall without a GPU; the detector itself is CUDA
 """
 import numpy as np
 import warp as wp
-from warp_collision_base import (CollisionMesh, ring_type, CREASE_SQUARED, Ring, Rings, accepts, load_ring, ring_contains, box_distance_squared)
+from warp_collision_base import (CollisionMesh, face_edge_ids, ring_type, CREASE_SQUARED, Ring, Rings, accepts, load_ring, ring_contains, box_distance_squared)
 from warp_geometry import (
     triangle_distance_squared,
     edge_distance_squared,
@@ -1048,26 +1048,31 @@ edge_st_fast_k8_kernel = make_edge_k8_kernel(False)
 
 
 def propagation_topology(faces, edges):
-    edge_map = {tuple(edge): index for index, edge in enumerate(edges)}
-    face_edges = np.asarray([[edge_map[tuple(sorted((face[i], face[(i+1)%3])))] for i in range(3)] for face in faces], np.int32)
+    face_edges = face_edge_ids(faces, edges)
     incident_faces = [[] for _ in edges]
-    for face, face_edge in enumerate(face_edges):
+    sides = face_edges.tolist()
+    for face, face_edge in enumerate(sides):
         for edge in face_edge:
             incident_faces[edge].append(face)
     face_neighbors = np.full((len(faces), 4), -1, np.int32)
-    for face, face_edge in enumerate(face_edges):
+    for face, face_edge in enumerate(sides):
         neighbors = list(dict.fromkeys(other for edge in face_edge for other in incident_faces[edge] if other != face))[:4]
         face_neighbors[face, :len(neighbors)] = neighbors
+
+    # Follow the first direct neighbor with a usable two-hop jump. Read
+    # exclusively from the original table so earlier writes cannot propagate.
     direct = face_neighbors.copy()
-    for face, neighbors in enumerate(direct):
-        if neighbors[3] < 0:
-            for neighbor in neighbors:
-                if neighbor < 0:
-                    continue
-                jumps = [other for other in direct[neighbor] if other >= 0 and other != face and other not in neighbors]
-                if jumps:
-                    face_neighbors[face, np.count_nonzero(neighbors >= 0)] = jumps[0]
-                    break
+    free = np.sum(direct >= 0, axis=1)
+    for slot in range(3):
+        rows = np.flatnonzero((free < 4) & (direct[:, slot] >= 0))
+        candidates = direct[direct[rows, slot]]
+        valid = (candidates >= 0) & (candidates != rows[:, None])
+        for j in range(3):
+            valid &= candidates != direct[rows, j, None]
+        found = np.flatnonzero(valid.any(axis=1))
+        chosen = rows[found]
+        face_neighbors[chosen, free[chosen]] = candidates[found, valid[found].argmax(axis=1)]
+        free[chosen] = 4
     return face_edges, face_neighbors
 
 
