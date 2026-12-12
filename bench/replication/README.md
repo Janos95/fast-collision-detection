@@ -62,6 +62,12 @@ run fails validation.
 - The M4 Pro group is an independent replication with one batch of three runs.
   Ordinary desktop applications were open during the runs, at a few percent
   CPU each, so treat its ranges as an upper bound on an idle machine.
+- The M2 Max group is an independent replication with one batch of three runs
+  on AC power. The CPU was 91–95% idle before each run. In the three Metal
+  groups, the recall columns of `bvh8 (amort, s=2)` and the VT columns of
+  `meshlet-knn` repeat exactly from run to run and agree between the M5 and
+  M4 Pro. The M2 Max values differ from those in three scenes each, by at
+  most 0.003 points.
 - The BVH8 mode called `exact` performs a full traversal at every step.
   The displayed 100.0% hides small disagreements with the CPU reference.
   On 32K Two-Layer Shear, for example, the first M5 run has 99.9856% critical
@@ -73,3 +79,4 @@ run fails validation.
 | [M5](results/m5) | Apple M5, macOS 26.7.1, Swift 6.3.3 | Release Metal |
 | [RTX](results/rtx) | NVIDIA RTX PRO 6000 Blackwell Server Edition, Linux, CUDA 12.8.93, driver 580.159.04 | CUDA device-only, sm_120 |
 | [M4 Pro](results/m4pro) | Apple M4 Pro (14 CPU / 20 GPU cores), macOS 27.2, Swift 6.4.2 | Release Metal |
+| [M2 Max](results/m2max) | Apple M2 Max (12 CPU / 38 GPU cores), macOS 27.2.1, Swift 6.4.2 | Release Metal |
