@@ -524,7 +524,7 @@ All three runs at 256 still overflow at sampled frame ends, while all three at 5
 
 \begin{table*}[t]
   \centering
-  \caption{\textbf{Triangle shape in the Newton VBD closed loop (NVIDIA~A10, about 32{,}000 vertices).} Crumple (120 frames): runs with any penetration out of all runs, with the worst run's peak count in parentheses. Twist (800 frames): the peak count of the worse of two runs (one for Newton). $r/h$ is the search radius over each sheet's own mean edge length at rest. In the native Newton sliver crumple the sum of excess row entries sampled at frame ends was 7{,}877. The A10 log omits row capacity.}
+  \caption{\textbf{Triangle shape in the Newton VBD closed loop (NVIDIA~A10, about 32{,}000 vertices).} Crumple (120 frames): runs with any penetration out of all runs, with the worst run's peak count in parentheses. Twist (800 frames): the peak count of the worse of two runs (one for Newton). $r/h$ is the search radius over each sheet's own mean edge length at rest. In the native Newton sliver crumple the sum of excess row entries sampled at frame ends was 7{,}877. The A10 log omits row capacity. The eight-slot \STNCMeshlet{} row was rerun at commit \code{5d8340f}, after the duplicate-pair fix.}
   \label{tab:vbd-shapes}
   \small
   \begin{tabular}{@{}lrrrrrrrr@{}}
@@ -538,7 +538,7 @@ All three runs at 256 still overflow at sampled frame ends, while all three at 5
     \midrule
     BVH8 exact (8) & 0 / 8 & 0 / 8 & 1 / 8 (4) & 8 / 8 (161) & 17 & 19 & 16 & 0 \\
     \STNCHash{} (8) & 0 / 8 & 0 / 8 & 0 / 8 & 8 / 8 (313) & 19 & 3 & 30 & 0 \\
-    \STNCMeshlet{}, high recall (8) & 0 / 8 & 0 / 8 & 4 / 8 (38) & 8 / 8 (447) & 20 & 5 & 23 & 0 \\
+    \STNCMeshlet{}, high recall (8) & 0 / 8 & 0 / 8 & 4 / 8 (30) & 8 / 8 (320) & 16 & 5 & 11 & 0 \\
     \midrule
     BVH8 exact (4) & 1 / 8 (4) & 0 / 8 & 0 / 8 & 8 / 8 (250) & 281 & 341 & 424 & 120 \\
     \STNCHash{} (4) & 3 / 8 (10) & 1 / 8 (2) & 1 / 8 (12) & 8 / 8 (462) & 422 & 411 & 565 & 195 \\
