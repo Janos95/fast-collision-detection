@@ -41,6 +41,11 @@ ARMS = {
     "st-knn": dict(backend="st-knn", hash_stride=2),
     "meshlet-high": dict(backend="meshlet-knn", meshlet_high_recall=True),
     "meshlet": dict(backend="meshlet-knn"),
+    "warp-hash": dict(backend="hash"),
+    "warp-frontier": dict(backend="hash", frontier=True),
+    "warp-meshlet": dict(backend="meshlet"),
+    "warp-meshlet-high": dict(backend="meshlet", high_recall=True),
+
 }
 
 
@@ -81,12 +86,24 @@ def fill_rows(
 class SwappedDetector:
     """Answers the solver's self-contact queries with a fast-collision-detection backend."""
 
-    def __init__(self, solver, model, arm, rounds):
+    def __init__(self, solver, model, arm, rounds, warp_k=4):
         self.solver, self.device, self.rounds = solver, model.device, rounds
         self.radius = solver._self_contact_query_radius
-        self.det = CollisionDetector(
-            model.particle_q.numpy(), model.tri_indices.numpy(), query_radius=self.radius, **ARMS[arm]
-        )
+        rest, faces = model.particle_q.numpy(), model.tri_indices.numpy()
+        if arm.startswith("warp-"):
+            from fast_collision_warp import WarpCollisionDetector
+            from meshlet_knn_warp import WarpMeshletCollisionDetector
+
+            options = ARMS[arm].copy()
+            detector = WarpCollisionDetector if options.pop("backend") == "hash" else WarpMeshletCollisionDetector
+            self.det = detector(rest, faces, self.radius, device=self.device, top_k=warp_k, **options)
+            self.vt = self.det.vt_query, self.det.vt_target
+            self.ee = self.det.ee_query, self.det.ee_target
+            self.counters = self.det.counts
+            self.search = self.det.encode
+        else:
+            self.det = CollisionDetector(rest, faces, query_radius=self.radius, **ARMS[arm])
+            self.search = self.search_cuda if self.device.is_cuda else self.search_host
         # Newton numbers the edges differently.
         theirs = {tuple(sorted(e)): i for i, e in enumerate(model.edge_indices.numpy()[:, 2:4].tolist())}
         remap = [theirs[tuple(sorted(e))] for e in self.det.edges.tolist()]
@@ -95,14 +112,15 @@ class SwappedDetector:
             return wp.zeros(size, dtype=wp.int32, device=self.device)
 
         self.remap = wp.array(remap, dtype=wp.int32, device=self.device)
-        self.vt = ints(self.det.max_vt_pairs), ints(self.det.max_vt_pairs)
-        self.ee = ints(self.det.max_ee_pairs), ints(self.det.max_ee_pairs)
-        self.counters = ints(2)
-        if self.device.is_cuda:
-            encode = self.det._lib.fcd_cuda_encode_detect
-            encode.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_float, *[ctypes.c_void_p] * 5,
-                               ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p]  # fmt: skip
-            encode.restype = ctypes.c_int32
+        if not arm.startswith("warp-"):
+            self.vt = ints(self.det.max_vt_pairs), ints(self.det.max_vt_pairs)
+            self.ee = ints(self.det.max_ee_pairs), ints(self.det.max_ee_pairs)
+            self.counters = ints(2)
+            if self.device.is_cuda:
+                encode = self.det._lib.fcd_cuda_encode_detect
+                encode.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_float, *[ctypes.c_void_p] * 5,
+                                   ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p]  # fmt: skip
+                encode.restype = ctypes.c_int32
         solver._collision_detection_penetration_free = self.detect
 
     def detect(self, state, *, reset_reference=True):
@@ -112,7 +130,7 @@ class SwappedDetector:
             s.pos_prev_collision_detection.assign(state.particle_q)
             s.particle_displacements.zero_()
         for _ in range(self.rounds):
-            (self.search_cuda if self.device.is_cuda else self.search_host)(state.particle_q)
+            self.search(state.particle_q)
         info = s.trimesh_collision_info
         for is_edge, pair, rows, offsets, sizes, counts in (
             (0, self.vt, info.vertex_colliding_triangles, info.vertex_colliding_triangles_offsets,
@@ -378,7 +396,7 @@ class Simulation:
             collision_frequency={SELF_CONTACT: 1} if opt.per_iteration else None,
             collision_frequency_type={SELF_CONTACT: Schedule.ITERATIONS} if opt.per_iteration else None,
         )
-        self.swapped = SwappedDetector(self.solver, model, arm, opt.rounds) if ARMS[arm] else None
+        self.swapped = SwappedDetector(self.solver, model, arm, opt.rounds, getattr(opt, "warp_k", 4)) if ARMS[arm] else None
         self.pipeline = newton.CollisionPipeline(model)
         self.contacts = self.pipeline.contacts()
         self.state, self.other, self.control = model.state(), model.state(), model.control()
@@ -467,6 +485,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--scene", nargs="+", default=list(SCENES), choices=list(SCENES))
     p.add_argument("--arm", nargs="+", default=["newton", "bvh8", "st-knn", "meshlet-high", "meshlet"], choices=list(ARMS))
+    p.add_argument("--warp-k", type=int, choices=[4, 8], default=4, help="slot count for pure Warp arms only")
     p.add_argument("--n", type=int, default=50, help="vertices along each side of a sheet")
     p.add_argument("--size", type=float, default=1.0, help="side of a sheet [m]")
     p.add_argument("--mesh", default="right", choices=["right", "equilateral", "sliver", "graded"], help="triangle shape")
@@ -493,7 +512,11 @@ def main():
     setup |= dict(mean_edge=edge, radius=MARGIN + opt.gap)
     for scene in opt.scene:
         for arm in opt.arm:
+            if arm.startswith("warp-") and not wp.get_device(opt.device).is_cuda:
+                p.error("Pure Warp arms require CUDA")
             result = (measure_time if opt.timing is not None else measure_penetration)(scene, arm, opt)
+            if arm.startswith("warp-"):
+                result["warp_k"] = opt.warp_k
             with (opt.out / "results.jsonl").open("a") as f:
                 f.write(json.dumps({"scene": scene, "arm": arm, **setup, **result}) + "\n")
             result.pop("penetrations", None)

@@ -84,3 +84,29 @@ detection of each frame**. It can count a pair repeatedly and misses any
 overflow confined to earlier detections. A zero crossing count alone cannot
 verify adequate buffer capacity. These three trials per setting characterize
 this scene and software stack only.
+
+### Pure Warp arms and independent worlds
+
+With the same Newton and Warp versions, run the solver directly against the
+Warp device buffers. These arms need a CUDA device but no compiled project
+library. The default arm list is unchanged. `--warp-k` only sets the Warp width.
+
+```sh
+python bench/closed_loop/closed_loop.py --device cuda:0 --scene crumple --n 64 \
+    --frames 60 --warp-k 8 --arm warp-hash warp-frontier warp-meshlet warp-meshlet-high
+```
+
+For detector throughput alone, build the Suite v3 bridge with
+`bash scripts/build_warp_benchmark.sh` and run
+
+```sh
+python python/bench_warp_worlds.py --backend hash --worlds 1 4 16 --streams 4
+python python/bench_warp_worlds.py --backend meshlet --worlds 1 4 16 --streams 4
+```
+
+Each world has its own inputs, graph and detector. All replay the same trajectory
+prefix. The median GPU time per batch step includes stream synchronization and
+first discovery, excluding reset, construction, and validation. The last step
+checks pair legality and reports the minimum VT or EE Jaccard similarity to
+world zero. Hash insertion order can vary. Similarity measures repeatability,
+not recall. These numbers exclude the Newton solver.
