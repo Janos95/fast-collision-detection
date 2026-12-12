@@ -35,6 +35,8 @@ def shapes(tex):
                (r'\STNCMeshlet{}, high recall', 'meshlet-high', 'b07354e', [4, 8])]
     for label, arm, revision, sizes in methods:
         for k in sizes:
+            if arm == 'meshlet-high' and k == 8:
+                revision = '5d8340f'  # rerun after the duplicate vertex-triangle pair fix
             name = f'{label} ({k})' if k else label
             expected = []
             for scene, frames, ratio in [('crumple', 120, 1.2), ('twist', 800, .6)]:
