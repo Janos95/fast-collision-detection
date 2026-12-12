@@ -22,6 +22,8 @@ class Rings:
     neighbors: wp.array[ring_type]
     offsets: wp.array[int]
     overflow: wp.array[int]
+    labels: wp.array[int]
+    external: int
 
 
 @wp.struct
@@ -30,6 +32,8 @@ class Ring:
     vertex: int
     offsets: wp.array[int]
     overflow: wp.array[int]
+    labels: wp.array[int]
+    external: int
 
 
 @wp.func
@@ -39,11 +43,22 @@ def load_ring(rings: Rings, v: int):
     ring.direct = rings.neighbors[v]
     ring.offsets = rings.offsets
     ring.overflow = rings.overflow
+    ring.labels = rings.labels
+    ring.external = rings.external
     return ring
 
 
 @wp.func
+def accepts(query: Ring, other: int):
+    if query.labels.shape[0] == 0:
+        return True
+    return (query.labels[query.vertex] != query.labels[other]) == (query.external != 0)
+
+
+@wp.func
 def ring_contains(query: Ring, vertex: int):
+    if query.external != 0:
+        return False
     ring = query.direct
     if (ring[0] == vertex or ring[1] == vertex or ring[2] == vertex or ring[3] == vertex
             or ring[4] == vertex or ring[5] == vertex or ring[6] == vertex or ring[7] == vertex):
@@ -106,7 +121,7 @@ class CollisionMesh:
     # Only a subclass with serial CPU kernels may run on the CPU device.
     cpu_capable = False
 
-    def __init__(self, rest_positions, faces, query_radius=0.0075, device="cuda", top_k=4, stride=2):
+    def __init__(self, rest_positions, faces, query_radius=0.0075, device="cuda", top_k=4, stride=2, *, _shared=None):
         if not isinstance(top_k, (int, np.integer)) or top_k not in (4, 8):
             raise ValueError("top_k must be 4 or 8")
         if not isinstance(stride, (int, np.integer)) or not 1 <= stride <= 2**31 - 1:
@@ -130,16 +145,34 @@ class CollisionMesh:
             raise ValueError("The collision detector requires a CUDA device")
         self.query_radius = float(query_radius)
         self.vertex_count, self.face_count = len(positions), len(triangles)
-        self.edges, adjacency, offsets, overflow = build_topology(self.vertex_count, triangles, full=True)
-        self.edge_count = len(self.edges)
-        self.positions = wp.array(positions, dtype=wp.vec3, device=self.device)
-        self.faces = wp.array(triangles, dtype=wp.vec3i, device=self.device)
-        self.edge_vertices = wp.array(self.edges, dtype=wp.vec2i, device=self.device)
-        self.adjacency = wp.array(adjacency, dtype=ring_type, device=self.device)
         self.rings = Rings()
-        self.rings.neighbors = self.adjacency
-        self.rings.offsets = wp.array(offsets, dtype=int, device=self.device)
-        self.rings.overflow = wp.array(overflow, dtype=int, device=self.device)
+        if _shared is None:
+            self.edges, adjacency, offsets, overflow = build_topology(self.vertex_count, triangles, full=True)
+            self.edge_count = len(self.edges)
+            self.positions = wp.array(positions, dtype=wp.vec3, device=self.device)
+            self.faces = wp.array(triangles, dtype=wp.vec3i, device=self.device)
+            self.edge_vertices = wp.array(self.edges, dtype=wp.vec2i, device=self.device)
+            self.adjacency = wp.array(adjacency, dtype=ring_type, device=self.device)
+            self.rings.neighbors = self.adjacency
+            self.rings.offsets = wp.array(offsets, dtype=int, device=self.device)
+            self.rings.overflow = wp.array(overflow, dtype=int, device=self.device)
+            self.vertex_order = wp.array(spatial_order(positions), dtype=int, device=self.device)
+            self.edge_order = wp.array(spatial_order(positions[self.edges].mean(axis=1)), dtype=int, device=self.device)
+        else:
+            # Split searches share immutable topology and a single host upload buffer.
+            self.edges = _shared.edges
+            self.edge_count = _shared.edge_count
+            self.positions = _shared.positions
+            self.faces = _shared.faces
+            self.edge_vertices = _shared.edge_vertices
+            self.adjacency = _shared.adjacency
+            self.rings.neighbors = _shared.rings.neighbors
+            self.rings.offsets = _shared.rings.offsets
+            self.rings.overflow = _shared.rings.overflow
+            self.vertex_order = _shared.vertex_order
+            self.edge_order = _shared.edge_order
+        self.rings.labels = wp.empty(0, dtype=int, device=self.device)
+        self.rings.external = 0
         self.last_radius = wp.zeros(1, dtype=float, device=self.device)
         self.top_k = int(top_k)
         self.counts = wp.zeros(2, dtype=int, device=self.device)
@@ -147,8 +180,6 @@ class CollisionMesh:
         self.vt_target = wp.empty_like(self.vt_query)
         self.ee_query = wp.empty(self.top_k * self.edge_count, dtype=int, device=self.device)
         self.ee_target = wp.empty_like(self.ee_query)
-        self.vertex_order = wp.array(spatial_order(positions), dtype=int, device=self.device)
-        self.edge_order = wp.array(spatial_order(positions[self.edges].mean(axis=1)), dtype=int, device=self.device)
 
     def _validate_positions(self, positions, query_radius):
         if not isinstance(positions, wp.array):

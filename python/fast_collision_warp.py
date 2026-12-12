@@ -11,7 +11,7 @@ serial variant exists to check recall without a GPU; the detector itself is CUDA
 """
 import numpy as np
 import warp as wp
-from warp_collision_base import (CollisionMesh, ring_type, CREASE_SQUARED, Ring, Rings, load_ring, ring_contains, box_distance_squared)
+from warp_collision_base import (CollisionMesh, ring_type, CREASE_SQUARED, Ring, Rings, accepts, load_ring, ring_contains, box_distance_squared)
 from warp_geometry import (
     triangle_distance_squared,
     edge_distance_squared,
@@ -224,7 +224,7 @@ def evaluate_triangle(vertex: int, p: wp.vec3, ring: Ring, candidate: int,
     if distances[3] <= 0.0 or candidate < 0 or candidate == ids[0] or candidate == ids[1] or candidate == ids[2] or candidate == ids[3]:
         return ids, distances
     face = faces[candidate]
-    if vertex == face[0] or vertex == face[1] or vertex == face[2]:
+    if not accepts(ring, face[0]) or vertex == face[0] or vertex == face[1] or vertex == face[2]:
         return ids, distances
     a, b, c = positions[face[0]], positions[face[1]], positions[face[2]]
     if box_distance_squared(wp.min(a, wp.min(b, c)), wp.max(a, wp.max(b, c)), p, p) >= distances[3]:
@@ -250,7 +250,7 @@ def evaluate_edge(edge_id: int, edge: wp.vec2i, p: wp.vec3, q: wp.vec3, ring0: R
     if distances[3] <= 0.0 or candidate == ids[0] or candidate == ids[1] or candidate == ids[2] or candidate == ids[3]:
         return ids, distances
     other = edges[candidate]
-    if edge[0] == other[0] or edge[0] == other[1] or edge[1] == other[0] or edge[1] == other[1]:
+    if not accepts(ring0, other[0]) or edge[0] == other[0] or edge[0] == other[1] or edge[1] == other[0] or edge[1] == other[1]:
         return ids, distances
     a, b = positions[other[0]], positions[other[1]]
     if box_distance_squared(wp.min(a, b), wp.max(a, b), wp.min(p, q), wp.max(p, q)) >= distances[3]:
@@ -674,7 +674,7 @@ def evaluate_triangle8(vertex: int, p: wp.vec3, ring: Ring, candidate: int,
             or candidate == ids[4] or candidate == ids[5] or candidate == ids[6] or candidate == ids[7]):
         return ids, distances
     face = faces[candidate]
-    if vertex == face[0] or vertex == face[1] or vertex == face[2]:
+    if not accepts(ring, face[0]) or vertex == face[0] or vertex == face[1] or vertex == face[2]:
         return ids, distances
     a, b, c = positions[face[0]], positions[face[1]], positions[face[2]]
     if box_distance_squared(wp.min(a, wp.min(b, c)), wp.max(a, wp.max(b, c)), p, p) >= distances[7]:
@@ -702,7 +702,7 @@ def evaluate_edge8(edge_id: int, edge: wp.vec2i, p: wp.vec3, q: wp.vec3, ring0: 
             or candidate == ids[4] or candidate == ids[5] or candidate == ids[6] or candidate == ids[7]):
         return ids, distances
     other = edges[candidate]
-    if edge[0] == other[0] or edge[0] == other[1] or edge[1] == other[0] or edge[1] == other[1]:
+    if not accepts(ring0, other[0]) or edge[0] == other[0] or edge[0] == other[1] or edge[1] == other[0] or edge[1] == other[1]:
         return ids, distances
     a, b = positions[other[0]], positions[other[1]]
     if box_distance_squared(wp.min(a, b), wp.max(a, b), wp.min(p, q), wp.max(p, q)) >= distances[7]:
@@ -1046,9 +1046,9 @@ class WarpCollisionDetector(CollisionMesh):
     Use one detector per trajectory and stream. Call reset() before an independent
     run. Discrete contact selection does not support autodiff.
     """
-    def __init__(self, rest_positions, faces, query_radius=0.0075, device="cuda", merged_expansion=True, top_k=4, stride=2):
+    def __init__(self, rest_positions, faces, query_radius=0.0075, device="cuda", merged_expansion=True, top_k=4, stride=2, *, _shared=None):
         """`merged_expansion=False` skips the EE step-4 expansion from the merged list: faster, lower EE recall."""
-        super().__init__(rest_positions, faces, query_radius, device, top_k=top_k, stride=stride)
+        super().__init__(rest_positions, faces, query_radius, device, top_k=top_k, stride=stride, _shared=_shared)
         if not hasattr(self, "_kernels"):
             if self.top_k == 8:
                 self._kernels = (vertex_st_k8_kernel, edge_st_k8_kernel if merged_expansion else edge_st_fast_k8_kernel)

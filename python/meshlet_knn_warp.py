@@ -12,7 +12,7 @@ from warp_collision_base import (
     CollisionMesh,
     CREASE_SQUARED,
     box_distance_squared,
-    Ring, Rings, load_ring, ring_contains,
+    Ring, Rings, accepts, load_ring, ring_contains,
     ring_type,
     spatial_order,
 )
@@ -76,7 +76,7 @@ def ms_eval_tri(
             return ids, dists
     fv = slot_faces[cand_slot]
     a, b, c = fv[0], fv[1], fv[2]
-    if u0 == a or u0 == b or u0 == c:
+    if not accepts(ring0, a) or u0 == a or u0 == b or u0 == c:
         return ids, dists
     if is_virt and (u1 == a or u1 == b or u1 == c):
         return ids, dists
@@ -132,7 +132,7 @@ def ms_eval_edge(
         return ids, dists
     other = edges[cand]
     v0, v1 = other[0], other[1]
-    if u0 == v0 or u0 == v1 or u1 == v0 or u1 == v1:
+    if not accepts(ring0, v0) or u0 == v0 or u0 == v1 or u1 == v0 or u1 == v1:
         return ids, dists
     a, b = positions[v0], positions[v1]
     if box_distance_squared(wp.min(a, b), wp.max(a, b), e_lo, e_hi) >= dists[3]:
@@ -754,7 +754,7 @@ def ms_eval_tri8(
             return ids, dists
     fv = slot_faces[cand_slot]
     a, b, c = fv[0], fv[1], fv[2]
-    if u0 == a or u0 == b or u0 == c:
+    if not accepts(ring0, a) or u0 == a or u0 == b or u0 == c:
         return ids, dists
     if is_virt and (u1 == a or u1 == b or u1 == c):
         return ids, dists
@@ -826,7 +826,7 @@ def ms_eval_edge8(
         return ids, dists
     oe = edges[cand]
     v0, v1 = oe[0], oe[1]
-    if u0 == v0 or u0 == v1 or u1 == v0 or u1 == v1:
+    if not accepts(ring0, v0) or u0 == v0 or u0 == v1 or u1 == v0 or u1 == v1:
         return ids, dists
     a, b = positions[v0], positions[v1]
     if box_distance_squared(e_lo, e_hi, wp.min(a, b), wp.max(a, b)) >= dists[7]:
@@ -1198,8 +1198,8 @@ def ms_warp_ee_k8_kernel(
 class WarpMeshletCollisionDetector(CollisionMesh):
     """Pure-Warp meshlet-kNN proximity detector with 2-level broadphase and CFL reuse."""
 
-    def __init__(self, rest_positions, faces, query_radius=0.0075, device="cuda", top_k=4, stride=6):
-        super().__init__(rest_positions, faces, query_radius, device, top_k=top_k, stride=stride)
+    def __init__(self, rest_positions, faces, query_radius=0.0075, device="cuda", top_k=4, stride=6, *, _shared=None):
+        super().__init__(rest_positions, faces, query_radius, device, top_k=top_k, stride=stride, _shared=_shared)
         (
             slot_faces,
             slot_face_edges,

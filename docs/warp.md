@@ -152,3 +152,28 @@ Top-4 path stays in `.build/cuda`. Use the script when changing widths.
 The NeDO builds emit both EE orientations and are unsuitable for this comparison.
 The report records K and uses width-specific recall keys. The historical
 tables above measure Top-4.
+
+## Native Warp split detection
+
+```python
+from split_collision_warp import SearchConfig, WarpSplitCollisionDetector
+
+det = WarpSplitCollisionDetector(
+    rest_positions, faces, body_ids,
+    self_contact=SearchConfig("meshlet", k=4, stride=6),
+    external_contact=SearchConfig("hash", k=8, stride=1),
+)
+det.encode(positions_gpu)
+external = det.external_contacts
+# Consume external.counts, external.vt_query, external.vt_target,
+# external.ee_query and external.ee_target on the same stream.
+```
+
+The [split API's body and budget rules](split.md) apply. Body IDs are fixed
+within a trajectory. Filtering occurs before candidate insertion. Both searches
+share input positions and common topology, with independent histories, backend
+tables and device outputs. The submitting stream waits for the second stream
+before consuming results. Pass `parallel=False` to run on one stream.
+Warm up and reset before graph capture, as above. Omit one search to disable
+it. `det.detect(numpy_positions)` and `det.pairs()` return two (VT, EE) pairs,
+with `None` for a disabled search. No native shared library is needed.
