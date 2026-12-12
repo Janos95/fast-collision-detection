@@ -22,8 +22,9 @@ SCENES = [('crumple', 180, 1., .0015, 300), ('stack', 80, 1., .0015, 300),
 
 def values(records, arm, slots, every):
     # Use the same build for outcomes and timing per row. K=4 control
-    # timings from the later build are deliberately excluded.
-    rev = 'c842bc3' if slots == 8 and arm != 'bvh8' else None
+    # timings from the later builds are deliberately excluded. Meshlet K=8
+    # was rerun after the fix for duplicate vertex-triangle pairs.
+    rev = None if slots != 8 or arm == 'bvh8' else 'c842bc3' if arm == 'st-knn' else '5d8340f'
     selected = [r for r in records if r['arm'] == arm and r['top_k'] == slots
                 and r['per_iteration'] == every and r['rounds'] == 1 and r.get('detectors') == rev]
     cells = []
