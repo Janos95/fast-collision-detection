@@ -4,7 +4,7 @@ All runs execute a standalone Metal XPBD multi-cable solver where **100% of self
 
 ## Scenario A — Official NIST Task Board #3 (`nist_tb3_16k`: `16,221v` / `26,392t`, 3 cables + 191 CAD obstacles, `1,000` frames = `8,000` substeps)
 
-| Backend | Det (ms/step) | vs Grid | vs BVH8 | Frame (ms) | FPS | Struct % | Real Contacts (VT / EE) | Tri-Tri Pen (11 ckpts) | Obs / CAD OBJ Pen | Mean / Final RMS Drift (mm) | Max Drift (mm) | Mean |ΔE|/E (%) | NaN |
+| Backend | Det (ms/step) | vs Grid | vs BVH8 | Frame (ms) | FPS | Struct % | Real Contacts (VT / EE) | Tri-Tri Pen (11 ckpts) | Obs / CAD OBJ Pen | Mean / Final RMS Drift (mm) | Max Drift (mm) | Mean \|ΔE\|/E (%) | NaN |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `bvh8 (exact, s=1)` | 0.2658 | 3.66× | 1.00× | 18.775 | 53.3 | 99.2% | 927 (274 / 653) | 0 | 0 / 0 | 0.0000 / 0.0000 | 0.000 | 0.0000% | 0 |
 | `bvh8 (amort, s=2)` | 0.1823 | 5.34× | 1.46× | 18.201 | 54.9 | 99.1% | 1293 (329 / 964) | 3 | 0 / 0 | 0.1320 / 0.0056 | 3.177 | 0.0848% | 0 |
@@ -16,7 +16,7 @@ All runs execute a standalone Metal XPBD multi-cable solver where **100% of self
 
 ## Scenario B — Tight Multi-Cable Ribbon-Twist & Cross-Bundle (`cable_twist_bundle_16k`: `16,884v` / `32,000t`, 4 crossing IDC ribbons ±270° twist, `1,000` frames = `6,000` substeps)
 
-| Backend | Det (ms/step) | vs Grid | vs BVH8 | Frame (ms) | FPS | Struct % | Real Contacts (VT / EE) | Tri-Tri Pen (11 ckpts) | Mean / Final RMS Drift (mm) | Max Drift (mm) | Mean |ΔE|/E (%) | NaN |
+| Backend | Det (ms/step) | vs Grid | vs BVH8 | Frame (ms) | FPS | Struct % | Real Contacts (VT / EE) | Tri-Tri Pen (11 ckpts) | Mean / Final RMS Drift (mm) | Max Drift (mm) | Mean \|ΔE\|/E (%) | NaN |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `bvh8 (exact, s=1)` | 0.3710 | 2.27× | 1.00× | 12.994 | 77.0 | 93.6% | 12817 (4508 / 8309) | 0 | 0.0000 / 0.0000 | 0.000 | 0.0000% | 0 |
 | `bvh8 (amort, s=2)` | 0.2131 | 3.95× | 1.74× | 12.592 | 79.4 | 93.7% | 18853 (5518 / 13336) | 0 | 0.0492 / 0.0204 | 0.796 | 0.2565% | 0 |

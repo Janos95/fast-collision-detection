@@ -139,10 +139,10 @@ if [[ "$NEED_BIN" -eq 1 ]]; then
         -o "$BIN"
 fi
 
-# Auto-select Python with numpy (respects FCD_PYTHON, active venv, or repo-adjacent .venv)
+# Auto-select Python with numpy (respects FCD_PYTHON, active venv, or repo .venv)
 PYTHON="${FCD_PYTHON:-}"
 if [[ -z "$PYTHON" ]]; then
-    for cand in python3 "${VIRTUAL_ENV:+$VIRTUAL_ENV/bin/python}" "$ROOT_DIR/.venv/bin/python" "$ROOT_DIR/../../.venv/bin/python"; do
+    for cand in python3 "${VIRTUAL_ENV:+$VIRTUAL_ENV/bin/python}" "$ROOT_DIR/.venv/bin/python"; do
         if [[ -n "$cand" ]] && [[ -x "$(command -v "$cand" 2>/dev/null || echo "$cand")" ]]; then
             if "$cand" -c "import numpy" >/dev/null 2>&1; then
                 PYTHON="$cand"
@@ -178,7 +178,7 @@ fi
 
 if [[ "$#" -eq 0 ]] || [[ "${1:-}" == "--full" ]]; then
     TRACE_DIR="${FCD_CABLES_TRACE_DIR:-/tmp/fcd_cables_traces}"
-    OUT_DIR="${FCD_CABLES_OUT_DIR:-$CABLES_DIR/results/m4_pro}"
+    OUT_DIR="${FCD_CABLES_OUT_DIR:-$CABLES_DIR/results/local}"
     HW_NAME="${FCD_CABLES_HARDWARE:-$(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo 'Apple Silicon')}"
     BASE_SHA="$(git -C "$ROOT_DIR" merge-base HEAD origin/main 2>/dev/null || true)"
     BASE_REV="$(git -C "$ROOT_DIR" rev-parse --short "${BASE_SHA:-HEAD}" 2>/dev/null || echo "$GIT_REV")"

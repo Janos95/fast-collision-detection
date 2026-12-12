@@ -197,10 +197,10 @@ def main():
     ]:
         md.append(f"## {sc_title}\n")
         if sc_name == "nist_tb3_16k":
-            md.append("| Backend | Det (ms/step) | vs Grid | vs BVH8 | Frame (ms) | FPS | Struct % | Real Contacts (VT / EE) | Tri-Tri Pen (11 ckpts) | Obs / CAD OBJ Pen | Mean / Final RMS Drift (mm) | Max Drift (mm) | Mean |ΔE|/E (%) | NaN |")
+            md.append("| Backend | Det (ms/step) | vs Grid | vs BVH8 | Frame (ms) | FPS | Struct % | Real Contacts (VT / EE) | Tri-Tri Pen (11 ckpts) | Obs / CAD OBJ Pen | Mean / Final RMS Drift (mm) | Max Drift (mm) | Mean \\|ΔE\\|/E (%) | NaN |")
             md.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
         else:
-            md.append("| Backend | Det (ms/step) | vs Grid | vs BVH8 | Frame (ms) | FPS | Struct % | Real Contacts (VT / EE) | Tri-Tri Pen (11 ckpts) | Mean / Final RMS Drift (mm) | Max Drift (mm) | Mean |ΔE|/E (%) | NaN |")
+            md.append("| Backend | Det (ms/step) | vs Grid | vs BVH8 | Frame (ms) | FPS | Struct % | Real Contacts (VT / EE) | Tri-Tri Pen (11 ckpts) | Mean / Final RMS Drift (mm) | Max Drift (mm) | Mean \\|ΔE\\|/E (%) | NaN |")
             md.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
 
         for r in [x for x in cl_merged if x["scenario"] == sc_name]:

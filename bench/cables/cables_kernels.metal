@@ -4,7 +4,7 @@
 // Standalone Closed-Loop Multi-Cable Metal XPBD Kernels
 //
 // SCIENTIFIC INTEGRITY GUARANTEE:
-//   - Zero fallback self-collision kernels (no self_local_crease_guard, no brute-force strip pass).
+//   - Zero fallback self-collision kernels (no local crease guard, no brute-force strip pass).
 //   - 100% of self- and inter-cable contact resolution is driven SOLELY by
 //     FastCollision's emitted VT + EE pairs in `self_vt_ee_from_pairs`.
 // ============================================================================
